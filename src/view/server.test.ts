@@ -82,6 +82,9 @@ describe('view server', () => {
     expect(picked.taskId).toBe('S-1');
     expect(picked.status.state).toBe('built');
     expect(((await api('/api/task?id=NOPE')).body as { status: unknown }).status).toBeNull();
+    // A path-shaped id never reaches the filesystem: nothing outside the enumerated tasks is read.
+    const outside = (await api('/api/task?id=' + encodeURIComponent('../../../../outside'))).body as { taskId: unknown; status: unknown; report: unknown };
+    expect(outside).toMatchObject({ taskId: null, status: null, report: null });
   });
 
   it('serves the candidate diff with hunks, line numbers, affinity order and per-file pointers', async () => {

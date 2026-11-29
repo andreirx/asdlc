@@ -55,7 +55,16 @@ export interface WorkingTreeReadParams {
    * (`--trail`) opt in; the reviewer's hints keep the default (false).
    */
   readonly includeTrail?: boolean;
+  /** Paths left out of the read (after git's own ignore rules). The reviewer's hints exclude what it must never see. */
+  readonly exclude?: RegExp;
 }
+
+/**
+ * What a reviewer must never receive, even as a hint (PROCESS.md §2, §3): the
+ * bookkeeper's run summaries and everything local (transcripts, logs, activity).
+ * The task records, LLRs, design notes and findings stay — they are its inputs.
+ */
+export const REVIEWER_EXCLUDED = /^process\/(output\/sessions\/|\.local\/)/;
 
 export const DEFAULT_WORKING_TREE_PARAMS: WorkingTreeReadParams = { maxFileBytes: 2_000_000 };
 
@@ -141,10 +150,11 @@ async function readTextFiles(targetDir: string, paths: readonly string[], params
 
 /** Every text file of the working tree as git sees it (tracked + untracked, not ignored), plus the trail when asked. */
 export async function readWorkingTreeFiles(targetDir: string, params: WorkingTreeReadParams = DEFAULT_WORKING_TREE_PARAMS): Promise<WorkingTreeRead> {
-  const paths = await gitPaths(targetDir, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']);
+  const listed = await gitPaths(targetDir, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']);
+  const paths = params.exclude ? listed.filter((p) => !params.exclude?.test(p)) : listed;
   if (!params.includeTrail) return readTextFiles(targetDir, paths, params);
   const seen = new Set(paths);
-  for (const dir of TRAIL_INDEXED_DIRS) for (const p of await filesUnder(targetDir, dir)) seen.add(p);
+  for (const dir of TRAIL_INDEXED_DIRS) for (const p of await filesUnder(targetDir, dir)) if (!params.exclude?.test(p)) seen.add(p);
   return readTextFiles(targetDir, [...seen].sort(), params);
 }
 
@@ -201,7 +211,7 @@ export const LEXICAL_HINTS_HEADER = '# Lexical neighbors of the candidate (hints
  */
 export async function candidateLexicalHints(targetDir: string, builderRunId?: string): Promise<string> {
   try {
-    const built = await buildWorkingTreeLexmap(targetDir);
+    const built = await buildWorkingTreeLexmap(targetDir, { ...DEFAULT_WORKING_TREE_PARAMS, exclude: REVIEWER_EXCLUDED });
     const changes = await readCandidateChanges(targetDir);
     const report = hunkNeighbors(built.map, changes);
     const hints = renderHunkNeighborsSection(report, built.map, built.buildMs, await treeIdentity(targetDir, built.read));

@@ -13,3 +13,11 @@ Checks (EXECUTED, in this repository at the commit named in status.md):
 - `npm test` → 79 passed, 79 total (11 suites). Output: process/verification/outputs/T-001/test.txt
 
 Not done, by design: the adapters' `promptRoot` still names a separate prompt root (T-003 points it at `process/prompts`); `cli/view.ts` and `cli/transcript.ts` are unchanged beyond paths.
+
+## Correction 2026-11-29 (after the fourth external review) — references the report above
+
+Three defects fixed, each with a regression test:
+1. `core/record.ts`: a `Filled by bookkeeper` line fills a key the record did not state and never replaces one it did (`Result: revise` stays `revise`); fenced code blocks are prose, so a quoted example is not a filled line.
+2. `view/server.ts`: a requested task id is honoured only when it names an enumerated task directory; a path-shaped id (`../../../../outside`) returns an empty task and reads nothing.
+3. `adapters/lexmap/git-working-tree.ts`: `REVIEWER_EXCLUDED` (`process/output/sessions/`, `process/.local/`) is applied when the reviewer's hints are built; the viewer keeps the full trail.
+Checks re-run: typecheck 0 errors; 81 tests passed. Outputs replaced under process/verification/outputs/T-001/.

@@ -178,7 +178,8 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
       const lastLog = raw.split('\n').filter((l) => /^- /.test(l)).pop() ?? '';
       return { taskId: id, state: headerValue(h, 'State') ?? UNKNOWN, level: headerValue(h, 'Level') ?? UNKNOWN, owner: headerValue(h, 'Owner') ?? UNKNOWN, lastLog: lastLog.replace(/^- /, '') };
     }))).filter((t): t is NonNullable<typeof t> => t !== null).sort((a, b) => b.lastLog.localeCompare(a.lastLog) || b.taskId.localeCompare(a.taskId));
-    const taskId = wanted ?? tasks[0]?.taskId;
+    // A requested id is honoured only when it names an enumerated task directory: never joined into a path otherwise.
+    const taskId = wanted !== null ? (ids.includes(wanted) ? wanted : undefined) : tasks[0]?.taskId;
     if (!taskId) return { target: targetDir, tasks, taskId: null, status: null, files: [], report: null, review: null };
     const dir = join(tasksDir, taskId);
     let names: string[] = [];

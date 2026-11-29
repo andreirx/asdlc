@@ -79,6 +79,23 @@ describe('git working-tree adapter', () => {
     expect(await readWorkingTreeFiles(repo).then((r) => r.bytes)).toBeGreaterThan(0);
   });
 
+  it('candidateLexicalHints never points at a bookkeeper summary or the local trail, even when they share the names', async () => {
+    await mkdir(join(repo, 'process/output/sessions'), { recursive: true });
+    await writeFile(join(repo, 'process/output/sessions/S-builder.md'), 'Task: S-1\n\nThe builder edited settleOrder and read order_ledger.\n');
+    await writeFile(join(repo, 'process/.local/transcripts/build-S-1-9.md'), '# build-S-1-9\n\n- edit `src/orders.ts` settleOrder order_ledger\n');
+    await writeFile(join(repo, 'src/orders.ts'), 'export function settleOrder() {\n  db.query("order_ledger");\n  audit("order_ledger");\n}\n');
+    try {
+      const section = await candidateLexicalHints(repo);
+      expect(section).not.toContain('process/output/sessions/');
+      expect(section).not.toContain('process/.local/');
+      const viewer = await readWorkingTreeFiles(repo, { maxFileBytes: 2_000_000, includeTrail: true });
+      expect(viewer.files.some((f) => f.path === 'process/output/sessions/S-builder.md')).toBe(true); // the viewer keeps the full trail
+    } finally {
+      await rm(join(repo, 'process/output/sessions'), { recursive: true, force: true });
+      await rm(join(repo, 'process/.local/transcripts/build-S-1-9.md'), { force: true });
+      await writeFile(join(repo, 'src/orders.ts'), 'export function settleOrder() {\n  db.query("order_ledger");\n}\n');
+    }
+  });
   it('candidateLexicalHints renders the section with ranked unchanged neighbors', async () => {
     await writeFile(join(repo, 'src/orders.ts'), 'export function settleOrder() {\n  db.query("order_ledger");\n  audit("user_table");\n}\n');
     const section = await candidateLexicalHints(repo);

@@ -35,10 +35,20 @@ export function readHeader(text: string): RecordHeader {
     started = true;
     out.set(normalizeKey(m[1] ?? ''), (m[2] ?? '').trim());
   }
-  // Lines the bookkeeper appended anywhere later in the record, marked as such.
+  // Lines the bookkeeper appended later in the record, marked as such: they fill a key the
+  // record did not state and never replace one it did (a verdict is the role's, PROCESS.md §8).
+  // Fenced code is prose: an example of such a block is not a filled line.
   const filled = /^Filled by bookkeeper[^\n]*\n([A-Za-z][A-Za-z0-9 _-]{0,40}):[ \t]+(.*)$/gm;
-  for (const m of text.matchAll(filled)) out.set(normalizeKey(m[1] ?? ''), (m[2] ?? '').trim());
+  for (const m of withoutFences(text).matchAll(filled)) {
+    const key = normalizeKey(m[1] ?? '');
+    if (!out.has(key)) out.set(key, (m[2] ?? '').trim());
+  }
   return out;
+}
+
+/** The text with every ``` fenced block removed (their lines are examples, not statements). */
+function withoutFences(text: string): string {
+  return text.replace(/^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm, '');
 }
 
 /** The value of `key` (any case or spacing), or `undefined` when the record does not say. */

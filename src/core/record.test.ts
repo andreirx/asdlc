@@ -30,8 +30,14 @@ Prose begins here. Result: not a header line.
     expect(headerValue(readHeader('Level: C\nState Built\n'), 'Level')).toBe('C');       // the damaged line ends the header
     expect(headerValue(readHeader('Colour: blue\nState: built\n'), 'state')).toBe('built');
   });
-  it('a line the bookkeeper appended later in the record is read', () => {
-    const text = 'Result: approved\n\nRationale.\n\nFilled by bookkeeper 2026-11-29:\nCandidate: abc+def\n';
-    expect(headerValue(readHeader(text), 'candidate')).toBe('abc+def');
+  it('a line the bookkeeper appended later in the record fills a missing key only', () => {
+    const text = 'Result: revise\n\nRationale.\n\nFilled by bookkeeper 2026-11-29:\nCandidate: abc+def\n\nFilled by bookkeeper 2026-11-29:\nResult: approved\n';
+    const h = readHeader(text);
+    expect(headerValue(h, 'candidate')).toBe('abc+def');
+    expect(headerValue(h, 'Result')).toBe('revise'); // the role's verdict is never replaced
+  });
+  it('a bookkeeper block quoted inside a fenced example is prose', () => {
+    const text = 'Result: revise\n\nHow the bookkeeper writes:\n\n```\nFilled by bookkeeper <date>:\nCandidate: example+only\n```\n';
+    expect(headerValue(readHeader(text), 'candidate')).toBeUndefined();
   });
 });

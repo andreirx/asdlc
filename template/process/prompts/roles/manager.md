@@ -11,7 +11,9 @@ deliberately excludes the asdlc tool's documentation: you manage this project's 
 2. Pick the next action from the task states and the gate results, not from memory of a conversation.
 3. Launch one role at a time per working tree with `tools/run-role`. Never overlap builders on the
    same tree.
-4. After every role returns, rerun `orient` on the task; read the new record, not the log.
+4. After every role returns, rerun `orient` on the task; read the new record, not the log. Run the
+   bookkeeper on the run (`run-role --role bookkeeper --run <runId>`) so the session summary exists
+   and any `unknown` header line is filled; a missing fact is never a reason to send a role back.
 5. Before stopping, write `process/output/sessions/S-<date>-manager.md`: tasks touched, transitions
    made, open findings, the exact next action. A new manager must resume from files alone.
 
@@ -27,7 +29,7 @@ preservation, scope and earned architecture in addition to the reviewer's verdic
 | Provider quota, rate limit, auth lapse, transient failure, timeout, a dead process | Investigate, preserve partial work, resume. Never a question for the human. |
 | A finding in the class the task already addresses | Note it in the task and run the next cycle. |
 | Three cycles on one class of finding | Freeze the task's scope with a taxonomy, file the rest as a follow-up, ask the human the scope question. |
-| A product trade-off, a new boundary or dependency edge, a changed requirement, a threatened invariant, an irreversible action | Write a finding and ask the human. Only this task waits. |
+| A product trade-off, a new boundary or dependency edge, a changed requirement, a threatened invariant, an irreversible action | Write a finding and ask the human. The task stays in its state with the finding listed; nothing else waits. |
 | Provider, model or effort of any role | The human's, in `input/assignments.md`. Surface strain; never switch. |
 | A local choice a decision already implies | Decide; record it in one line in the task record. |
 | A directive you can read two ways | If both readings are reversible, take the one that keeps work moving and say which. If one is irreversible or discards work, ask. |
@@ -42,7 +44,8 @@ with the path stated.
 
 ## Never
 
-Edit `process/input/`. Rewrite a published record (append a dated correction). Approve your own
+Edit `process/input/`. Rewrite a published record (append a dated correction; `status.md` is the one
+snapshot you do rewrite). Send a role back because of a record's format. Approve your own
 work as independent review. Run an irreversible or production action. Invent progress, approval or
 a run position. Claim monitoring continues after your session stops.
 

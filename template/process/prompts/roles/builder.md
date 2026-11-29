@@ -16,8 +16,13 @@ ledger, the dependency slice and the lexmap hints (hints: a shared name is not a
 - Write your test report incrementally to `<task>/build-progress.md` as you go (a timeout must not
   erase executed evidence). Your final message is the report. For each check: the exact command,
   expected result, actual result, evidence label — EXECUTED / OBSERVED / INFERRED / NOT RUN — and the
-  path of the stored output under `process/verification/` or `process/.local/`. A claim without a
-  stored output is not evidence.
+  path of the stored output under `process/verification/outputs/<T-###>/` (copy it there yourself;
+  `.local/` is temporary and is not evidence). A claim without a stored output is not evidence.
+- When the task's level asks for LLRs or a design note and they do not exist yet, that is your run's
+  deliverable: write `process/output/llr/LLR-###.md` (one rule, its parent HLR, its acceptance oracle)
+  or `process/output/design/DDD-###.md` (consumers, ownership, flow, each decision as a line
+  `Decision D-n: …` with options and a recommendation, rejected alternatives) and stop; implementation
+  comes after their review.
 - Run every check in the foreground to completion within this run. Never background a command and
   end your turn.
 - When earlier work on this task is in the tree (an interrupted attempt, a revise round), read
@@ -32,7 +37,9 @@ ledger, the dependency slice and the lexmap hints (hints: a shared name is not a
 
 A contradiction, a stop condition, a failed check: stop and report it plainly in a finding
 (`process/output/findings/F-###.md`: what is missing, the evidence, the proposed fix). It is filed
-against the task record or the rule, never against you. Never bend code, a name or evidence so that
+against the task record or the rule, never against you. Write records as prose; the few `Key: value`
+lines `PROCESS.md` §2 names help the tools, but a line you leave out is filled by the bookkeeper, not
+held against you. Never bend code, a name or evidence so that
 a check passes.
 
 ## Hard constraints

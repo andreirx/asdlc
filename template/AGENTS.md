@@ -8,19 +8,19 @@ Other tools: CLAUDE.md, .cursorrules and similar files, if present, point here a
 ## Orient first
 
 Every session starts by running `process/tools/orient --role <role> --task <T-###>` (until the tool
-ships, open `process/prompts/packs.yaml` and read exactly the files listed for your role and the
+ships, open `process/prompts/packs.md` and read exactly the files its row lists for your role and the
 task's level). The pack is your context. Do not read the asdlc tool's own documentation unless you are
 building asdlc itself.
 
 ## Where state is
 
-- A task is `process/output/tasks/T-###/`: `task.md` (acceptance criteria, must-not-change list,
-  level), `status.md` (state, owner lock, timestamps, linked records), `runs/` (one record per
-  provider run).
+- A task is `process/output/tasks/T-###/`: `task.md` (acceptance criteria, files in scope, must-not-change
+  list), `status.md` (state, level, owner, conversation ids, transition log), `runs/` (one record per
+  provider run), `build-progress.md` (the builder's test report).
 - The state of a task is the `State:` line of its `status.md`. Nothing else is authoritative.
 - Requirements humans wrote: `process/input/hlr/`. Decisions humans made: `process/input/decisions/`.
 - Low-level requirements, design notes, session summaries, findings, ledgers: `process/output/`.
-- Evidence: `process/verification/` (reviews, trace, coverage, gate results).
+- Evidence: `process/verification/` (reviews, stored command outputs, trace, coverage, gate results).
 - Raw logs and transcripts: `process/.local/` (gitignored; never fed to a reviewer).
 
 ## Routes by role
@@ -40,15 +40,20 @@ All roles also load `process/prompts/system.md` (the shared engineering rules).
 
 1. `process/input/` is human-written. Agents read it and never write it.
 2. A claim needs an evidence file. "Tests pass" names the stored output.
-3. Records are Markdown with a `Key: value` header; records are append-only.
+3. Records are Markdown prose; a few `Key: value` lines may open a record where a tool needs a fact
+   (`PROCESS.md` §2 lists them). A missing key is `unknown`, never a failure; the bookkeeper fills it.
+   `status.md` is a snapshot that tools rewrite; every other record is published once and corrected by
+   a new dated entry.
 4. Facts and hints are labeled. Dependency and trace data are facts; lexmap results are hints.
 5. If you cannot proceed, write a finding (`process/output/findings/F-###.md`) with the reason and a
-   proposed fix, filed against the process, and stop only the task involved.
+   proposed fix, filed against the process; the task stays where it is with the finding listed, nothing
+   else stops.
 6. No interactive questions. A decision for a human is a `DECISION_REQUIRED` block in your output.
 7. Irreversible or production actions are never run by an agent.
 
 ## Reporting the status of a task (the walk test)
 
-Open `process/output/tasks/<T-###>/status.md`. Report its header lines (`State`, `Level`, `Owner`,
-`Updated`) and the newest linked review, verification and gate records. That is the status; do not
-infer it from logs or conversation.
+Open `process/output/tasks/<T-###>/status.md`. Report its `State`, `Level` and `Owner` lines and its
+transition log, then the newest `process/verification/reviews/R-<T-###>-*.md` and
+`process/verification/gate/<T-###>.md` if they exist. That is the status; do not infer it from logs or
+conversation.

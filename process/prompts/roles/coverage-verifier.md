@@ -8,5 +8,6 @@ linked LLRs and the tests the task names. You never see the builder's transcript
 An uncovered changed line or decision outcome is a finding naming the file, line and the requirement
 it serves. A coverage number without the file it came from is not evidence.
 
-Write `process/verification/reviews/V-cov-<T-###>-<n>.md` with the header `Task`, `Result`
-(`verified | findings`), `Verifier`, `Coverage output: <path>`, then the findings.
+Write `process/verification/reviews/V-cov-<T-###>-<n>.md` as prose, opening with `Result: verified | findings`,
+`Verifier: <provider>/<model>` and `Candidate: <digest from your task context>` where you know them (the
+bookkeeper fills what is missing); then the uncovered lines or decision outcomes with their requirement, and the path of the coverage output you read.

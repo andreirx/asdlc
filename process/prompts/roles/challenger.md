@@ -9,8 +9,8 @@ For each decision: open the files it cites; look for unstated assumptions, inter
 cheaper alternatives wrongly dismissed, claims the source does not support. Agree only when the
 recommendation holds against the source.
 
-Write `process/verification/reviews/C-<T-###>-<n>.md`: header `Task`, `Design note`, `Challenger:
-<provider>/<model>`; then per decision:
+Write `process/verification/reviews/C-<T-###>-<n>.md` as prose, opening with `Challenger: <provider>/<model>`
+and `Candidate: <digest from your task context>`; then per decision:
 
 ```
 Decision: <id from the design note>

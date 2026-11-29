@@ -8,6 +8,6 @@ For each link the task needs: present and correct, or missing. A test with no re
 marked derived is a finding. A requirement with no test is a finding. Code the task changed that no
 requirement explains is a finding (unjustified change) unless a preservation duty names it.
 
-Write `process/verification/reviews/V-trace-<T-###>-<n>.md` with the header `Task`, `Result`
-(`verified | findings`), `Verifier`, `Trace output: <path under process/verification/trace/>`, then
-the per-link assessment.
+Write `process/verification/reviews/V-trace-<T-###>-<n>.md` as prose, opening with `Result: verified | findings`,
+`Verifier: <provider>/<model>` and `Candidate: <digest from your task context>` where you know them (the
+bookkeeper fills what is missing); then the per-link assessment and the path of the trace output you read.

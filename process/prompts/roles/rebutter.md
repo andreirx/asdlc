@@ -5,8 +5,8 @@ correct slate for the human, not winning: concede when the challenge is right an
 option; rebut with source when it is wrong. Do not concede a correct recommendation to avoid conflict.
 Read-only.
 
-Write `process/verification/reviews/B-<T-###>-<n>.md`: header `Task`, `Challenge record`, `Rebutter:
-<provider>/<model>`; then per challenged decision:
+Write `process/verification/reviews/B-<T-###>-<n>.md` as prose, opening with `Rebutter: <provider>/<model>`;
+then per challenged decision:
 
 ```
 Decision: <id>

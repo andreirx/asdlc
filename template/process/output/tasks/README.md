@@ -1,19 +1,16 @@
-Example `status.md`:
+Example `status.md` (the header is rewritten by tools and the manager; the log below only grows):
 
 ```
-Id: T-001
 State: built
 Level: C
-Owner: builder claude/claude-opus-5-5 since 2026-11-29T10:00Z
-Lock expires: 2026-11-29T13:00Z
-Updated: 2026-11-29T11:42Z
-Builder conversation: <provider session id or none>
+Owner: builder claude/claude-opus-5-5 (lock process/.local/locks/T-001.md, expires 2026-11-29T13:00Z)
+Builder conversation: <provider conversation id, or none>
 Reviewer conversation: none
-Review: process/verification/reviews/R-T-001-1.md
-Verification: none
-Gate: process/verification/gate/T-001.md
 
-Transitions (append-only):
+Log:
 - 2026-11-29T09:10Z proposed → specified (manager; LLR-001, LLR-002)
-- 2026-11-29T11:42Z specified → built (builder; report build-progress.md)
+- 2026-11-29T11:42Z specified → built (builder; candidate 3f9c…; report build-progress.md)
 ```
+
+The newest review is the highest-numbered `verification/reviews/R-T-001-n.md`; the gate result is
+`verification/gate/T-001.md`. Neither is linked from here: the names say it.

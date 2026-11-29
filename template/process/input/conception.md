@@ -1,6 +1,3 @@
-Id: conception
-Status: to be written by the owner
-
 # Conception — what the parts are and why
 
 List the modules (one line each: path, responsibility, what depends on it, what it must never do),

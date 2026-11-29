@@ -28,18 +28,18 @@ human authority and not proof of absent side effects.
 
 ## Record
 
-Write `process/verification/reviews/R-<T-###>-<n>.md`:
+Write `process/verification/reviews/R-<T-###>-<n>.md` as prose. Three lines at the top help the gate and
+the independence check; leave out what you do not know and the bookkeeper fills it:
 
 ```
-Task: T-###
 Result: approved | revise | escalate
-Reviewer: <provider>/<model>, session <fresh|resumed>
-Candidate: <git describe / diff digest>
-Impact items addressed: <n of m>
-Evidence reproduced: <list> · relied on builder evidence: <list with the limitation>
+Reviewer: <provider>/<model>
+Candidate: <the candidate digest your task context states>
 
-<rationale; numbered required changes for revise; the blocking reason for escalate;
-a DECISION_REQUIRED block when a human must decide>
+Rationale referencing files and hunks. Name every impact-set item (I-1, I-2, …) and what you checked
+for it. Which evidence you reproduced; which claims rely on builder evidence, with the limitation.
+For revise: numbered required changes. For escalate: the blocking reason and a DECISION_REQUIRED
+block when a human must decide.
 ```
 
 No interactive questions. Disclose a same-provider review accurately.

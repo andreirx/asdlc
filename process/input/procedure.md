@@ -1,6 +1,3 @@
-Id: procedure
-Status: to be written by the owner
-
 # Procedure — test, install/deploy, cleanup
 
 The relay never hardcodes how a repository is tested, shipped or cleaned; this file does. An agent runs

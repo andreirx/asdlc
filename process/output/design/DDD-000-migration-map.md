@@ -181,3 +181,9 @@ or gpt-6.1-terra; big: claude-fable-5-2; bookkeeper gpt-6.1-luna; fallbacks). Th
 
 Change: all tools, `gate` and `depgraph` included, are TypeScript in `process/tools/`; the planted-defect suite is the
 gate's certification.
+
+## Correction (S1r, 2026-11-29) — references the sections above
+
+`packs.yaml` is now `packs.md` (revision 2 forbids YAML); every mention of `status.json`, `gate/T-###.json` or a
+required record header above reads as Markdown with optional keys per PROCESS.md §2; the `blocked` state is gone; the
+drafted HLRs are HLR-001…017 in F-004 as re-derived from revision 2. The S0 and S1 text above is kept as written.

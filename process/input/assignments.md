@@ -1,7 +1,7 @@
-Id: assignments
-Status: DRAFT from agent-manager's standing assignments (human 2026-10 → 2026-11-27); the owner completes it
-
 # Assignments — provider and model per role
+
+Status: DRAFT from agent-manager's standing assignments (human 2026-10 → 2026-11-27); the owner completes it.
+`run-role` and `independence` read the table below (lenient: by the role name in the first column).
 
 The independence rule (`tools/independence`) reads this file and the run records: at level C the
 reviewer is a separate session; at B a different model from the builder, or a human; at A an

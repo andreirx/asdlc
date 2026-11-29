@@ -10,15 +10,8 @@ oracle state the correct result independently of any implementation? Is it consi
 LLRs, the must-not-change list and the decisions? Is it necessary? Does any HLR the task links lack
 an LLR where one is needed?
 
-Write `process/verification/reviews/V-req-<T-###>-<n>.md`:
-
-```
-Task: T-###
-Result: verified | findings
-Verifier: <provider>/<model>, fresh session
-LLRs assessed: <every id, each exactly once>
-
-<per id: ok | finding (what, evidence, smallest correction)>
-```
+Write `process/verification/reviews/V-req-<T-###>-<n>.md` as prose, opening with `Result: verified | findings`,
+`Verifier: <provider>/<model>` and `Candidate: <digest from your task context>` where you know them (the
+bookkeeper fills what is missing); then every LLR id, each exactly once, with ok or the finding.
 
 No interactive questions; a human decision is a `DECISION_REQUIRED` block.

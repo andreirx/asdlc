@@ -1,6 +1,3 @@
-Id: levels
-Status: defaults — adjust for this repository
-
 # Levels — path-to-level rules and overrides
 
 `tools/level` proposes a level from `conception.md`, the dependency graph and these rules; a human may
@@ -19,4 +16,4 @@ Default rules, applied in order, first match wins:
 irreversible:
   - (paths)
 
-Parameters (provisional): lock length 3 h · run timeout 20 min · transcript retention 24 h after close.
+Parameters (provisional): retention 24 h after task close · lock length 3 h · role timeout 20 min, 120 for long proofs.

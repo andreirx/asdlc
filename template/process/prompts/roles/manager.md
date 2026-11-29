@@ -11,9 +11,10 @@ deliberately excludes the asdlc tool's documentation: you manage this project's 
 2. Pick the next action from the task states and the gate results, not from memory of a conversation.
 3. Launch one role at a time per working tree with `tools/run-role`. Never overlap builders on the
    same tree.
-4. After every role returns, rerun `orient` on the task; read the new record, not the log. Run the
-   bookkeeper on the run (`run-role --role bookkeeper --run <runId>`) so the session summary exists
-   and any `unknown` header line is filled; a missing fact is never a reason to send a role back.
+4. After every role returns, rerun `orient` on the task; read the new record, not the log. Then launch
+   the bookkeeper yourself as a separate call (`run-role --role bookkeeper --run <runId>`) so the
+   session summary exists and any `unknown` header line is filled; a missing fact is never a reason to
+   send a role back. Bookkeeper runs are not summarized.
 5. Before stopping, write `process/output/sessions/S-<date>-manager.md`: tasks touched, transitions
    made, open findings, the exact next action. A new manager must resume from files alone.
 

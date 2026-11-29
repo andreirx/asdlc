@@ -47,10 +47,12 @@ kind is the one with the highest number. (Prevents: correct work rejected becaus
 | | `Builder conversation`, `Reviewer conversation` | run-role | provider conversation ids to continue within the task |
 | `tasks/T-###/task.md` | `HLR` | trace, gate | the HLR ids the task implements |
 | | `Depends on` | orient | task ids that must be accepted first (readiness) |
-| | `Files` | gate, impact | the paths the task may change (scope) |
+| | `Files` | gate, impact, run-role | the paths the task may change (scope); the candidate content digest is taken over them |
+| | `Tests` | trace, coverage-verifier pack | the test files that prove the task |
 | | `Must not change` | reviewer pack, gate | paths or behaviours the task must preserve |
 | `tasks/T-###/runs/<runId>.md` | `Role`, `Provider`, `Model` | independence, clean | who ran |
-| | `Candidate` | gate | the candidate digest the run saw or produced |
+| | `Candidate` | gate | the candidate identity the run saw or produced |
+| | `Conversation` | independence, run-role | `fresh`, or `continued <id>`: the provider conversation this run used |
 | | `Started`, `Ended` | clean | retention clock |
 | `llr/LLR-###.md` | `Parent` | trace | the HLR this LLR refines |
 | | `Task` | trace, orient | the task that derived it |
@@ -59,19 +61,33 @@ kind is the one with the highest number. (Prevents: correct work rejected becaus
 | | `Status` | orient, gate | `open`, or `closed by <record>` |
 | `sessions/S-<runId>.md` | `Task` | orient, clean | the task the run served |
 | `verification/reviews/*.md` | `Result` | gate | review: `approved`, `revise`, `escalate`; verification: `verified`, `findings`; challenge: per decision `agree`/`challenge`; rebuttal: `concede`/`rebut` |
-| | `Candidate` | gate | the candidate digest the record judged; a record whose candidate is not the current one is stale |
+| | `Candidate`, `Requirements`, `Design` | gate | the identity the record judged (code candidate; LLR/HLR set; design note); a record naming an identity that is no longer current is stale |
 | | `Reviewer` / `Verifier` | independence | `<provider>/<model>` |
 | `verification/gate/T-###.md` | written by `gate`; no key read | | |
 | `input/decisions/DEC-###.md` | `Rules` | level, gate | e.g. `level T-012 = C` (a lowered level), `gate T-012 human design approved` |
 | `input/waivers/W-###.md` | `Finding` | gate | the gate finding it clears |
 | `input/assignments.md` | the role table | run-role, independence | provider and model per role |
 
-**Candidate identity.** The candidate is the uncommitted change: `candidate` = sha256 over `git diff HEAD`
-plus the contents of in-scope untracked files, computed by `run-role` before a reviewer or verifier runs and
-written into the run record; the role copies it into its record. The gate accepts a review or verification
-only for the current candidate: a changed candidate invalidates every earlier review (`stale`, reported, not
-a failure). Transitions need a successful `Result`, not the existence of a record. (Prevents: evidence for an
-earlier candidate carrying a later one through the gate.)
+**Candidate identity.** `Candidate` = `<baseline>+<content>`: the baseline is the `HEAD` commit the work
+started from; the content digest is sha256 over the current contents of the files in the task's `Files`
+scope (tracked or untracked), in path order — never over `process/output/`, `process/verification/` or
+`process/.local/`, so bookkeeping and status changes do not move it, and two committed implementations with
+clean trees differ by their baseline. `run-role` computes it at the end of a builder run and before a
+reviewer or verifier runs, writes it to the run record and into the role's task context; the role copies it
+into its record. Requirements and design records bind to what they assessed instead: `Requirements` =
+sha256 over the LLR and HLR files the req-verifier read; `Design` = sha256 over the design note the
+challenger and rebutter read. Implementing code therefore does not invalidate an unchanged requirements
+review. The gate accepts a record only for the identity it names when it is the current one; otherwise the
+record is `stale` (reported, not a failure). Transitions need a successful `Result`, not the existence of a
+record. (Prevents: evidence for an earlier candidate carrying a later one through the gate; a status edit
+invalidating its own review.)
+
+**The reviewed candidate is immutable.** When a builder run ends, `run-role` stores the candidate as a patch
+(`process/.local/candidates/<candidate>.patch`: the diff against the baseline plus the in-scope untracked
+files). A reviewer or verifier runs in a snapshot worktree (`git worktree add` at the baseline, patch
+applied) under `process/.local/candidates/<candidate>/`, read-only, so another task's builder may continue
+in the main tree while the review runs. The snapshot is removed after the task leaves `built`/`reviewed`/
+`verified`. (Prevents: a reviewer judging a tree another builder is changing.)
 
 ## 3. Roles
 
@@ -158,13 +174,20 @@ factory on one odd exit code.)
   left with nobody to carry it through review.)
 - **Directed.** A manager session, started by a human, launches roles and decides transitions.
 
-**Locks.** A lock is a file created exclusively (create-only, so two agents cannot both succeed):
-`process/.local/locks/T-###.md` for the task and `process/.local/locks/worktree.md` for the working tree, each
-holding `Owner` and `Expires`. The task lock is taken on pickup; the working-tree lock is taken by whoever
-runs a builder with write posture and released when the run ends — one builder per working tree at a time,
-in either mode. A lock past its expiry may be taken over by renaming it aside (recorded in the task's log).
-Default lock length 3 h (provisional). `status.md`'s `Owner` line mirrors the lock for readers. (Prevents:
-two builders in one tree, two owners of one task.)
+**Locks** (`tools/lock`, used by `run-role` and `orient`). A lock is a directory created atomically
+(`mkdir` fails if it exists): `process/.local/locks/T-###/` for a task, `process/.local/locks/worktree/` for
+the working tree. Inside, `owner.md` holds `Owner`, `Token` (random, known only to the holder), `Pid` and
+`Expires`. Release and renewal are the holder's only: the token in `owner.md` must match; otherwise the call
+reports and does nothing. The task lock is taken on pickup and held to `accepted`. The working-tree lock is
+held for the whole of a builder run — one process, one writer; reviewers and verifiers never need it because
+they work in the candidate snapshot. Takeover of an expired lock: read `owner.md` (token t0, pid p0); if p0
+is still alive on this machine, do not take over — report "expired but running" and leave it; otherwise
+rename the directory to `<name>.expired.<t0>` (one contender succeeds; the name carries t0), re-read the
+renamed `owner.md` and, if its token is not t0, rename it back and start again (it was a newer lock);
+then create the lock afresh and log the takeover in the task's status log. An old owner whose token no
+longer matches can neither release nor renew. Default lock length 3 h (provisional); a running role renews
+its lock. `status.md`'s `Owner` line mirrors the lock for readers. (Prevents: two builders in one tree, two
+owners of one task, a stale owner releasing its successor's lock.)
 
 ## 7. Conversations and files
 
@@ -184,9 +207,11 @@ Asking for a new run is a new request, not a rerun. (Prevents: a restart that ne
 - Every provider run writes a run record and a condensed transcript under `.local/transcripts/`. The
   bookkeeper (a cheap model) summarizes each run into `output/sessions/S-<runId>.md` — committed, kept as
   the task's evidence — and fills header lines a role left out. It never changes a record's prose or a verdict.
+  The coordinating agent launches it as its own `run-role` call after the role it summarizes; `run-role`
+  never launches a second role. Bookkeeper runs are terminal: they have a run record and no summary.
 - `tools/clean` removes a task's raw logs and transcripts once the task is closed, the retention period has
-  passed, and every run of the task has its session summary. The manager runs it; nothing deletes by itself.
-  (Prevents: a cited log deleted before anyone read it.)
+  passed, and every non-bookkeeper run of the task has its session summary. The manager runs it; nothing
+  deletes by itself. (Prevents: a cited log deleted before anyone read it.)
 
 ## 9. Deploy safety
 

@@ -17,6 +17,7 @@ Selector words, resolved by `orient` (no other words are used):
 | `impact` | `process/verification/trace/<T>-impact.md` produced by `tools/impact` |
 | `review`, `challenge` | the newest `R-<T>-n.md` / `C-<T>-n.md` under `verification/reviews/` |
 | `trace`, `coverage` | the newest `verification/trace/<T>.md` / `verification/coverage/<T>/summary.md` |
+| `tests` | the files `task.md` names in `Tests` |
 | `gate` | `process/verification/gate/<T>.md` |
 | `findings` | every `process/output/findings/*.md` with `Status: open` and `Task` = `<T>` or `process` |
 | `summary` | the newest `process/output/sessions/S-*.md` with `Task` = `<T>` |
@@ -30,6 +31,18 @@ Selector words, resolved by `orient` (no other words are used):
 
 A missing file resolves to nothing and is reported, not an error. A row's set at a level includes the sets of
 the lower levels of the same role.
+
+A run also has a purpose, given to `orient` and `run-role` as `--purpose`; it adds to the role's row:
+
+| Role, purpose | Adds |
+|---|---|
+| builder, `specify` (write the LLRs) | hlrs, conception |
+| builder, `design` (write the design note) | hlrs, llrs, depslice, failure-modes |
+| builder, `implement` | nothing beyond the row |
+| builder, `revise` | review, findings |
+| reviewer, `re-review` | its own previous review of this task |
+| coverage-verifier (always) | tests |
+| trace-verifier (always) | tests |
 
 | Role | D | C | B | A | Never |
 |---|---|---|---|---|---|

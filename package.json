@@ -1,0 +1,32 @@
+{
+  "name": "asdlc",
+  "version": "0.1.0",
+  "description": "An in-repo agentic software development lifecycle: AGENTS.md + process/ for any repository.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "asdlc": "dist/cli/asdlc.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "typecheck": "tsc --noEmit",
+    "asdlc": "tsx src/cli/asdlc.ts",
+    "lexmap": "tsx src/cli/lexmap.ts",
+    "lexmap-eval": "tsx src/cli/lexmap-eval.ts",
+    "view": "tsx src/cli/view.ts",
+    "transcript": "tsx src/cli/transcript.ts"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.12",
+    "@types/node": "^20.11.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.2",
+    "tsx": "^4.21.0",
+    "typescript": "^5.4.0"
+  }
+}

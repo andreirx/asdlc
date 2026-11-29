@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relay Viewer</title>
+<!--
+  VIEW-4 (PROTOTYPE): a fixed orientation frame around a workspace of opened files.
+    Focus band (top)    the identifier in focus — its concept key, its likely
+                        definition, all its locations — and the file in focus.
+    Tree (left)         the repository, collapsed; opening a file expands its
+                        ancestors and marks it; changed files carry a dot;
+                        below it the list of open files with the line reached.
+    Workspace (middle)  tabs, one active; a second tab can be pinned beside it
+                        (human ruling 2026-11-07: tabs + one split).
+    Related (right)     for the active tab: code / tests / docs pointers, and the
+                        bridge picker. Never changes because of a focus change.
+    Session (bottom)    the slice trail, the candidate diff in affinity order,
+                        the agent run — each block says what it is and where it
+                        comes from.
+  Every identifier in the code is a link: hover underlines; left click puts it
+  in focus and jumps to its likely definition (a tab is reused if the file is
+  open); right click lists all its locations. Read-only; no build step.
+  TRANSCRIPT-1 (human 2026-11-08): the relay's local trail is in the tree —
+  .agent-manager/slices (briefs, reports, verdicts) and /transcripts (one
+  condensed transcript per run: what the agent said and touched) are indexed;
+  the raw logs under /logs are listed in italics and open as plain text (the
+  FULL version, never indexed). Related gains the sessions that talked about
+  the names, and the runs whose transcript says they read or edited the file.
+  VIEW-6 (human 2026-11-08): the four seams are draggable — tree | workspace,
+  workspace | related, active pane | pinned pane, and the drawer's top edge.
+  A drag rewrites the one CSS value that owns that seam; the sizes are kept in
+  this browser's localStorage (a per-viewer convenience, never on the server);
+  double-click on a gutter restores its default.
+-->
+<style>
+  :root { --bg:#fff; --fg:#1b1b1b; --muted:#666; --line:#e3e3e3; --add:#e6ffed; --del:#ffeef0; --accent:#0b57d0; --panel:#f7f7f8; --mark:#fff3bf;
+          --c-comment:#6a737d; --c-kw:#d73a49; --c-str:#032f62; --c-num:#005cc5; --c-title:#6f42c1; --c-type:#22863a; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#121314; --fg:#e8e8e8; --muted:#9a9a9a; --line:#2b2d30; --add:#12361f; --del:#3d1a1f; --accent:#8ab4f8; --panel:#1b1d1f; --mark:#4a3f12;
+          --c-comment:#8b949e; --c-kw:#ff7b72; --c-str:#a5d6ff; --c-num:#79c0ff; --c-title:#d2a8ff; --c-type:#7ee787; } }
+  :root[data-theme="dark"] { --bg:#121314; --fg:#e8e8e8; --muted:#9a9a9a; --line:#2b2d30; --add:#12361f; --del:#3d1a1f; --accent:#8ab4f8; --panel:#1b1d1f; --mark:#4a3f12;
+          --c-comment:#8b949e; --c-kw:#ff7b72; --c-str:#a5d6ff; --c-num:#79c0ff; --c-title:#d2a8ff; --c-type:#7ee787; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  body { display:grid; grid-template-rows:auto auto 1fr auto auto; height:100vh; }
+  header { padding:6px 16px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  header b { font-size:14px; }
+  header input { font:inherit; padding:2px 6px; border:1px solid var(--line); border-radius:4px; background:var(--panel); color:var(--fg); width:18em; }
+  .muted { color:var(--muted); }
+  #focus { padding:6px 16px; border-bottom:1px solid var(--line); background:var(--panel); display:flex; gap:14px; align-items:baseline; flex-wrap:wrap; min-height:1.5em; }
+  #focus b { color:var(--accent); }
+  #focus details { display:inline; } #focus summary { display:inline; cursor:pointer; color:var(--muted); }
+  #focus .locs { position:absolute; z-index:5; background:var(--bg); border:1px solid var(--line); border-radius:4px; box-shadow:0 4px 16px rgba(0,0,0,.25); padding:6px 10px; max-height:50vh; max-width:60em; overflow:auto; margin-top:4px; }
+  main { display:grid; grid-template-columns:var(--col-l, 280px) 5px 1fr 5px var(--col-r, 360px); min-height:0; }
+  @media (max-width: 1000px) { main { grid-template-columns:1fr; } .gutter.col { display:none; } }
+  main > section { overflow:auto; padding:8px 12px; min-height:0; }
+  /* gutters (VIEW-6): the lines between panels are the drag handles */
+  .gutter { background:var(--line); touch-action:none; user-select:none; }
+  .gutter.col { cursor:col-resize; } .gutter.row { cursor:row-resize; height:5px; }
+  .gutter:hover, .gutter.drag { background:var(--accent); }
+  body.dragging { user-select:none; } body.dragging * { cursor:inherit !important; }
+  h2 { font-size:12px; letter-spacing:.04em; color:var(--muted); margin:10px 0 6px; overflow-wrap:anywhere; }
+  h2 .path { color:var(--fg); letter-spacing:0; }
+  .note { color:var(--muted); font-size:12px; margin:2px 0 8px; }
+  .file, .occ, a.lnk { cursor:pointer; color:var(--accent); overflow-wrap:anywhere; }
+  .tag { font-size:11px; color:var(--muted); margin-left:6px; }
+  /* tree */
+  #tree ul { list-style:none; margin:0; padding-left:14px; } #tree > ul { padding-left:0; }
+  #tree li { padding:1px 0; white-space:nowrap; }
+  #tree .dir { cursor:pointer; } #tree .dir::before { content:'▸ '; color:var(--muted); } #tree .dir.open::before { content:'▾ '; }
+  #tree .leaf { cursor:pointer; } #tree .leaf:hover { text-decoration:underline; }
+  #tree .leaf.opened { color:var(--accent); font-weight:600; } #tree .leaf.changed::after { content:' ●'; color:#d9822b; font-size:10px; }
+  #tree .leaf.raw { color:var(--muted); font-style:italic; }
+  .sess { padding:2px 0; } .sess .when { color:var(--muted); margin-right:6px; } .sess .link { margin-left:0; }
+  .say { white-space:pre-wrap; overflow-wrap:anywhere; cursor:pointer; } .say .full { white-space:pre-wrap; }
+  #open-list div { padding:1px 0; overflow-wrap:anywhere; } #open-list .cur { font-weight:600; }
+  /* workspace */
+  #workspace { display:flex; flex-direction:column; padding:0; }
+  #tabs { display:flex; flex-wrap:wrap; gap:2px; padding:4px 8px 0; border-bottom:1px solid var(--line); background:var(--panel); }
+  .tab { padding:3px 8px; border:1px solid var(--line); border-bottom:0; border-radius:4px 4px 0 0; cursor:pointer; color:var(--muted); background:var(--bg); max-width:22em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tab.active { color:var(--fg); font-weight:600; } .tab.pinned { border-color:var(--accent); }
+  .tab .x, .tab .pin { margin-left:6px; color:var(--muted); } .tab .x:hover, .tab .pin:hover { color:var(--fg); }
+  #panes { display:flex; flex:1; min-height:0; }
+  .pane { flex:1; overflow:auto; padding:6px 10px; min-width:0; box-sizing:border-box; } .pane.split-l { flex:0 0 var(--split, 50%); }
+  #panes .gutter.col { flex:0 0 5px; }
+  .pane h2 { margin-top:2px; }
+  pre { margin:0; white-space:pre; tab-size:4; }
+  .hunk { margin:8px 0; border:1px solid var(--line); border-radius:4px; overflow:hidden; }
+  .hunk .hd { background:var(--panel); color:var(--muted); padding:2px 8px; }
+  .ln { display:grid; grid-template-columns:4em 4em 1fr; }
+  .ln > span:nth-child(-n+2) { color:var(--muted); text-align:right; padding-right:8px; user-select:none; }
+  .ln.add { background:var(--add); } .ln.del { background:var(--del); } .ln.mark { outline:2px solid var(--accent); }
+  code { cursor:text; } .id:hover { text-decoration:underline; cursor:pointer; }
+  .ptr { padding:2px 0; } .ptr .s { color:var(--muted); display:inline-block; width:4em; text-align:right; margin-right:8px; }
+  .link { color:var(--muted); font-size:12px; margin-left:12px; }
+  .where-file { margin:4px 0 2px; } .occ { margin-right:8px; }
+  /* session drawer */
+  #session { overflow:auto; background:var(--bg); } #session[open] { height:var(--drawer, auto); max-height:var(--drawer, 45vh); }
+  #session > summary { padding:6px 16px; cursor:pointer; background:var(--panel); position:sticky; top:0; }
+  #session .blocks { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:16px; padding:8px 16px 12px; }
+  #session details pre { white-space:pre-wrap; background:var(--panel); padding:8px; border-radius:4px; max-height:30vh; overflow:auto; }
+  #session summary.sub { cursor:pointer; color:var(--muted); }
+  #session .run { padding:1px 0; cursor:pointer; } #session .run.cur .file { font-weight:600; }
+  #session .cmd { cursor:pointer; } #session .cmd .full { white-space:pre-wrap; overflow-wrap:anywhere; }
+  .pick label { display:block; margin:2px 0; } .pick select { max-width:100%; } .pick button { margin-top:4px; }
+  #menu { position:fixed; display:none; z-index:10; background:var(--bg); border:1px solid var(--line); border-radius:4px; box-shadow:0 4px 16px rgba(0,0,0,.25); padding:4px 0; max-width:40em; max-height:60vh; overflow:auto; }
+  #menu .mi { padding:3px 10px; cursor:pointer; overflow-wrap:anywhere; } #menu .mi:hover { background:var(--panel); } #menu .mh { padding:3px 10px; color:var(--muted); font-size:12px; }
+  /* highlight.js theme (inline) */
+  .hljs-comment, .hljs-quote { color:var(--c-comment); font-style:italic; }
+  .hljs-keyword, .hljs-selector-tag, .hljs-meta, .hljs-doctag, .hljs-template-tag { color:var(--c-kw); }
+  .hljs-string, .hljs-regexp, .hljs-addition, .hljs-meta .hljs-string { color:var(--c-str); }
+  .hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet, .hljs-link { color:var(--c-num); }
+  .hljs-title, .hljs-title.function_, .hljs-title.class_, .hljs-section, .hljs-name, .hljs-selector-id, .hljs-selector-class { color:var(--c-title); }
+  .hljs-type, .hljs-built_in, .hljs-attr, .hljs-attribute, .hljs-variable, .hljs-template-variable, .hljs-params { color:var(--c-type); }
+  .hljs-emphasis { font-style:italic; } .hljs-strong { font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <b>Relay Viewer</b>
+  <span id="target" class="muted"></span>
+  <span id="identity" class="muted"></span>
+  <input id="find" type="search" placeholder="find identifier… (Enter)" spellcheck="false">
+  <span class="muted">left click an identifier = focus + jump to its definition · right click = all locations</span>
+</header>
+<div id="focus"><span class="muted">No identifier in focus — click one in the code or type one above.</span></div>
+<main>
+  <section id="left">
+    <h2>Repository <span id="tree-count" class="tag"></span></h2>
+    <div class="note"><code>.agent-manager/</code> is the relay's trail on this target: <code>slices/</code> (briefs, build reports, verdicts) and <code>transcripts/</code> (one condensed transcript per run) are indexed like source; <code>logs/</code> (in italics) are the full raw streams — readable, not indexed.</div>
+    <div id="tree" class="muted">loading…</div>
+    <h2>Open files</h2>
+    <div id="open-list" class="muted">none</div>
+  </section>
+  <div class="gutter col" id="g-left" title="drag to resize · double-click to reset"></div>
+  <section id="workspace">
+    <div id="tabs"></div>
+    <div id="panes"><div class="pane muted" id="empty">Open a file from the tree, a changed file from the session drawer below, or type an identifier in the header.</div></div>
+  </section>
+  <div class="gutter col" id="g-right" title="drag to resize · double-click to reset"></div>
+  <section id="right">
+    <h2 id="right-title">Related</h2>
+    <div class="note">For the active tab: files that share rare identifiers with it — code to open, tests that use the same names, docs that mention them, sessions that talked about them. Score = Σ rarity of the shared names (names the file defines count twice). Hints, not facts. Then the runs whose transcript says they read or edited the file (exact, from the transcript's own lines).</div>
+    <div id="pointers" class="muted">nothing open</div>
+    <h2>Which names do two parts of the repository share?</h2>
+    <div class="note">Pick two directories. The list below is every identifier that appears in both — the names that cross from one module or language into the other (a Java class and the TypeScript that mirrors it, a SQL column and the code that reads it). Rarest first. Click a name to put it in focus and jump to it.</div>
+    <div class="pick"><label>this <select id="bridge-a"></select></label> <label>and <select id="bridge-b"></select></label> <button id="bridge-go">compare</button></div>
+    <div id="bridge" class="muted">choosing the two largest directories…</div>
+  </section>
+</main>
+<div class="gutter row" id="g-drawer" title="drag to resize · double-click to reset"></div>
+<details id="session">
+  <summary><span id="session-summary">Session — loading…</span></summary>
+  <div class="blocks">
+    <div>
+      <h2>Slice</h2>
+      <div class="note">The relay's current unit of work: <code>.agent-manager/current.json</code> names it; <code>status.json</code> gives the phase (implement → review-impl → … → done) and who acted last; the newest <code>build-n.md</code> is the builder's report, the newest <code>review-n.json</code> the reviewer's verdict.</div>
+      <div id="slice" class="muted">loading…</div>
+    </div>
+    <div>
+      <h2>Candidate — changed files, in affinity order</h2>
+      <div class="note">The working tree against HEAD (the diff a reviewer sees). Each file is placed after the earlier file it shares the most rare identifiers with, so related edits sit together. Click a file to open its diff as a tab.</div>
+      <div id="order" class="muted">loading…</div>
+    </div>
+    <div>
+      <h2>Agent run <span id="activity-live" class="tag"></span></h2>
+      <div class="note">What the newest provider run did, from <code>.agent-manager/activity/&lt;run&gt;.ndjson</code> (written live by the relay): what it said, files it read and edited, commands it ran, searches it made. "transcript" opens the run's condensed transcript as a tab. "Uninspected" = code neighbors of the diff that the run never opened.</div>
+      <div id="activity" class="muted">loading…</div>
+    </div>
+  </div>
+</details>
+<div id="menu"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" crossorigin="anonymous"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const IDENT = /[A-Za-z_][A-Za-z0-9_]*/g;
+  const api = async (path) => { const r = await fetch(path); return r.json(); };
+  const langOf = (path) => { const b = path.slice(path.lastIndexOf('/') + 1); const i = b.lastIndexOf('.'); return i > 0 ? b.slice(i + 1).toLowerCase() : b.toLowerCase(); };
+
+  // ---------------------------------------------------------------- state
+  let diff = null;                 // /api/diff
+  const tabs = [];                 // { id, kind: 'file'|'diff', path, line }
+  let activeId = null, pinnedId = null, nextId = 1;
+  const texts = new Map();         // path → { lang, text }
+  const changed = new Set();
+  const unindexed = new Set();     // raw logs: in the tree, readable, not in the index
+  const isTranscript = (p) => p.startsWith('.agent-manager/transcripts/');
+  const LINK_MAX_CHARS = 400000;   // past this, identifiers are not linked (a raw log can be megabytes)
+  const RAW_SHOW_CHARS = 400000;   // a raw log is shown up to here (they run to 35 MB); the note says where the whole file is
+
+  // ------------------------------------------------------------ layout (VIEW-6)
+  // Four values own the four seams: left/right column widths (px), the split share of the
+  // active pane (%), the drawer height (px). Absent = the CSS default. Kept in this browser.
+  const LAYOUT_KEY = 'relay-viewer.layout';
+  const layout = (() => { try { return JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') || {}; } catch { return {}; } })();
+  const saveLayout = () => { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch { /* storage blocked: the sizes last for this page only */ } };
+  function applyLayout() {
+    const st = document.documentElement.style;
+    const put = (name, v, unit) => (v === undefined ? st.removeProperty(name) : st.setProperty(name, `${v}${unit}`));
+    put('--col-l', layout.left, 'px'); put('--col-r', layout.right, 'px'); put('--split', layout.split, '%'); put('--drawer', layout.drawer, 'px');
+  }
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  // A gutter drags one layout value. `from` reads the current size, `scale` turns pointer pixels into
+  // the value's unit, `sign` says which way growing goes; pointer capture keeps the drag alive when the
+  // pointer leaves the 5 px strip; double-click deletes the value so the CSS default returns.
+  function gutter(el, key, { axis, from, scale = () => 1, sign = 1, min, max }) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault(); el.setPointerCapture(e.pointerId); el.classList.add('drag'); document.body.classList.add('dragging');
+      if (key === 'drawer') $('session').open = true;
+      const start = axis === 'x' ? e.clientX : e.clientY; const base = from();
+      const move = (ev) => { const d = ((axis === 'x' ? ev.clientX : ev.clientY) - start) * scale() * sign; layout[key] = Math.round(clamp(base + d, min(), max()) * 10) / 10; applyLayout(); };
+      const up = () => { el.removeEventListener('pointermove', move); el.classList.remove('drag'); document.body.classList.remove('dragging'); saveLayout(); };
+      el.addEventListener('pointermove', move); el.addEventListener('pointerup', up, { once: true }); el.addEventListener('pointercancel', up, { once: true });
+    });
+    el.addEventListener('dblclick', () => { delete layout[key]; saveLayout(); applyLayout(); });
+  }
+  applyLayout();
+  gutter($('g-left'), 'left', { axis: 'x', from: () => $('left').getBoundingClientRect().width, min: () => 160, max: () => window.innerWidth - $('right').getBoundingClientRect().width - 320 });
+  gutter($('g-right'), 'right', { axis: 'x', sign: -1, from: () => $('right').getBoundingClientRect().width, min: () => 160, max: () => window.innerWidth - $('left').getBoundingClientRect().width - 320 });
+  gutter($('g-drawer'), 'drawer', { axis: 'y', sign: -1, from: () => $('session').getBoundingClientRect().height, min: () => 80, max: () => window.innerHeight - 200 });
+
+  // ------------------------------------------------------- highlighting
+  function highlightLines(text, lang) {
+    const plain = () => text.split('\n').map(esc);
+    if (!window.hljs || !lang || !hljs.getLanguage(lang)) return plain();
+    let html;
+    try { html = hljs.highlight(text, { language: lang, ignoreIllegals: true }).value; } catch (e) { return plain(); }
+    const lines = []; const open = []; let cur = '';
+    const re = /<span class="[^"]*">|<\/span>|\n|[^<\n]+|</g;
+    let m;
+    while ((m = re.exec(html)) !== null) {
+      const t = m[0];
+      if (t === '\n') { lines.push(cur + '</span>'.repeat(open.length)); cur = open.join(''); }
+      else if (t.startsWith('<span')) { open.push(t); cur += t; }
+      else if (t === '</span>') { open.pop(); cur += t; }
+      else cur += t;
+    }
+    lines.push(cur + '</span>'.repeat(open.length));
+    return lines.length === text.split('\n').length ? lines : plain();
+  }
+  function linkIdentifiers(root) {
+    root.querySelectorAll('code').forEach((codeEl) => {
+      const walker = document.createTreeWalker(codeEl, NodeFilter.SHOW_TEXT);
+      const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+      for (const n of nodes) {
+        const text = n.nodeValue || ''; if (!/[A-Za-z_]/.test(text)) continue;
+        const frag = document.createDocumentFragment(); let last = 0, m, any = false; IDENT.lastIndex = 0;
+        while ((m = IDENT.exec(text)) !== null) {
+          if (m[0].length < 3) continue;
+          if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+          const s = document.createElement('span'); s.className = 'id'; s.textContent = m[0]; frag.appendChild(s);
+          last = m.index + m[0].length; any = true;
+        }
+        if (!any) continue;
+        if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+        n.parentNode.replaceChild(frag, n);
+      }
+    });
+  }
+  const fileRows = (text, lang, mark, kind) => `<div class="hunk"><pre>${highlightLines(text, lang).map((h, i) => `<div class="ln${kind ? ' ' + kind : ''}${mark === i + 1 ? ' mark' : ''}" data-l="${i + 1}"><span></span><span>${i + 1}</span><span><code>${h}</code></span></div>`).join('')}</pre></div>`;
+  const hunkHtml = (h, lang) => { const c = highlightLines(h.lines.map((l) => l.text).join('\n'), lang); return `<div class="hunk"><div class="hd">${esc(h.header)}</div><pre>${h.lines.map((l, i) => `<div class="ln ${l.kind}"><span>${l.oldNo ?? ''}</span><span>${l.newNo ?? ''}</span><span><code>${c[i]}</code></span></div>`).join('')}</pre></div>`; };
+
+  // ------------------------------------------------------------- tree
+  const treeRoot = { dirs: new Map(), files: [] };
+  function buildTree(paths) {
+    for (const p of paths) {
+      const parts = p.split('/'); let node = treeRoot;
+      for (let i = 0; i < parts.length - 1; i += 1) { const d = parts[i]; if (!node.dirs.has(d)) node.dirs.set(d, { dirs: new Map(), files: [] }); node = node.dirs.get(d); }
+      node.files.push(parts[parts.length - 1]);
+    }
+  }
+  function renderDir(node, prefix) {
+    const ul = document.createElement('ul');
+    for (const [name, child] of [...node.dirs.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+      const li = document.createElement('li'); const full = prefix ? `${prefix}/${name}` : name;
+      const label = document.createElement('span'); label.className = 'dir'; label.textContent = name; label.dataset.path = full;
+      label.addEventListener('click', () => toggleDir(li, label, child, full));
+      li.appendChild(label); ul.appendChild(li);
+    }
+    for (const name of node.files.slice().sort((a, b) => a.localeCompare(b))) {
+      const li = document.createElement('li'); const full = prefix ? `${prefix}/${name}` : name;
+      const leaf = document.createElement('span'); leaf.className = 'leaf' + (changed.has(full) ? ' changed' : '') + (tabs.some((t) => t.path === full) ? ' opened' : '') + (unindexed.has(full) ? ' raw' : ''); leaf.textContent = name; leaf.dataset.path = full;
+      if (unindexed.has(full)) leaf.title = 'raw provider log — the full stream, readable, not indexed';
+      leaf.addEventListener('click', () => openFile(full));
+      li.appendChild(leaf); ul.appendChild(li);
+    }
+    return ul;
+  }
+  function toggleDir(li, label, child, full, force) {
+    const isOpen = label.classList.contains('open');
+    if (force === true && isOpen) return;
+    if (isOpen && force !== true) { label.classList.remove('open'); li.querySelector('ul')?.remove(); return; }
+    label.classList.add('open'); li.appendChild(renderDir(child, full));
+  }
+  function revealPath(path) {
+    const parts = path.split('/'); let node = treeRoot; let container = $('tree');
+    for (let i = 0; i < parts.length - 1; i += 1) {
+      const full = parts.slice(0, i + 1).join('/');
+      const label = container.querySelector(`:scope > ul > li > .dir[data-path="${CSS.escape(full)}"]`);
+      if (!label) return;
+      toggleDir(label.parentElement, label, node.dirs.get(parts[i]), full, true);
+      node = node.dirs.get(parts[i]); container = label.parentElement;
+    }
+    $('tree').querySelectorAll('.leaf.opened').forEach((l) => l.classList.toggle('opened', tabs.some((t) => t.path === l.dataset.path)));
+    const leaf = $('tree').querySelector(`.leaf[data-path="${CSS.escape(path)}"]`);
+    if (leaf) { leaf.classList.add('opened'); leaf.scrollIntoView({ block: 'nearest' }); }
+  }
+
+  // ------------------------------------------------------------ tabs
+  function findTab(kind, path) { return tabs.find((t) => t.kind === kind && t.path === path); }
+  async function openFile(path, line) {
+    let tab = findTab('file', path);
+    if (!tab) { tab = { id: nextId++, kind: 'file', path, line }; tabs.push(tab); }
+    else if (line) tab.line = line;
+    if (!texts.has(path)) { const f = await api('/api/file?path=' + encodeURIComponent(path)); texts.set(path, f.error ? { lang: '', text: f.error } : { lang: f.lang, text: f.text }); }
+    activate(tab.id);
+  }
+  function openDiff(path) {
+    let tab = findTab('diff', path);
+    if (!tab) { tab = { id: nextId++, kind: 'diff', path }; tabs.push(tab); }
+    activate(tab.id);
+  }
+  function closeTab(id) {
+    const i = tabs.findIndex((t) => t.id === id); if (i < 0) return;
+    tabs.splice(i, 1);
+    if (pinnedId === id) pinnedId = null;
+    if (activeId === id) activeId = tabs[Math.min(i, tabs.length - 1)]?.id ?? null;
+    render();
+  }
+  function activate(id) { activeId = id; render(); const t = tabs.find((x) => x.id === id); if (t) { revealPath(t.path); loadRelated(t); } }
+  function render() {
+    $('tabs').innerHTML = tabs.map((t) => `<span class="tab${t.id === activeId ? ' active' : ''}${t.id === pinnedId ? ' pinned' : ''}" data-id="${t.id}" title="${esc(t.path)}">${t.kind === 'diff' ? 'Δ ' : ''}${esc(t.path.slice(t.path.lastIndexOf('/') + 1))}${t.line ? ':' + t.line : ''}<span class="pin" title="pin beside the active tab">${t.id === pinnedId ? '⊟' : '⊞'}</span><span class="x" title="close">×</span></span>`).join('');
+    $('tabs').querySelectorAll('.tab').forEach((el) => {
+      const id = Number(el.dataset.id);
+      el.addEventListener('click', (ev) => {
+        if (ev.target.classList.contains('x')) closeTab(id);
+        else if (ev.target.classList.contains('pin')) { pinnedId = pinnedId === id ? null : id; render(); }
+        else activate(id);
+      });
+    });
+    const panes = $('panes'); panes.innerHTML = '';
+    const active = tabs.find((t) => t.id === activeId);
+    const pinned = tabs.find((t) => t.id === pinnedId && t.id !== activeId);
+    if (!active) { panes.innerHTML = '<div class="pane muted">Open a file from the tree, a changed file from the session drawer below, or type an identifier in the header.</div>'; }
+    if (active) panes.appendChild(renderPane(active));
+    if (active && pinned) {
+      panes.firstChild.classList.add('split-l');
+      const g = document.createElement('div'); g.className = 'gutter col'; g.title = 'drag to resize · double-click to reset'; panes.appendChild(g);
+      gutter(g, 'split', { axis: 'x', from: () => panes.firstChild.getBoundingClientRect().width / panes.getBoundingClientRect().width * 100, scale: () => 100 / panes.getBoundingClientRect().width, min: () => 15, max: () => 85 });
+      panes.appendChild(renderPane(pinned));
+    }
+    $('open-list').innerHTML = tabs.length ? tabs.map((t) => `<div class="${t.id === activeId ? 'cur' : ''}"><span class="file" data-id="${t.id}">${t.kind === 'diff' ? 'Δ ' : ''}${esc(t.path)}${t.line ? ':' + t.line : ''}</span></div>`).join('') : '<span class="muted">none</span>';
+    $('open-list').querySelectorAll('.file').forEach((el) => el.addEventListener('click', () => activate(Number(el.dataset.id))));
+    $('tree').querySelectorAll('.leaf').forEach((l) => l.classList.toggle('opened', tabs.some((t) => t.path === l.dataset.path)));
+  }
+  function renderPane(t) {
+    const pane = document.createElement('div'); pane.className = 'pane'; pane.dataset.id = t.id;
+    let body;
+    if (t.kind === 'diff') {
+      const f = diff?.files.find((x) => x.path === t.path); const u = diff?.untracked.find((x) => x.path === t.path);
+      body = f ? (f.binary ? '<div class="muted">binary</div>' : f.hunks.map((h) => hunkHtml(h, langOf(t.path))).join('') || '<div class="muted">no text hunks (rename or mode change)</div>')
+        : u ? `<div class="note">untracked file — every line is new</div>${fileRows(u.text, langOf(t.path), undefined, 'add')}` : '<div class="muted">not in the candidate any more</div>';
+    } else {
+      const f = texts.get(t.path);
+      const cut = f && unindexed.has(t.path) && f.text.length > RAW_SHOW_CHARS;
+      body = f ? (cut ? `<div class="note">first ${Math.round(RAW_SHOW_CHARS / 1000)} K of ${(f.text.length / 1e6).toFixed(1)} M characters — the whole file is on disk at <code>${esc(t.path)}</code></div>` : '') + fileRows(cut ? f.text.slice(0, RAW_SHOW_CHARS) : f.text, f.lang, t.line) : '<div class="muted">loading…</div>';
+    }
+    const big = t.kind === 'file' && (texts.get(t.path)?.text.length || 0) > LINK_MAX_CHARS;
+    const what = t.kind === 'diff' ? 'Diff —' : isTranscript(t.path) ? 'Transcript —' : unindexed.has(t.path) ? 'Raw log —' : 'File —';
+    pane.innerHTML = `<h2>${what} <span class="path">${esc(t.path)}${t.line ? ':' + t.line : ''}</span>${t.id === pinnedId ? '<span class="tag">pinned</span>' : ''}${big ? '<span class="tag">identifiers not linked (file too large)</span>' : ''}</h2>${body}`;
+    if (!big) linkIdentifiers(pane);
+    if (isTranscript(t.path)) linkTouches(pane);
+    if (t.line) requestAnimationFrame(() => pane.querySelector(`.ln[data-l="${t.line}"]`)?.scrollIntoView({ block: 'center' }));
+    return pane;
+  }
+
+  // In a transcript, the `- read \`path\`` / `- edit \`path\`` lines open the file.
+  function linkTouches(pane) {
+    pane.querySelectorAll('.ln > span:last-child > code').forEach((codeEl) => {
+      const m = /^- (read|edit) `([^`]+)`/.exec(codeEl.textContent || ''); if (!m) return;
+      const path = m[2];
+      const target = [...codeEl.querySelectorAll('span')].find((x) => x.textContent === '`' + path + '`') || codeEl;
+      if (target === codeEl) { codeEl.innerHTML = esc(codeEl.textContent).replace(esc('`' + path + '`'), `<span class="file" data-path="${esc(path)}">\`${esc(path)}\`</span>`); }
+      else { target.className = 'file'; target.dataset.path = path; }
+    });
+    pane.querySelectorAll('.file[data-path]').forEach((x) => x.addEventListener('click', (ev) => { ev.stopPropagation(); openFile(x.dataset.path); }));
+  }
+
+  // ---------------------------------------------------------- related
+  // "cross-language" means something for code rows only (a doc is not a language).
+  const pointerRows = (title, rows, empty) => `<h2>${title}</h2>` + (rows.length ? rows.map((r) => `<div class="ptr"><span class="s">${r.score.toFixed(1)}</span><span class="file" data-path="${esc(r.path)}">${esc(r.path)}</span>${r.crossLanguage && r.pathClass === 'code' ? '<span class="tag">cross-language</span>' : ''}<div class="link">${esc(r.shared.join(', '))}${r.sharedCount > r.shared.length ? ' +' + (r.sharedCount - r.shared.length) : ''}</div></div>`).join('') : `<div class="muted">${empty}</div>`);
+  // The runs whose transcript says they read or edited the file (structural, exact): when · run · what it did to it.
+  const sessionRows = (path, s) => `<h2>Runs that touched this file</h2>` + (s && s.sessions.length ? s.sessions.slice(0, 12).map((x) => `<div class="sess"><span class="when">${when(x.startedAt)}</span><span class="file" data-path="${esc(x.transcript)}">${esc(x.runId)}</span><span class="tag">${x.edited.length ? 'edited' : ''}${x.edited.length && x.read.length ? ' · ' : ''}${x.read.length ? 'read' : ''}</span>${x.edited.length + x.read.length > 1 ? `<div class="link">${esc([...x.edited, ...x.read].filter((p) => p !== path).slice(0, 4).join(', '))}</div>` : ''}</div>`).join('') + (s.sessions.length > 12 ? `<div class="muted">+${s.sessions.length - 12} more</div>` : '') : `<div class="muted">${s ? (s.total ? 'none of the ' + s.total + ' transcripts names it' : 'no transcripts yet — `npm run transcript -- <target> --all` recovers them from the raw logs') : 'unavailable'}</div>`);
+  function showPointers(path, p, s) {
+    $('right-title').innerHTML = `Related to <span class="path">${esc(path)}</span>`;
+    const el = $('pointers');
+    el.innerHTML = (p ? pointerRows('Code to open', p.code, 'no code file shares a rare identifier') + pointerRows('Tests that exercise these identifiers', p.tests, 'none found') + pointerRows('Documentation that mentions them', p.docs, 'none found') + pointerRows('Sessions that talked about these names (transcripts, reports, verdicts)', p.sessions || [], 'none found') : '<span class="muted">no pointers</span>') + (isTranscript(path) ? '' : sessionRows(path, s));
+    el.querySelectorAll('.file').forEach((a) => a.addEventListener('click', () => openFile(a.dataset.path)));
+  }
+  async function loadRelated(t) {
+    const sessions = isTranscript(t.path) ? Promise.resolve(null) : api('/api/sessions?path=' + encodeURIComponent(t.path)).catch(() => null);
+    if (t.kind === 'diff' && diff) { showPointers(t.path, diff.pointers[t.path], await sessions); return; }
+    const [n, s] = await Promise.all([api('/api/neighbors?path=' + encodeURIComponent(t.path)), sessions]);
+    if (activeId === t.id) showPointers(t.path, n.result.status === 'found' ? n.result.rows : null, s);
+  }
+
+  // ------------------------------------------------------------ focus
+  // The spelling asked for wins: a likely definition spelled exactly so, else any likely definition, else the top file's first occurrence.
+  const bestOccurrence = (r) => {
+    const exact = r.files.find((x) => x.exactDefinitions > 0);
+    if (exact) { const o = exact.occurrences.find((x) => x.likelyDefinition && x.surface === r.token); if (o) return { path: exact.path, line: o.line, kind: 'likely definition' }; }
+    const def = r.files.find((x) => x.definitions > 0);
+    if (def) { const o = def.occurrences.find((x) => x.likelyDefinition); if (o) return { path: def.path, line: o.line, kind: `likely definition (as ${o.surface})` }; }
+    const f = r.files[0]; const o = f?.occurrences[0];
+    return o ? { path: f.path, line: o.line, kind: 'top location' } : null;
+  };
+  function showFocus(token, r) {
+    const el = $('focus');
+    if (r.status === 'absent') { el.innerHTML = `<b>${esc(token)}</b> <span class="muted">not in the index.</span>`; return; }
+    if (r.status === 'common') { el.innerHTML = `<b>${esc(token)}</b> <span class="muted">common (${r.df} files) — dropped as noise; use grep.</span>`; return; }
+    const best = bestOccurrence(r);
+    const locs = r.files.map((f) => {
+      const tag = f.definitions > 0 ? `definition×${f.definitions}` : f.pathClass === 'code' ? 'use' : f.pathClass;
+      const occ = f.occurrences.slice(0, 12).map((o) => `<span class="occ" data-path="${esc(f.path)}" data-line="${o.line}">${o.line}:${o.col}${o.likelyDefinition ? '*' : ''}</span>`).join('');
+      const spelled = f.surfaces.length === 1 && f.surfaces[0] === token ? '' : `<span class="tag">as ${esc(f.surfaces.join(', '))}</span>`;
+      return `<div class="where-file"><span class="file" data-path="${esc(f.path)}">${esc(f.path)}</span><span class="tag">${tag}</span>${spelled}<div>${occ}${f.occurrences.length > 12 ? `<span class="muted">+${f.occurrences.length - 12}</span>` : ''}</div></div>`;
+    }).join('');
+    el.innerHTML = `<span class="muted">focus</span> <b>${esc(token)}</b>${r.key !== token ? `<span class="tag">key ${esc(r.key)}</span>` : ''} <span class="muted">${r.files.length} files · rarity ${r.idf.toFixed(1)}</span>`
+      + (best ? ` <span class="muted">${esc(best.kind)}</span> <span class="file" data-path="${esc(best.path)}" data-line="${best.line}">${esc(best.path)}:${best.line}</span>` : '')
+      + ` <details><summary>all locations ▾</summary><div class="locs">${locs}</div></details>`;
+    el.querySelectorAll('.file, .occ').forEach((x) => x.addEventListener('click', () => openFile(x.dataset.path, x.dataset.line ? Number(x.dataset.line) : undefined)));
+  }
+  async function focusToken(token, jump) {
+    const w = await api('/api/where?token=' + encodeURIComponent(token));
+    $('find').value = token; // the find box always shows the identifier in focus
+    showFocus(token, w.result);
+    if (!jump || w.result.status !== 'found') return;
+    const best = bestOccurrence(w.result);
+    if (best) openFile(best.path, best.line);
+  }
+
+  // ------------------------------------------------------- context menu
+  const menu = $('menu');
+  const closeMenu = () => { menu.style.display = 'none'; menu.innerHTML = ''; };
+  async function openMenu(token, x, y) {
+    const r = (await api('/api/where?token=' + encodeURIComponent(token))).result;
+    if (r.status !== 'found') menu.innerHTML = `<div class="mh">${esc(token)}: ${r.status === 'common' ? `common (${r.df} files) — dropped as noise` : 'not in the index'}</div>`;
+    else {
+      menu.innerHTML = `<div class="mh">${esc(token)} · ${r.files.length} files · rarity ${r.idf.toFixed(1)}</div>` + r.files.slice(0, 20).map((f) => { const o = f.occurrences.find((q) => q.likelyDefinition) || f.occurrences[0]; return `<div class="mi" data-path="${esc(f.path)}" data-line="${o.line}">${esc(f.path)}:${o.line}<span class="tag">${f.definitions > 0 ? 'definition' : f.pathClass === 'code' ? 'use' : f.pathClass}${f.occurrences.length > 1 ? ` ×${f.occurrences.length}` : ''}</span></div>`; }).join('') + (r.files.length > 20 ? `<div class="mh">+${r.files.length - 20} more in the focus band</div>` : '');
+      menu.querySelectorAll('.mi').forEach((mi) => mi.addEventListener('click', () => { closeMenu(); showFocus(token, r); openFile(mi.dataset.path, Number(mi.dataset.line)); }));
+    }
+    menu.style.display = 'block';
+    menu.style.left = Math.min(x, window.innerWidth - menu.offsetWidth - 8) + 'px';
+    menu.style.top = Math.min(y, window.innerHeight - menu.offsetHeight - 8) + 'px';
+  }
+  document.addEventListener('click', (ev) => { if (!menu.contains(ev.target)) closeMenu(); });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeMenu(); });
+  $('panes').addEventListener('scroll', closeMenu, true);
+  $('panes').addEventListener('click', (ev) => { const id = ev.target.closest('.id'); if (id) focusToken(id.textContent, true); });
+  $('panes').addEventListener('contextmenu', (ev) => { const id = ev.target.closest('.id'); if (!id) return; ev.preventDefault(); openMenu(id.textContent, ev.clientX, ev.clientY).catch(closeMenu); });
+  $('find').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { const t = $('find').value.trim(); if (t.length >= 3) focusToken(t, true); } });
+
+  // --------------------------------------------------------- session
+  let sessionSlice = '', sessionRun = '';
+  const drawSummary = () => { $('session-summary').textContent = `Session — ${sessionSlice || 'no slice'}${sessionRun ? ' · ' + sessionRun : ''}`; };
+  const when = (iso) => { if (!iso) return ''; const t = new Date(iso); return isNaN(t) ? '' : t.toISOString().slice(0, 16).replace('T', ' ') + 'Z'; };
+  function renderSlice(s) {
+    const el = $('slice');
+    const slices = s.slices || [];
+    // The sessions list: every slice under .agent-manager/slices, newest first; the active one (current.json) marked.
+    const picker = slices.length ? `<div><select id="slice-select">${slices.map((x) => `<option value="${esc(x.sliceId)}"${x.sliceId === s.sliceId ? ' selected' : ''}>${esc(x.sliceId)} · ${esc(x.phase || '?')} · it ${esc(String(x.iteration ?? '?'))} · ${when(x.updatedAt)}${s.current && s.current.sliceId === x.sliceId ? ' · active' : ''}</option>`).join('')}</select> <span class="tag">${slices.length} slice${slices.length === 1 ? '' : 's'} on this target</span></div>` : '';
+    if (!s.sliceId) { el.innerHTML = picker + '<div class="muted">No slice trail under .agent-manager/slices.</div>'; sessionSlice = ''; drawSummary(); return; }
+    const st = s.status || {};
+    el.innerHTML = picker + `<div><b>${esc(s.sliceId)}</b> · phase ${esc(st.phase || '?')} · iteration ${esc(String(st.iteration ?? '?'))} · last actor ${esc(st.lastActor || '?')}${s.current && s.current.sliceId === s.sliceId ? '' : ' <span class="tag">not the active slice</span>'}</div>`
+      + (s.latestBuild ? `<details><summary class="sub">${esc(s.latestBuild.name)} — the builder's report</summary><pre>${esc(s.latestBuild.text)}</pre></details>` : '<div class="muted">no build report yet</div>')
+      + (s.latestReview ? `<details><summary class="sub">${esc(s.latestReview.name)} — the reviewer's verdict</summary><pre>${esc(s.latestReview.text)}</pre></details>` : '<div class="muted">no review yet</div>');
+    const sel = el.querySelector('#slice-select');
+    if (sel) sel.addEventListener('change', async () => renderSlice(await api('/api/slice?id=' + encodeURIComponent(sel.value))));
+    sessionSlice = `slice ${s.sliceId} · ${st.phase || '?'} · it ${st.iteration ?? '?'}`;
+    drawSummary();
+  }
+  function renderOrder(d) {
+    const el = $('order');
+    if (!d.order.length) { el.textContent = 'Working tree equals HEAD — nothing to diff.'; return; }
+    el.innerHTML = d.order.map((o, i) => `<div><span class="file" data-path="${esc(o.path)}">${esc(o.path)}</span><span class="tag">${o.rareTokens} rare</span>${o.linkedBy.length ? `<div class="link">↳ shares ${esc(o.linkedBy.join(', '))} with ${esc(o.linkedTo)}</div>` : i === 0 ? '' : '<div class="link">↳ no shared rare identifier (alphabetical)</div>'}</div>`).join('');
+    el.querySelectorAll('.file').forEach((a) => a.addEventListener('click', () => openDiff(a.dataset.path)));
+  }
+  let activityRun = null;
+  async function loadActivity() {
+    const a = await api('/api/activity' + (activityRun ? '?run=' + encodeURIComponent(activityRun) : ''));
+    const el = $('activity');
+    if (!a.run) { el.textContent = a.note; $('activity-live').textContent = ''; sessionRun = ''; drawSummary(); return; }
+    $('activity-live').textContent = a.run.live ? '● live' : '';
+    // The runs list, legible: when · slice · role · provider; the chosen one bold. Newest first (the server's order).
+    const runRow = (r) => `<div class="run${r.runId === a.run.runId ? ' cur' : ''}" data-run="${esc(r.runId)}"><span class="muted">${when(r.startedAt) || when(new Date(r.mtimeMs).toISOString())}</span> <span class="file">${esc(r.runId)}</span><span class="tag">${esc(r.role || '?')} · ${esc(r.provider || '?')}</span>${r.transcript ? `<span class="file tag" data-path="${esc(r.transcript)}">transcript</span>` : ''}</div>`;
+    const list = `<details${a.runs.length > 1 ? '' : ' open'}><summary class="sub">${a.runs.length} run${a.runs.length === 1 ? '' : 's'} recorded — pick one</summary>${a.runs.slice(0, 30).map(runRow).join('')}${a.runs.length > 30 ? `<div class="muted">+${a.runs.length - 30} older</div>` : ''}</details>`;
+    const counts = Object.entries(a.counts).filter(([k]) => !k.startsWith('run-')).map(([k, v]) => `${v} ${k}`).join(' · ') || 'no tool events';
+    const rows = a.events.filter((e) => !e.kind.startsWith('run-')).slice(-25).reverse().map((e) => {
+      // Commands are shown short; click the line to see the whole command.
+      const what = e.path ? `<span class="file" data-path="${esc(e.path)}">${esc(e.path)}</span>` : e.text ? `<span class="cmd say" title="click to expand"><span class="short">${esc(e.text.slice(0, 120).replace(/\s+/g, ' '))}${e.text.length > 120 ? '…' : ''}</span><span class="full" style="display:none">${esc(e.text)}</span></span>` : e.command ? `<span class="cmd muted" title="click to expand"><span class="short">${esc(e.command.slice(0, 70))}${e.command.length > 70 ? '…' : ''}</span><span class="full" style="display:none">${esc(e.command)}</span></span>` : e.pattern ? `<span class="muted">/${esc(e.pattern)}/</span>` : `<span class="muted">${esc(e.tool || '')}</span>`;
+      return `<div><span class="tag">${esc(e.kind)}</span> ${what}${e.detail ? `<span class="tag">${esc(e.detail)}</span>` : ''}</div>`;
+    }).join('');
+    const un = a.uninspected ? `<h2>Uninspected neighbors</h2><div class="note">${esc(a.uninspected.basis)}</div>` + (a.uninspected.rows.length ? a.uninspected.rows.map((r) => `<div class="ptr"><span class="s">${r.score.toFixed(1)}</span><span class="file" data-path="${esc(r.path)}">${esc(r.path)}</span><div class="link">${esc(r.shared.join(', '))}</div></div>`).join('') : '<div class="muted">none — every code neighbor was opened</div>') : '<div class="note">Uninspected neighbors are computed for builder runs only (this is a ' + esc(a.run.role || 'non-builder') + ' run).</div>';
+    el.innerHTML = `${list}<div><b>${esc(a.run.runId)}</b> <span class="tag">${esc(a.run.role || '')} · ${esc(a.run.provider)} · ${esc(a.run.status || '')}${a.run.startedAt ? ' · started ' + when(a.run.startedAt) : ''}</span>${a.run.transcript ? ` <span class="file" data-path="${esc(a.run.transcript)}">open transcript</span>` : ' <span class="tag">no transcript (written at run end; `npm run transcript` recovers older runs)</span>'}</div><div class="note">${counts}${a.readsObservable ? '' : ' · reads not observable for this provider (they happen inside shell commands)'}</div>${rows}${un}`;
+    el.querySelectorAll('.file[data-path]').forEach((x) => x.addEventListener('click', () => openFile(x.dataset.path)));
+    el.querySelectorAll('.run').forEach((x) => x.addEventListener('click', (ev) => { if (ev.target.dataset.path) return; activityRun = x.dataset.run; loadActivity(); }));
+    el.querySelectorAll('.cmd').forEach((c) => c.addEventListener('click', () => { const open = c.querySelector('.full').style.display !== 'none'; c.querySelector('.full').style.display = open ? 'none' : 'inline'; c.querySelector('.short').style.display = open ? 'inline' : 'none'; }));
+    sessionRun = `run ${a.run.runId} (${a.run.role || '?'} · ${a.run.provider} · ${a.run.live ? 'live' : a.run.status || 'ended'})`;
+    drawSummary();
+    if (a.run.live) setTimeout(loadActivity, 5000);
+  }
+
+  // ---------------------------------------------------------- bridges
+  async function loadDirs() {
+    const d = await api('/api/dirs');
+    // Biggest directories first, dot-directories (IDE junk) last: the default pair is the two largest top-level modules.
+    const top = d.dirs.filter((x) => !x.path.includes('/')).sort((a, b) => (a.path.startsWith('.') - b.path.startsWith('.')) || b.files - a.files);
+    const rest = d.dirs.filter((x) => x.path.includes('/')).sort((a, b) => a.path.localeCompare(b.path));
+    const opts = [...top, ...rest].map((x) => `<option value="${esc(x.path)}">${esc(x.path)} (${x.files}; ${esc(x.langs.slice(0, 4).join(','))})</option>`).join('');
+    $('bridge-a').innerHTML = opts; $('bridge-b').innerHTML = opts;
+    if (top.length > 1) { $('bridge-b').selectedIndex = 1; await showBridge(); } // the answer is on the page before anyone presses anything
+    else $('bridge').textContent = 'only one directory here — nothing to compare';
+  }
+  async function showBridge() {
+    const a = $('bridge-a').value, b = $('bridge-b').value;
+    const r = await api('/api/bridge?a=' + encodeURIComponent(a) + '&b=' + encodeURIComponent(b));
+    const el = $('bridge'); el.classList.remove('muted');
+    if (r.error) { el.textContent = r.error; return; }
+    const rows = r.result.rows;
+    // The answer in a sentence, then the names; each row says how many files on each side hold the name and shows one example per side.
+    el.innerHTML = `<div class="note"><b>${esc(a)}</b> and <b>${esc(b)}</b> share ${rows.length === 0 ? 'no rare identifier' : `${rows.length}${rows.length >= 30 ? '+' : ''} rare identifier${rows.length === 1 ? '' : 's'}`}${rows.length ? ' — name · files on each side · one example per side:' : '.'}</div>`
+      + rows.map((x) => `<div class="ptr"><span class="occ" data-token="${esc(x.token)}">${esc(x.token)}</span><span class="tag">${x.filesA.length} ↔ ${x.filesB.length} file${x.filesA.length + x.filesB.length === 2 ? '' : 's'}</span><div class="link"><span class="file" data-path="${esc(x.filesA[0])}">${esc(x.filesA[0])}</span><br>↔ <span class="file" data-path="${esc(x.filesB[0])}">${esc(x.filesB[0])}</span></div></div>`).join('');
+    el.querySelectorAll('.occ').forEach((t) => t.addEventListener('click', () => focusToken(t.dataset.token, true)));
+    el.querySelectorAll('.file').forEach((f) => f.addEventListener('click', () => openFile(f.dataset.path)));
+  }
+  $('bridge-go').addEventListener('click', () => showBridge().catch((e) => { $('bridge').textContent = 'comparison failed: ' + e.message; }));
+  // Changing either pick compares at once; the button stays for the reader who expects one.
+  $('bridge-a').addEventListener('change', () => showBridge().catch(() => {}));
+  $('bridge-b').addEventListener('change', () => showBridge().catch(() => {}));
+
+  // ------------------------------------------------------------- load
+  async function load() {
+    loadDirs().catch(() => {});
+    loadActivity().catch((e) => { $('activity').textContent = 'activity failed: ' + e.message; });
+    const [s, d, files] = await Promise.all([api('/api/slice'), api('/api/diff'), api('/api/files')]);
+    diff = d; d.changedPaths.forEach((p) => changed.add(p));
+    $('target').textContent = s.target;
+    // Short in the header (HEAD, dirty/clean, file count); the full identity with the inputs digest is the tooltip.
+    const m = /^HEAD (\S+), (\d+) uncommitted/.exec(d.identity);
+    $('identity').textContent = m ? `HEAD ${m[1]} · ${m[2] === '0' ? 'clean' : `${m[2]} uncommitted`} · ${d.stats.files} files` : d.identity;
+    $('identity').title = `${d.identity} · index ${(d.indexAgeMs / 1000).toFixed(0)} s old`;
+    // A viewer started before VIEW-4 has no /api/files: fall back to the changed paths and say so.
+    const paths = files.files ?? d.changedPaths;
+    (files.extra || []).forEach((p) => unindexed.add(p));
+    buildTree([...paths, ...(files.extra || [])]);
+    $('tree-count').textContent = files.files ? `${paths.length} files${files.extra && files.extra.length ? ` + ${files.extra.length} raw logs` : ''}` : 'changed files only — restart `npm run view` for the whole tree';
+    $('tree').classList.remove('muted'); $('tree').innerHTML = ''; $('tree').appendChild(renderDir(treeRoot, ''));
+    renderSlice(s); renderOrder(d);
+    if (d.order.length) { $('session').open = true; openDiff(d.order[0].path); }
+  }
+  load().catch((e) => { $('slice').textContent = 'failed: ' + e.message; });
+})();
+</script>
+</body>
+</html>

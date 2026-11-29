@@ -1,0 +1,2 @@
+# Only the local trail is ignored. Everything else under process/ is the record and is committed.
+.local/

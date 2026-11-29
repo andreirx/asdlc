@@ -1,0 +1,20 @@
+Role builder · task T-003 · state proposed · level C · purpose implement
+
+Pack (6 files, 38,802 bytes):
+     3705  AGENTS.md  (entry)
+    29227  process/prompts/system.md  (rules)
+     3746  process/prompts/roles/builder.md  (role)
+     1248  process/output/tasks/T-003/task.md  (task)
+      196  process/output/tasks/T-003/status.md  (task)
+      680  process/input/procedure.md  (procedure)
+
+Not resolved (reported, not an error):
+  ledger: no ledger for the touched modules
+  llrs: no LLR names this task
+  depslice: tools/depgraph not built yet (T-006)
+  hints: lexmap hints are produced by run-role when it launches the role (T-003)
+
+Never in this pack: other tasks
+
+Legal next transitions:
+  → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs

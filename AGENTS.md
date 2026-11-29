@@ -7,9 +7,9 @@ Other tools: CLAUDE.md, .cursorrules and similar files, if present, point here a
 
 ## Orient first
 
-Every session starts by running `process/tools/orient --role <role> --task <T-###>` (until the tool
-ships, open `process/prompts/packs.md` and read exactly the files its row lists for your role and the
-task's level). The pack is your context. Do not read the asdlc tool's own documentation unless you are
+Every session starts by running `asdlc orient --role <role> --task <T-###> [--purpose <p>]` (in this
+repository: `npm run asdlc -- orient …`). It prints your pack — the exact files, their size — and the legal
+next transitions; `--content` prints the files themselves. The pack is your context. Do not read the asdlc tool's own documentation unless you are
 building asdlc itself.
 
 ## Where state is

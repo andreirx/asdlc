@@ -1,0 +1,202 @@
+/**
+ * `orient --role <r> --task <T> [--purpose p] [--run id] [--record path] [--content]`
+ * — a role's pack (PROCESS.md §3, prompts/packs.md) resolved to files, its
+ * size, what could not be resolved, and the legal next transitions. The one
+ * thing every role session runs first. Reports; never fails for a format
+ * problem (§2); `unknown` where the files do not say.
+ *
+ * @module tools
+ * @maturity PROTOTYPE
+ */
+
+import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { INPUT_DIR, OUTPUT_DIR, PROMPTS_DIR, REVIEWS_DIR, TASKS_DIR, TRANSCRIPTS_DIR, VERIFICATION_DIR, taskDir, transcriptRelPath } from '../core/layout.js';
+import { packWords, neverSees, parsePacks } from '../core/packs.js';
+import { headerList, headerValue, readHeader, UNKNOWN } from '../core/record.js';
+import { legalTransitions, parseStatus, type Level, type Purpose, type Role } from '../core/task.js';
+
+const execFileAsync = promisify(execFile);
+
+export interface OrientArgs {
+  readonly root: string;
+  readonly role: Role;
+  readonly task: string;
+  readonly purpose?: Purpose;
+  readonly run?: string;
+  readonly record?: string;
+}
+
+export interface PackFile { readonly path: string; readonly bytes: number; readonly selector: string; readonly text: string; readonly sha256: string }
+export interface Orientation {
+  readonly files: readonly PackFile[];
+  readonly bytes: number;
+  /** selector → why nothing resolved */
+  readonly missing: readonly { selector: string; note: string }[];
+  readonly state: string;
+  readonly level: string;
+  readonly transitions: readonly { to: string; exit: string }[];
+  readonly never: string;
+}
+
+async function readOpt(root: string, rel: string): Promise<string | undefined> {
+  try { return await readFile(join(root, rel), 'utf-8'); } catch { return undefined; }
+}
+async function listDir(root: string, rel: string): Promise<string[]> {
+  try { return (await readdir(join(root, rel))).sort(); } catch { return []; }
+}
+/** The highest-numbered `<prefix><n>.md` is the newest (names carry facts). */
+export function newest(names: readonly string[], prefix: string): string | undefined {
+  let best: { n: number; name: string } | undefined;
+  for (const name of names) {
+    if (!name.startsWith(prefix) || !name.endsWith('.md')) continue;
+    const n = Number(name.slice(prefix.length, -3));
+    if (Number.isInteger(n) && (best === undefined || n > best.n)) best = { n, name };
+  }
+  return best?.name;
+}
+/** Records under `dir` whose `Task` (or the given key) names `task`, by name. */
+async function recordsFor(root: string, dir: string, task: string, key = 'Task'): Promise<string[]> {
+  const out: string[] = [];
+  for (const name of await listDir(root, dir)) {
+    if (!name.endsWith('.md') || name === 'README.md') continue;
+    const text = await readOpt(root, `${dir}/${name}`);
+    if (text !== undefined && headerList(readHeader(text), key).includes(task)) out.push(`${dir}/${name}`);
+  }
+  return out;
+}
+/** The module of a path, for ledgers and failure modes: its first directory (a file at the root is its own module). */
+export function moduleOf(path: string): string {
+  const i = path.indexOf('/');
+  return i < 0 ? path.replace(/\.[^.]+$/, '') : path.slice(0, i);
+}
+
+export async function orient(args: OrientArgs): Promise<Orientation> {
+  const { root, role, task } = args;
+  const packsText = (await readOpt(root, `${PROMPTS_DIR}/packs.md`)) ?? '';
+  const packs = parsePacks(packsText);
+  const statusText = await readOpt(root, `${taskDir(task)}/status.md`);
+  const status = parseStatus(statusText ?? '');
+  const taskText = (await readOpt(root, `${taskDir(task)}/task.md`)) ?? '';
+  const taskHeader = readHeader(taskText);
+  const files: PackFile[] = [];
+  const missing: { selector: string; note: string }[] = [];
+  const seen = new Set<string>();
+  const add = async (selector: string, rel: string, text?: string): Promise<boolean> => {
+    if (seen.has(rel)) return true;
+    const body = text ?? (await readOpt(root, rel));
+    if (body === undefined) return false;
+    seen.add(rel);
+    files.push({ path: rel, bytes: Buffer.byteLength(body), selector, text: body, sha256: createHash('sha256').update(body).digest('hex') });
+    return true;
+  };
+  const addAll = async (selector: string, rels: readonly string[], noteWhenNone: string): Promise<void> => {
+    let any = false;
+    for (const rel of rels) any = (await add(selector, rel)) || any;
+    if (!any) missing.push({ selector, note: noteWhenNone });
+  };
+  // every pack
+  await addAll('entry', ['AGENTS.md'], 'no AGENTS.md at the root');
+  await addAll('rules', [`${PROMPTS_DIR}/system.md`], 'no process/prompts/system.md');
+  await addAll('role', [`${PROMPTS_DIR}/roles/${role}.md`], `no prompt for role ${role}`);
+  const level: Level = status.level ?? 'C';
+  const scope = headerList(taskHeader, 'Files');
+  for (const word of packWords(packs, role, level, args.purpose)) {
+    switch (word) {
+      case 'PROCESS.md': await addAll(word, ['process/PROCESS.md'], 'no process/PROCESS.md'); break;
+      case 'task': await addAll(word, [`${taskDir(task)}/task.md`, `${taskDir(task)}/status.md`], `no task record under ${taskDir(task)}`); break;
+      case 'llrs': await addAll(word, await recordsFor(root, `${OUTPUT_DIR}/llr`, task), 'no LLR names this task'); break;
+      case 'design': { const ds = await recordsFor(root, `${OUTPUT_DIR}/design`, task); await addAll(word, ds.slice(-1), 'no design note names this task'); break; }
+      case 'hlrs': {
+        const ids = headerList(taskHeader, 'HLR');
+        const names = await listDir(root, `${INPUT_DIR}/hlr`);
+        const rels = ids.flatMap((id) => names.filter((n) => n.startsWith(`${id}`) && n.endsWith('.md')).map((n) => `${INPUT_DIR}/hlr/${n}`));
+        await addAll(word, rels, ids.length === 0 ? 'task.md names no HLR' : `no file under ${INPUT_DIR}/hlr for ${ids.join(', ')}`); break;
+      }
+      case 'report': await addAll(word, [`${taskDir(task)}/build-progress.md`], "no builder report (build-progress.md) yet"); break;
+      case 'diff': {
+        let text: string | undefined;
+        try {
+          const { stdout } = await execFileAsync('git', ['-C', root, '-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', 'HEAD', '--'], { maxBuffer: 64 * 1024 * 1024 });
+          const { stdout: untracked } = await execFileAsync('git', ['-C', root, 'ls-files', '-z', '--others', '--exclude-standard']);
+          const extra: string[] = [];
+          for (const p of untracked.split('\0').filter((p) => p && (scope.length === 0 || scope.some((s) => p === s || p.startsWith(`${s.replace(/\/$/, '')}/`))))) {
+            const body = await readOpt(root, p); if (body !== undefined) extra.push(`--- untracked ${p}\n${body}`);
+          }
+          text = stdout + extra.join('\n');
+        } catch (cause) { missing.push({ selector: word, note: `git diff failed: ${cause instanceof Error ? cause.message.split('\n')[0] : String(cause)}` }); break; }
+        if (text.trim() === '') missing.push({ selector: word, note: 'the working tree equals HEAD — no candidate' }); else await add(word, '(git diff HEAD + untracked in scope)', text);
+        break;
+      }
+      case 'impact': await addAll(word, [`${VERIFICATION_DIR}/trace/${task}-impact.md`], 'no impact set yet (tools/impact, T-006)'); break;
+      case 'review': { const n = newest(await listDir(root, REVIEWS_DIR), `R-${task}-`); await addAll(word, n ? [`${REVIEWS_DIR}/${n}`] : [], 'no review record yet'); break; }
+      case 'challenge': { const n = newest(await listDir(root, REVIEWS_DIR), `C-${task}-`); await addAll(word, n ? [`${REVIEWS_DIR}/${n}`] : [], 'no challenge record yet'); break; }
+      case 'trace': await addAll(word, [`${VERIFICATION_DIR}/trace/${task}.md`], 'no trace output yet (tools/trace, T-004)'); break;
+      case 'coverage': await addAll(word, [`${VERIFICATION_DIR}/coverage/${task}/summary.md`], 'no coverage summary yet'); break;
+      case 'gate': await addAll(word, [`${VERIFICATION_DIR}/gate/${task}.md`], 'no gate result yet (tools/gate, T-004)'); break;
+      case 'findings': {
+        const rels: string[] = [];
+        for (const name of await listDir(root, `${OUTPUT_DIR}/findings`)) {
+          if (!name.endsWith('.md') || name === 'README.md') continue;
+          const text = await readOpt(root, `${OUTPUT_DIR}/findings/${name}`); if (text === undefined) continue;
+          const h = readHeader(text); const t = headerList(h, 'Task'); const st = (headerValue(h, 'Status') ?? 'open').toLowerCase();
+          if (st.startsWith('open') && (t.includes(task) || t.includes('process'))) rels.push(`${OUTPUT_DIR}/findings/${name}`);
+        }
+        await addAll(word, rels, 'no open finding names this task or the process'); break;
+      }
+      case 'summary': { const ss = await recordsFor(root, `${OUTPUT_DIR}/sessions`, task); await addAll(word, ss.slice(-1), 'no session summary names this task'); break; }
+      case 'ledger': await addAll(word, [...new Set(scope.map(moduleOf))].map((m) => `${OUTPUT_DIR}/ledger/${m}.md`), scope.length === 0 ? 'task.md names no Files' : 'no ledger for the touched modules'); break;
+      case 'depslice': missing.push({ selector: word, note: 'tools/depgraph not built yet (T-006)' }); break;
+      case 'hints': missing.push({ selector: word, note: 'lexmap hints are produced by run-role when it launches the role (T-003)' }); break;
+      case 'failure-modes': await addAll(word, [...new Set(scope.map(moduleOf))].map((m) => `${INPUT_DIR}/failure-modes/${m}.md`), 'no failure-modes file for the touched modules'); break;
+      case 'decisions': {
+        const rels: string[] = [];
+        for (const name of await listDir(root, `${INPUT_DIR}/decisions`)) {
+          if (!name.endsWith('.md') || name === 'README.md') continue;
+          const text = await readOpt(root, `${INPUT_DIR}/decisions/${name}`);
+          if (text !== undefined && (headerValue(readHeader(text), 'Rules') ?? '').includes(task)) rels.push(`${INPUT_DIR}/decisions/${name}`);
+        }
+        await addAll(word, rels, 'no decision names this task'); break;
+      }
+      case 'tests': await addAll(word, headerList(taskHeader, 'Tests'), 'task.md names no Tests'); break;
+      case 'procedure': case 'conception': case 'levels': case 'assignments': await addAll(word, [`${INPUT_DIR}/${word}.md`], `no ${INPUT_DIR}/${word}.md`); break;
+      case 'transcript': {
+        if (args.record) await addAll(word, [args.record], `no record at ${args.record}`);
+        else if (args.run) await addAll(word, [transcriptRelPath(args.run)], `no transcript under ${TRANSCRIPTS_DIR} for run ${args.run}`);
+        else missing.push({ selector: word, note: 'the bookkeeper needs --run <runId> or --record <path>' });
+        break;
+      }
+      default: missing.push({ selector: word, note: 'selector word not in the table' });
+    }
+  }
+  const transitions = status.state && status.level ? legalTransitions(status.state, status.level).map((t) => ({ to: t.to, exit: t.exit })) : [];
+  return { files, bytes: files.reduce((n, f) => n + f.bytes, 0), missing, state: status.state ?? UNKNOWN, level: status.level ?? UNKNOWN, transitions, never: neverSees(packs, role) };
+}
+
+/** Plain text for a person (and for a role's first read). */
+export function renderOrientation(args: OrientArgs, o: Orientation): string {
+  const lines: string[] = [];
+  lines.push(`Role ${args.role} · task ${args.task} · state ${o.state} · level ${o.level}${args.purpose ? ` · purpose ${args.purpose}` : ''}`);
+  lines.push('');
+  lines.push(`Pack (${o.files.length} files, ${o.bytes.toLocaleString('en-US')} bytes):`);
+  for (const f of o.files) lines.push(`  ${String(f.bytes).padStart(7)}  ${f.path}  (${f.selector})`);
+  if (o.missing.length) { lines.push(''); lines.push('Not resolved (reported, not an error):'); for (const m of o.missing) lines.push(`  ${m.selector}: ${m.note}`); }
+  lines.push('');
+  lines.push(`Never in this pack: ${o.never || '—'}`);
+  lines.push('');
+  if (o.transitions.length) { lines.push('Legal next transitions:'); for (const t of o.transitions) lines.push(`  → ${t.to}: ${t.exit}`); }
+  else lines.push(`Legal next transitions: none (state ${o.state}, level ${o.level})`);
+  return lines.join('\n') + '\n';
+}
+
+/** The pack's contents, each file framed by its path and digest (what run-role delivers). */
+export function renderPackContent(o: Orientation): string {
+  return o.files.map((f) => `=== ${f.path} (sha256:${f.sha256})\n${f.text}${f.text.endsWith('\n') ? '' : '\n'}`).join('\n');
+}
+
+export async function fileExists(root: string, rel: string): Promise<boolean> {
+  return stat(join(root, rel)).then((s) => s.isFile()).catch(() => false);
+}

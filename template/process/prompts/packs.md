@@ -27,7 +27,7 @@ Selector words, resolved by `orient` (no other words are used):
 | `failure-modes` | `process/input/failure-modes/<module>.md` for the touched modules |
 | `decisions` | the `process/input/decisions/*.md` whose `Rules` name `<T>` |
 | `procedure`, `conception`, `levels`, `assignments` | that file under `process/input/` |
-| `transcript` | one condensed transcript under `process/.local/transcripts/` (bookkeeper only) |
+| `transcript` | one condensed transcript under `process/.local/transcripts/` named by `--run <runId>`, or one record named by `--record <path>` whose keys read `unknown` (bookkeeper only) |
 
 A missing file resolves to nothing and is reported, not an error. A row's set at a level includes the sets of
 the lower levels of the same role.
@@ -40,7 +40,7 @@ A run also has a purpose, given to `orient` and `run-role` as `--purpose`; it ad
 | builder, `design` (write the design note) | hlrs, llrs, depslice, failure-modes |
 | builder, `implement` | nothing beyond the row |
 | builder, `revise` | review, findings |
-| reviewer, `re-review` | its own previous review of this task |
+| reviewer, `re-review` | review (its own previous record of this task) |
 | coverage-verifier (always) | tests |
 | trace-verifier (always) | tests |
 
@@ -54,6 +54,6 @@ A run also has a purpose, given to `orient` and `run-role` as `--purpose`; it ad
 | coverage-verifier | — | — | coverage, llrs, task | same | builder transcript |
 | challenger | — | — | design, task | same | builder transcript |
 | rebutter | — | — | design, challenge | same | nothing further |
-| bookkeeper | transcript (or one record with `unknown` keys) | same | same | same | the repository; task files; other transcripts |
+| bookkeeper | transcript | same | same | same | the repository; task files; other transcripts |
 
 The must-not-change list and the files in scope are inside `task.md`, so `task` carries them.

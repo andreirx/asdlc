@@ -23,6 +23,7 @@
  */
 
 import { execFile } from 'node:child_process';
+import { TRANSCRIPTS_DIR } from '../../core/layout.js';
 import { createHash } from 'node:crypto';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -47,14 +48,11 @@ export interface WorkingTreeReadParams {
   /** Files larger than this are skipped. Starting value 2 MB. */
   readonly maxFileBytes: number;
   /**
-   * TRANSCRIPT-1: also read the relay's local trail, which git ignores —
-   * `.agent-manager/slices/**` (briefs, build reports, verdicts) and
-   * `.agent-manager/transcripts/**` (condensed run transcripts). Never the raw
-   * `logs/`, the `activity/` event files, `journals/`, or the `runs/*.json`
-   * run records under a slice (machine records: digests and paths nobody reads
-   * as text — ~1,300 of them on glamCRM, half the trail). The viewer and the
-   * lexmap CLI (`--trail`) opt in; the relay's reviewer hints keep the default
-   * (false) so its context is unchanged.
+   * Also read the gitignored condensed transcripts under
+   * `process/.local/transcripts/**` (the committed trail — `process/output`,
+   * `process/verification` — is enumerated by git already). Never the raw
+   * `logs/` or the `activity/` event files. The viewer and the lexmap CLI
+   * (`--trail`) opt in; the reviewer's hints keep the default (false).
    */
   readonly includeTrail?: boolean;
 }
@@ -62,9 +60,7 @@ export interface WorkingTreeReadParams {
 export const DEFAULT_WORKING_TREE_PARAMS: WorkingTreeReadParams = { maxFileBytes: 2_000_000 };
 
 /** The trail directories the index may include, relative to the target. */
-export const TRAIL_INDEXED_DIRS: readonly string[] = ['.agent-manager/slices', '.agent-manager/transcripts'];
-/** Inside them, the run records are not text anyone reads. */
-const TRAIL_EXCLUDED = /\/runs\//;
+export const TRAIL_INDEXED_DIRS: readonly string[] = [TRANSCRIPTS_DIR];
 
 /** Every regular file under `dir` (target-relative, forward slashes, sorted); none when the directory is absent. */
 async function filesUnder(targetDir: string, dir: string): Promise<string[]> {
@@ -148,7 +144,7 @@ export async function readWorkingTreeFiles(targetDir: string, params: WorkingTre
   const paths = await gitPaths(targetDir, ['ls-files', '-z', '--cached', '--others', '--exclude-standard']);
   if (!params.includeTrail) return readTextFiles(targetDir, paths, params);
   const seen = new Set(paths);
-  for (const dir of TRAIL_INDEXED_DIRS) for (const p of await filesUnder(targetDir, dir)) if (!TRAIL_EXCLUDED.test(p)) seen.add(p);
+  for (const dir of TRAIL_INDEXED_DIRS) for (const p of await filesUnder(targetDir, dir)) seen.add(p);
   return readTextFiles(targetDir, [...seen].sort(), params);
 }
 

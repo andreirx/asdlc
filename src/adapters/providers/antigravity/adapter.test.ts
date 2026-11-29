@@ -89,8 +89,8 @@ function reviewedRequest(overrides: Partial<RunRequest> = {}): { request: RunReq
   const role = fileInput('role-instruction', 'prompts/roles/reviewer-target.md', 'ROLE PROMPT\n');
   const directive: RunTextInput = { origin: 'generated', purpose: 'task-directive', label: 'directive', bytes: new TextEncoder().encode('Review it.'), sha256: sha256('Review it.') };
   const request: RunRequest = {
-    runId: 'run-1', sliceId: 'S-1', role: 'reviewer', mode: 'review', permission: 'read-only', workingDir: dir,
-    model: 'gemini-3.8-flash', effort: 'high', inputArtifacts: [],
+    runId: 'run-1', taskId: 'S-1', role: 'reviewer', mode: 'review', permission: 'read-only', workingDir: dir,
+    model: 'gemini-3.8-flash', effort: 'high',
     delivery: { kind: 'reviewed-input-snapshots', contract: 'requirements-assurance/v2-input-delivery', common: [role, shared], roleSpecific: [directive] },
     providerSession: { kind: 'fresh' },
     ...overrides,
@@ -196,7 +196,7 @@ describe('AntigravityAdapter legacy delivery', () => {
     await writeFile(join(dir, 'SYSTEM.txt'), 'SHARED LAYER\n', 'utf-8');
     await writeFile(join(dir, 'role.md'), 'ROLE BODY\n', 'utf-8');
     const request: RunRequest = {
-      runId: 'run-2', sliceId: 'S-2', role: 'bookkeeper', permission: 'read-only', workingDir: dir, inputArtifacts: [],
+      runId: 'run-2', taskId: 'S-2', role: 'bookkeeper', permission: 'read-only', workingDir: dir,
       delivery: { kind: 'legacy-live-inputs', prompts: [{ path: 'role.md', digest: sha256('ROLE BODY\n') }], contextText: 'DIRECTIVE' },
     };
     const result = await adapter().run(request);
@@ -220,12 +220,12 @@ describe('extractAntigravityResponse', () => {
 });
 
 describe('ACTIVITY-1 activity log', () => {
-  test('a run inside a target with .agent-manager/ writes run-start and run-end to activity/<runId>.ndjson; without it, nothing', async () => {
-    await mkdir(join(dir, '.agent-manager'));
+  test('a run inside a target with process/ writes run-start and run-end to activity/<runId>.ndjson; without it, nothing', async () => {
+    await mkdir(join(dir, 'process'));
     const { request } = reviewedRequest();
     const result = await adapter().run(request);
     expect(result.status).toBe('completed');
-    const lines = (await readFile(join(dir, '.agent-manager', 'activity', 'run-1.ndjson'), 'utf-8')).trim().split('\n').map((l) => JSON.parse(l) as { kind: string; provider: string; role: string; detail?: string; runId: string });
+    const lines = (await readFile(join(dir, 'process', '.local', 'activity', 'run-1.ndjson'), 'utf-8')).trim().split('\n').map((l) => JSON.parse(l) as { kind: string; provider: string; role: string; detail?: string; runId: string });
     expect(lines.map((l) => [l.kind, l.provider, l.role, l.runId])).toEqual([
       ['run-start', 'antigravity', 'reviewer', 'run-1'],
       ['run-end', 'antigravity', 'reviewer', 'run-1'],
@@ -236,7 +236,7 @@ describe('ACTIVITY-1 activity log', () => {
     const bare = await mkdtemp(join(tmpdir(), 'am-agy-bare-'));
     try {
       await adapter().run(reviewedRequest({ runId: 'run-bare', workingDir: bare }).request);
-      await expect(readFile(join(bare, '.agent-manager', 'activity', 'run-bare.ndjson'), 'utf-8')).rejects.toThrow();
+      await expect(readFile(join(bare, 'process', '.local', 'activity', 'run-bare.ndjson'), 'utf-8')).rejects.toThrow();
     } finally {
       await rm(bare, { recursive: true, force: true });
     }

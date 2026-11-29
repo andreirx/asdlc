@@ -278,7 +278,7 @@ export class CopilotAdapter implements ProviderRunnerPort {
       .replace(/\.\d{3}Z$/, 'Z')
       .replace('T', '_');
 
-    const filename = `${ts}__${request.role}__copilot__slice-${request.sliceId}.txt`;
+    const filename = `${ts}__${request.role}__copilot__task-${request.taskId}.txt`;
     return join(this.config.logsDir, filename);
   }
 
@@ -414,7 +414,7 @@ export class CopilotAdapter implements ProviderRunnerPort {
       `# Run Log`,
       ``,
       `Run ID: ${request.runId}`,
-      `Slice ID: ${request.sliceId}`,
+      `Task: ${request.taskId}`,
       `Role: ${request.role}`,
       `Provider: copilot`,
       `Model: ${request.model ?? '(provider default)'}`,

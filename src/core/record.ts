@@ -1,0 +1,58 @@
+/**
+ * Lenient record headers (PROCESS.md §2). A record is Markdown prose that may
+ * open with a few `Key: value` lines; the header ends at the first blank line.
+ * Case and order do not matter; unknown keys are ignored; a missing key reads as
+ * `undefined`, which a tool reports as `unknown` — never as an error.
+ *
+ * @module core
+ * @maturity PROTOTYPE
+ */
+
+export type RecordHeader = ReadonlyMap<string, string>;
+
+const KEY_LINE = /^([A-Za-z][A-Za-z0-9 _-]{0,40}):[ \t]+(.*)$/;
+
+/** Keys normalized: lower case, runs of spaces/underscores/hyphens → one space. */
+export function normalizeKey(key: string): string {
+  return key.trim().toLowerCase().replace(/[\s_-]+/g, ' ');
+}
+
+/**
+ * The header block: `Key: value` lines from the top until the first blank line.
+ * A leading `# title` line and HTML comments are skipped; a line that is not a
+ * key line ends the header (prose has begun). Later duplicates win, so a line
+ * the bookkeeper appends (`Filled by bookkeeper …:` then `Key: value`) is read.
+ */
+export function readHeader(text: string): RecordHeader {
+  const out = new Map<string, string>();
+  let started = false;
+  for (const raw of text.split('\n')) {
+    const line = raw.replace(/\r$/, '');
+    if (!started && (line.startsWith('#') || line.startsWith('<!--') || line.trim() === '')) continue;
+    if (line.trim() === '') break;
+    const m = KEY_LINE.exec(line);
+    if (!m) break; // prose has begun (or the header is damaged): what follows is not header
+    started = true;
+    out.set(normalizeKey(m[1] ?? ''), (m[2] ?? '').trim());
+  }
+  // Lines the bookkeeper appended anywhere later in the record, marked as such.
+  const filled = /^Filled by bookkeeper[^\n]*\n([A-Za-z][A-Za-z0-9 _-]{0,40}):[ \t]+(.*)$/gm;
+  for (const m of text.matchAll(filled)) out.set(normalizeKey(m[1] ?? ''), (m[2] ?? '').trim());
+  return out;
+}
+
+/** The value of `key` (any case or spacing), or `undefined` when the record does not say. */
+export function headerValue(header: RecordHeader, key: string): string | undefined {
+  const v = header.get(normalizeKey(key));
+  return v === undefined || v === '' ? undefined : v;
+}
+
+/** What a tool prints for a value it could not read. */
+export const UNKNOWN = 'unknown';
+
+/** Comma- or whitespace-separated list value (`Files: a, b c`) → items. */
+export function headerList(header: RecordHeader, key: string): string[] {
+  const v = headerValue(header, key);
+  if (v === undefined || v.toLowerCase() === 'none') return [];
+  return v.split(/[,\s]+/).map((s) => s.trim()).filter((s) => s.length > 0);
+}

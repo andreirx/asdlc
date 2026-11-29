@@ -7,7 +7,7 @@
  *   neighbors <path>               files sharing rare identifiers with <path>
  *   bridge <dirA> <dirB>           identifiers two directories share
  *   hunk-neighbors [--basis <rev>] unchanged files sharing identifiers with the candidate's changed lines
- * Flags: --json (machine output), --max-file-bytes <n>, --trail (index .agent-manager/slices and /transcripts too — what the viewer sees)
+ * Flags: --json (machine output), --max-file-bytes <n>, --trail (index the local process/.local/transcripts too — what the viewer sees)
  *
  * Composition root only: reads through the git adapter, answers through the pure core.
  *

@@ -4,7 +4,7 @@
  */
 import { LineSplitter, antigravityEvents, claudeEvents, codexEvents, relativize, runEnd, runStart, touchedPaths } from './activity.js';
 
-const BASE = { runId: 'build-S-1', sliceId: 'S', role: 'builder', provider: 'claude', root: '/repo' };
+const BASE = { runId: 'build-S-1', taskId: 'S', role: 'builder', provider: 'claude', root: '/repo' };
 const AT = '2026-11-07T10:00:00.000Z';
 
 describe('LineSplitter', () => {
@@ -39,7 +39,7 @@ describe('claudeEvents', () => {
       ['search', 'Grep', 'settleOrder'],
       ['note', 'TodoWrite', undefined],
     ]);
-    expect(events[1]).toEqual({ at: AT, runId: 'build-S-1', sliceId: 'S', role: 'builder', provider: 'claude', kind: 'read', tool: 'Read', path: 'pl-tools/engines/normalize.mjs' });
+    expect(events[1]).toEqual({ at: AT, runId: 'build-S-1', taskId: 'S', role: 'builder', provider: 'claude', kind: 'read', tool: 'Read', path: 'pl-tools/engines/normalize.mjs' });
     // TRANSCRIPT-1: a blank text block is not a say.
     expect(claudeEvents(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: '  \n' }] } }), BASE, AT)).toEqual([]);
   });
@@ -57,8 +57,8 @@ describe('codexEvents', () => {
     const started = '{"type":"item.started","item":{"id":"item_2","type":"command_execution","command":"/bin/zsh -lc \'ls package.json\'","aggregated_output":"","exit_code":null,"status":"in_progress"}}';
     const completed = '{"type":"item.completed","item":{"id":"item_2","type":"command_execution","command":"/bin/zsh -lc \'ls package.json\'","aggregated_output":"package.json\\n","exit_code":0,"status":"completed"}}';
     expect(codexEvents(started, codex, AT)).toEqual([]);
-    expect(codexEvents(completed, codex, AT)).toEqual([{ at: AT, runId: 'build-S-1', sliceId: 'S', role: 'builder', provider: 'codex', kind: 'exec', tool: 'command_execution', command: "/bin/zsh -lc 'ls package.json'", detail: 'exit 0' }]);
-    expect(codexEvents('{"type":"item.completed","item":{"id":"i","type":"agent_message","text":"done"}}', codex, AT)).toEqual([{ at: AT, runId: 'build-S-1', sliceId: 'S', role: 'builder', provider: 'codex', kind: 'say', text: 'done' }]);
+    expect(codexEvents(completed, codex, AT)).toEqual([{ at: AT, runId: 'build-S-1', taskId: 'S', role: 'builder', provider: 'codex', kind: 'exec', tool: 'command_execution', command: "/bin/zsh -lc 'ls package.json'", detail: 'exit 0' }]);
+    expect(codexEvents('{"type":"item.completed","item":{"id":"i","type":"agent_message","text":"done"}}', codex, AT)).toEqual([{ at: AT, runId: 'build-S-1', taskId: 'S', role: 'builder', provider: 'codex', kind: 'say', text: 'done' }]);
     expect(codexEvents('{"type":"item.completed","item":{"id":"i","type":"error","message":"hooks"}}', codex, AT)).toEqual([]);
     expect(codexEvents('{"type":"thread.started","thread_id":"t"}', codex, AT)).toEqual([]);
   });
@@ -74,7 +74,7 @@ describe('antigravityEvents', () => {
     const agy = { ...BASE, provider: 'antigravity' };
     expect(antigravityEvents('{"event":"step_update","step_update":{"conversation_id":"c","step_index":0,"state":"DONE","step_type":"user_input"}}', agy, AT)).toEqual([]);
     expect(antigravityEvents('{"event":"step_update","step_update":{"conversation_id":"c","step_index":1,"state":"ACTIVE","step_type":"tool","display_name":"RunCommand"}}', agy, AT)).toEqual([
-      { at: AT, runId: 'build-S-1', sliceId: 'S', role: 'builder', provider: 'antigravity', kind: 'note', tool: 'RunCommand', detail: 'ACTIVE' },
+      { at: AT, runId: 'build-S-1', taskId: 'S', role: 'builder', provider: 'antigravity', kind: 'note', tool: 'RunCommand', detail: 'ACTIVE' },
     ]);
     expect(antigravityEvents('{"event":"result","result":{}}', agy, AT)).toEqual([]);
   });

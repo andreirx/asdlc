@@ -37,25 +37,26 @@ describe('view server', () => {
     await writeFile(join(repo, 'src/users.ts'), 'export function createUser() {\n  db.query("user_table");\n}\n');
     await writeFile(join(repo, 'src/schema.sql'), 'CREATE TABLE order_ledger (id TEXT);\nCREATE TABLE user_table (id TEXT);\n');
     await writeFile(join(repo, 'docs/ledger.md'), '# Ledger\n\nThe order_ledger table holds settled orders.\n');
-    await writeFile(join(repo, '.gitignore'), '.agent-manager/\n');
+    await writeFile(join(repo, '.gitignore'), 'process/.local/\n');
+    // The task trail (committed like any record): one task, its status, the builder's report, two review records.
+    const taskDir = join(repo, 'process/output/tasks/S-1');
+    await mkdir(join(taskDir, 'runs'), { recursive: true });
+    await mkdir(join(repo, 'process/verification/reviews'), { recursive: true });
+    await writeFile(join(taskDir, 'task.md'), '# S-1\n\nHLR: HLR-001\nFiles: src/orders.ts\n\nAcceptance: done.\n');
+    await writeFile(join(taskDir, 'status.md'), 'State: built\nLevel: C\nOwner: builder claude/claude-opus-5-5\n\nLog:\n- 2026-11-07T00:00:00Z proposed → built (builder)\n');
+    await writeFile(join(taskDir, 'build-progress.md'), '# second build\n');
+    await writeFile(join(repo, 'process/verification/reviews/R-S-1-1.md'), 'Result: revise\n\nFirst review.\n');
+    await writeFile(join(repo, 'process/verification/reviews/R-S-1-2.md'), 'Result: approved\n\nSecond review.\n');
     await git(repo, 'add', '-A');
     await git(repo, 'commit', '-q', '-m', 'base');
     // Candidate: one modified tracked file, one untracked file.
     await writeFile(join(repo, 'src/orders.ts'), 'export function settleOrder() {\n  db.query("order_ledger");\n  audit("user_table", "order_ledger");\n  return 1;\n}\n');
     await writeFile(join(repo, 'src/new.ts'), 'db.query("user_table");\n');
-    // Slice trail.
-    const sliceDir = join(repo, '.agent-manager/slices/S-1');
-    await mkdir(join(sliceDir, 'runs'), { recursive: true });
-    await writeFile(join(repo, '.agent-manager/current.json'), JSON.stringify({ sliceId: 'S-1', sliceDoc: null, updatedAt: '2026-11-07T00:00:00.000Z' }));
-    await writeFile(join(sliceDir, 'status.json'), JSON.stringify({ phase: 'review-impl', sliceId: 'S-1', iteration: 1, updatedAt: '2026-11-07T00:00:00.000Z', lastActor: 'claude' }));
-    await writeFile(join(sliceDir, 'build-0.md'), '# first\n');
-    await writeFile(join(sliceDir, 'build-1.md'), '# second build\n');
-    await writeFile(join(sliceDir, 'review-0.json'), '{"verdict":"revise"}');
     // TRANSCRIPT-1: one condensed transcript (indexed, class session) and one raw log (listed, never indexed).
-    await mkdir(join(repo, '.agent-manager/transcripts'), { recursive: true });
-    await writeFile(join(repo, '.agent-manager/transcripts/build-S-1-1.md'), '# build-S-1-1 · builder · claude\n\nslice S-1 · started 2026-11-07T09:00:00.000Z · ended 2026-11-07T09:10:00.000Z · completed\n\nI audited order_ledger writes.\n\n- read `src/users.ts`\n- edit `src/orders.ts`\n');
-    await mkdir(join(repo, '.agent-manager/logs'), { recursive: true });
-    await writeFile(join(repo, '.agent-manager/logs/2026-11-07_09-00-00Z__builder__claude__slice-S-1.txt'), '# Run Log\n\nRun ID: build-S-1-1\n');
+    await mkdir(join(repo, 'process/.local/transcripts'), { recursive: true });
+    await writeFile(join(repo, 'process/.local/transcripts/build-S-1-1.md'), '# build-S-1-1 · builder · claude\n\ntask S-1 · started 2026-11-07T09:00:00.000Z · ended 2026-11-07T09:10:00.000Z · completed\n\nI audited order_ledger writes.\n\n- read `src/users.ts`\n- edit `src/orders.ts`\n');
+    await mkdir(join(repo, 'process/.local/logs'), { recursive: true });
+    await writeFile(join(repo, 'process/.local/logs/2026-11-07_09-00-00Z__builder__claude__slice-S-1.txt'), '# Run Log\n\nRun ID: build-S-1-1\n');
     server = await startViewServer({ targetDir: repo, port: 0, maxIndexAgeMs: 60_000 });
   });
 
@@ -64,24 +65,23 @@ describe('view server', () => {
     await rm(repo, { recursive: true, force: true });
   });
 
-  it('serves the page and the slice trail (newest build and review)', async () => {
+  it('serves the page and the task trail (status.md header, the builder report, the newest review record)', async () => {
     const page = await api('/');
     expect(page.status).toBe(200);
     expect(String(page.body)).toContain('<title>');
-    const slice = await api('/api/slice');
-    expect(slice.status).toBe(200);
-    const body = slice.body as { current: { sliceId: string }; status: { phase: string }; latestBuild: { name: string; text: string }; latestReview: { name: string } };
-    expect(body.current.sliceId).toBe('S-1');
-    expect(body.status.phase).toBe('review-impl');
-    expect(body.latestBuild).toEqual({ name: 'build-1.md', text: '# second build\n' });
-    expect(body.latestReview.name).toBe('review-0.json');
-    // VIEW-5: the slices list and an explicit pick.
-    const listed = (slice.body as { slices: { sliceId: string; phase: string }[]; sliceId: string }).slices;
-    expect(listed).toEqual([{ sliceId: 'S-1', phase: 'review-impl', iteration: 1, updatedAt: '2026-11-07T00:00:00.000Z', lastActor: 'claude' }]);
-    const picked = (await api('/api/slice?id=S-1')).body as { sliceId: string; status: { phase: string } };
-    expect(picked.sliceId).toBe('S-1');
-    expect(picked.status.phase).toBe('review-impl');
-    expect(((await api('/api/slice?id=NOPE')).body as { status: unknown }).status).toBeNull();
+    const task = await api('/api/task');
+    expect(task.status).toBe(200);
+    const body = task.body as { taskId: string; status: { state: string; level: string; owner: string }; report: { name: string; text: string }; review: { name: string; text: string }; tasks: { taskId: string; state: string; level: string; owner: string; lastLog: string }[] };
+    expect(body.taskId).toBe('S-1');
+    expect(body.status.state).toBe('built');
+    expect(body.status.level).toBe('C');
+    expect(body.report).toEqual({ name: 'build-progress.md', text: '# second build\n' });
+    expect(body.review.name).toBe('R-S-1-2.md'); // the highest-numbered review record is the newest (names carry facts)
+    expect(body.tasks).toEqual([{ taskId: 'S-1', state: 'built', level: 'C', owner: 'builder claude/claude-opus-5-5', lastLog: '2026-11-07T00:00:00Z proposed → built (builder)' }]);
+    const picked = (await api('/api/task?id=S-1')).body as { taskId: string; status: { state: string } };
+    expect(picked.taskId).toBe('S-1');
+    expect(picked.status.state).toBe('built');
+    expect(((await api('/api/task?id=NOPE')).body as { status: unknown }).status).toBeNull();
   });
 
   it('serves the candidate diff with hunks, line numbers, affinity order and per-file pointers', async () => {
@@ -113,14 +113,14 @@ describe('view server', () => {
   it('serves activity: the newest run, its events and touched paths, and the uninspected code neighbors', async () => {
     const before = await api('/api/activity');
     expect((before.body as { run: unknown; note: string }).run).toBeNull();
-    const dir = join(repo, '.agent-manager/activity');
+    const dir = join(repo, 'process/.local/activity');
     await mkdir(dir, { recursive: true });
-    const ev = (kind: string, extra: Record<string, unknown>) => JSON.stringify({ at: '2026-11-07T10:00:00.000Z', runId: 'build-S-1-1', sliceId: 'S-1', role: 'builder', provider: 'claude', kind, ...extra });
+    const ev = (kind: string, extra: Record<string, unknown>) => JSON.stringify({ at: '2026-11-07T10:00:00.000Z', runId: 'build-S-1-1', taskId: 'S-1', role: 'builder', provider: 'claude', kind, ...extra });
     await writeFile(join(dir, 'build-S-1-1.ndjson'), [ev('run-start', { detail: 'mode edit' }), ev('read', { tool: 'Read', path: 'src/users.ts' }), ev('exec', { tool: 'Bash', command: 'npm test' }), ev('edit', { tool: 'Edit', path: 'src/orders.ts' }), ''].join('\n'));
     const r = await api('/api/activity');
     const body = r.body as { run: { runId: string; live: boolean; provider: string; role: string; transcript: string | null }; counts: Record<string, number>; touched: { read: string[]; edited: string[] }; uninspected: { rows: { path: string }[]; basis: string }; readsObservable: boolean };
     expect(body.run.runId).toBe('build-S-1-1');
-    expect(body.run.transcript).toBe('.agent-manager/transcripts/build-S-1-1.md'); // TRANSCRIPT-1: the run's condensed transcript, when present
+    expect(body.run.transcript).toBe('process/.local/transcripts/build-S-1-1.md'); // TRANSCRIPT-1: the run's condensed transcript, when present
     expect(body.run.live).toBe(true); // no run-end yet
     expect(body.counts).toEqual({ 'run-start': 1, read: 1, exec: 1, edit: 1 });
     expect(body.touched).toEqual({ read: ['src/users.ts'], edited: ['src/orders.ts'] });
@@ -136,7 +136,7 @@ describe('view server', () => {
 
   it('lists directories and answers bridge between two of them (VIEW-2)', async () => {
     const d = (await api('/api/dirs')).body as { dirs: { path: string; files: number; langs: string[] }[] };
-    expect(d.dirs.map((x) => x.path)).toEqual(['.agent-manager', '.agent-manager/slices', '.agent-manager/transcripts', 'docs', 'src']); // TRANSCRIPT-1: the trail is a directory like any other
+    expect(d.dirs.map((x) => x.path)).toEqual(['docs', 'process', 'process/.local', 'process/output', 'process/verification', 'src']); // the trail is a directory like any other
     expect(d.dirs.find((x) => x.path === 'src')?.langs).toEqual(['sql', 'ts']);
     const b = (await api('/api/bridge?a=src&b=docs')).body as { result: { rows: { token: string; filesA: string[]; filesB: string[] }[] } };
     expect(b.result.rows.map((r) => r.token)).toEqual(['order_ledger', 'TABLE']); // concept keys: SQL TABLE and the doc's "table" are one key, shown by its most frequent spelling
@@ -146,23 +146,25 @@ describe('view server', () => {
 
   it('lists every indexed path for the repo tree (VIEW-4), the trail included and the raw logs beside it (TRANSCRIPT-1)', async () => {
     const f = (await api('/api/files')).body as { files: string[]; extra: string[] };
-    expect(f.files).toEqual([
-      '.agent-manager/slices/S-1/build-0.md', '.agent-manager/slices/S-1/build-1.md', '.agent-manager/slices/S-1/review-0.json', '.agent-manager/slices/S-1/status.json',
-      '.agent-manager/transcripts/build-S-1-1.md',
-      '.gitignore', 'docs/ledger.md', 'src/new.ts', 'src/orders.ts', 'src/schema.sql', 'src/users.ts',
+    expect([...f.files].sort()).toEqual([
+      '.gitignore', 'docs/ledger.md',
+      'process/.local/transcripts/build-S-1-1.md',
+      'process/output/tasks/S-1/build-progress.md', 'process/output/tasks/S-1/status.md', 'process/output/tasks/S-1/task.md',
+      'process/verification/reviews/R-S-1-1.md', 'process/verification/reviews/R-S-1-2.md',
+      'src/new.ts', 'src/orders.ts', 'src/schema.sql', 'src/users.ts',
     ]);
-    expect(f.extra).toEqual(['.agent-manager/logs/2026-11-07_09-00-00Z__builder__claude__slice-S-1.txt']);
+    expect(f.extra).toEqual(['process/.local/logs/2026-11-07_09-00-00Z__builder__claude__slice-S-1.txt']);
     // The raw log is readable as a file, like anything inside the target.
     expect(((await api('/api/file?path=' + encodeURIComponent(f.extra[0] ?? ''))).body as { text: string }).text).toContain('Run ID: build-S-1-1');
   });
 
   it('relates transcripts both ways: as session neighbors by shared names, and as the runs that touched a path (TRANSCRIPT-1)', async () => {
     const n = (await api('/api/neighbors?path=src/orders.ts')).body as { result: { rows: { sessions: { path: string }[]; code: { path: string }[] } } };
-    expect(n.result.rows.sessions.map((r) => r.path)).toEqual(['.agent-manager/transcripts/build-S-1-1.md']);
-    expect(n.result.rows.code.map((r) => r.path)).not.toContain('.agent-manager/transcripts/build-S-1-1.md');
+    expect(n.result.rows.sessions.map((r) => r.path)).toEqual(['process/.local/transcripts/build-S-1-1.md']);
+    expect(n.result.rows.code.map((r) => r.path)).not.toContain('process/.local/transcripts/build-S-1-1.md');
     const byFile = (await api('/api/sessions?path=src/orders.ts')).body as { sessions: { runId: string; transcript: string; startedAt: string; edited: string[]; read: string[] }[]; total: number };
     expect(byFile.total).toBe(1);
-    expect(byFile.sessions).toEqual([{ runId: 'build-S-1-1', transcript: '.agent-manager/transcripts/build-S-1-1.md', startedAt: '2026-11-07T09:00:00.000Z', edited: ['src/orders.ts'], read: [] }]);
+    expect(byFile.sessions).toEqual([{ runId: 'build-S-1-1', transcript: 'process/.local/transcripts/build-S-1-1.md', startedAt: '2026-11-07T09:00:00.000Z', edited: ['src/orders.ts'], read: [] }]);
     const byDir = (await api('/api/sessions?path=src/')).body as { sessions: { edited: string[]; read: string[] }[] };
     expect(byDir.sessions[0]).toMatchObject({ edited: ['src/orders.ts'], read: ['src/users.ts'] });
     expect(((await api('/api/sessions?path=docs')).body as { sessions: unknown[] }).sessions).toEqual([]);

@@ -29,16 +29,16 @@ describe('git working-tree adapter', () => {
     await writeFile(join(repo, 'src/users.ts'), 'export function createUser() {\n  db.query("user_table");\n}\n');
     await writeFile(join(repo, 'sql/schema.sql'), 'CREATE TABLE order_ledger (id TEXT);\nCREATE TABLE user_table (id TEXT);\n');
     await writeFile(join(repo, 'blob.bin'), Buffer.from([0x89, 0x50, 0x00, 0x47, 0x0d, 0x0a]));
-    await writeFile(join(repo, '.gitignore'), 'ignored.txt\n.agent-manager/\n');
+    await writeFile(join(repo, '.gitignore'), 'ignored.txt\nprocess/.local/\n');
     await writeFile(join(repo, 'ignored.txt'), 'secret_token_name\n');
-    // TRANSCRIPT-1: the relay's gitignored trail — indexed only on request, and only slices/ and transcripts/.
-    await mkdir(join(repo, '.agent-manager/slices/S-1/runs'), { recursive: true });
-    await writeFile(join(repo, '.agent-manager/slices/S-1/runs/build-0.json'), '{"runId":"build-S-1-0"}');
-    await mkdir(join(repo, '.agent-manager/transcripts'), { recursive: true });
-    await mkdir(join(repo, '.agent-manager/logs'), { recursive: true });
-    await writeFile(join(repo, '.agent-manager/slices/S-1/build-0.md'), '# report\n');
-    await writeFile(join(repo, '.agent-manager/transcripts/build-S-1-0.md'), '# build-S-1-0 · builder · claude\n');
-    await writeFile(join(repo, '.agent-manager/logs/raw.txt'), '# Run Log\n');
+    // The process trail: output/ is committed and read like any file; .local/transcripts is gitignored and added only on request; .local/logs never.
+    await mkdir(join(repo, 'process/output/tasks/S-1/runs'), { recursive: true });
+    await writeFile(join(repo, 'process/output/tasks/S-1/runs/build-0.md'), '{"runId":"build-S-1-0"}');
+    await mkdir(join(repo, 'process/.local/transcripts'), { recursive: true });
+    await mkdir(join(repo, 'process/.local/logs'), { recursive: true });
+    await writeFile(join(repo, 'process/output/tasks/S-1/build-progress.md'), '# report\n');
+    await writeFile(join(repo, 'process/.local/transcripts/build-S-1-0.md'), '# build-S-1-0 · builder · claude\n');
+    await writeFile(join(repo, 'process/.local/logs/raw.txt'), '# Run Log\n');
     await git(repo, 'add', '-A');
     await git(repo, 'commit', '-q', '-m', 'base');
   });
@@ -52,7 +52,7 @@ describe('git working-tree adapter', () => {
     await writeFile(join(repo, 'big.txt'), 'x'.repeat(2000));
     const read = await readWorkingTreeFiles(repo, { maxFileBytes: 1000 });
     const paths = read.files.map((f) => f.path);
-    expect(paths).toEqual(['.gitignore', 'sql/schema.sql', 'src/new.ts', 'src/orders.ts', 'src/users.ts']);
+    expect(paths).toEqual(['.gitignore', 'process/output/tasks/S-1/build-progress.md', 'process/output/tasks/S-1/runs/build-0.md', 'sql/schema.sql', 'src/new.ts', 'src/orders.ts', 'src/users.ts']);
     expect(read.skipped).toEqual({ binary: 1, large: 1, unreadable: 0 });
   });
 
@@ -96,9 +96,9 @@ describe('git working-tree adapter', () => {
 
   it('candidateLexicalHints with a builder run lists the code neighbors that run never opened — Claude runs only (REVIEW-UNINSPECTED-1)', async () => {
     await writeFile(join(repo, 'src/orders.ts'), 'export function settleOrder() {\n  db.query("order_ledger");\n  audit("user_table");\n}\n');
-    await mkdir(join(repo, '.agent-manager/activity'), { recursive: true });
-    const ev = (provider: string, kind: string, extra: Record<string, unknown> = {}) => JSON.stringify({ at: '2026-11-08T10:00:00.000Z', runId: 'build-S-1-0', sliceId: 'S-1', role: 'builder', provider, kind, ...extra });
-    await writeFile(join(repo, '.agent-manager/activity/build-S-1-0.ndjson'), [ev('claude', 'run-start'), ev('claude', 'read', { tool: 'Read', path: 'sql/schema.sql' }), ev('claude', 'run-end', { detail: 'completed' }), ''].join('\n'));
+    await mkdir(join(repo, 'process/.local/activity'), { recursive: true });
+    const ev = (provider: string, kind: string, extra: Record<string, unknown> = {}) => JSON.stringify({ at: '2026-11-08T10:00:00.000Z', runId: 'build-S-1-0', taskId: 'S-1', role: 'builder', provider, kind, ...extra });
+    await writeFile(join(repo, 'process/.local/activity/build-S-1-0.ndjson'), [ev('claude', 'run-start'), ev('claude', 'read', { tool: 'Read', path: 'sql/schema.sql' }), ev('claude', 'run-end', { detail: 'completed' }), ''].join('\n'));
     const steady = (s: string) => s.replace(/built in [0-9.]+ s/, 'built in N s'); // the build time is the one thing that differs between two calls
     const plain = steady(await candidateLexicalHints(repo));
     const withRun = steady(await candidateLexicalHints(repo, 'build-S-1-0'));
@@ -110,7 +110,7 @@ describe('git working-tree adapter', () => {
     expect(section).not.toMatch(/sql\/schema\.sql +—/); // read by the run
     // No such run → nothing added. A Codex run → nothing added (reads are not observable, TD-038).
     expect(steady(await candidateLexicalHints(repo, 'build-S-1-9'))).toBe(plain);
-    await writeFile(join(repo, '.agent-manager/activity/build-S-1-1.ndjson'), [ev('codex', 'run-start'), ev('codex', 'exec', { command: 'cat sql/schema.sql' }), ''].join('\n'));
+    await writeFile(join(repo, 'process/.local/activity/build-S-1-1.ndjson'), [ev('codex', 'run-start'), ev('codex', 'exec', { command: 'cat sql/schema.sql' }), ''].join('\n'));
     expect(steady(await candidateLexicalHints(repo, 'build-S-1-1'))).toBe(plain);
   });
 
@@ -125,12 +125,13 @@ describe('git working-tree adapter', () => {
     }
   });
 
-  it('includeTrail adds .agent-manager/slices and /transcripts (gitignored) but never logs/ or runs/*.json (TRANSCRIPT-1)', async () => {
+  it('includeTrail adds the gitignored process/.local/transcripts but never .local/logs; the committed trail is read either way', async () => {
     const plain = await readWorkingTreeFiles(repo);
-    expect(plain.files.some((f) => f.path.startsWith('.agent-manager/'))).toBe(false);
+    expect(plain.files.some((f) => f.path.startsWith('process/.local/'))).toBe(false);
+    expect(plain.files.some((f) => f.path.startsWith('process/output/'))).toBe(true);
     const withTrail = await readWorkingTreeFiles(repo, { maxFileBytes: 2_000_000, includeTrail: true });
-    const trail = withTrail.files.map((f) => f.path).filter((p) => p.startsWith('.agent-manager/'));
-    expect(trail).toEqual(['.agent-manager/slices/S-1/build-0.md', '.agent-manager/transcripts/build-S-1-0.md']);
-    expect(withTrail.files.length).toBe(plain.files.length + 2);
+    const trail = withTrail.files.map((f) => f.path).filter((p) => p.startsWith('process/'));
+    expect(trail).toEqual(['process/.local/transcripts/build-S-1-0.md', 'process/output/tasks/S-1/build-progress.md', 'process/output/tasks/S-1/runs/build-0.md']);
+    expect(withTrail.files.length).toBe(plain.files.length + 1);
   });
 });

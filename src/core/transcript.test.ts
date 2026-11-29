@@ -2,7 +2,7 @@ import type { ActivityEvent } from './activity.js';
 import { eventsFromRawLog, parseRawLogHeader, rawLogStream, renderTranscript, transcriptRelPath, transcriptStarted, transcriptTouches } from './transcript.js';
 
 const AT = '2026-11-07T10:00:00.000Z';
-const ev = (kind: ActivityEvent['kind'], rest: Partial<ActivityEvent> = {}): ActivityEvent => ({ at: AT, runId: 'build-S-1', sliceId: 'S', role: 'builder', provider: 'claude', kind, ...rest });
+const ev = (kind: ActivityEvent['kind'], rest: Partial<ActivityEvent> = {}): ActivityEvent => ({ at: AT, runId: 'build-S-1', taskId: 'S', role: 'builder', provider: 'claude', kind, ...rest });
 
 describe('renderTranscript', () => {
   it('names the run, then prose as paragraphs and tool calls as list lines, in order', () => {
@@ -20,7 +20,7 @@ describe('renderTranscript', () => {
     expect(md).toBe([
       '# build-S-1 · builder · claude',
       '',
-      'slice S · started 2026-11-07T10:00:00.000Z · ended 2026-11-07T10:05:00.000Z · completed · mode edit, model m, effort high',
+      'task S · started 2026-11-07T10:00:00.000Z · ended 2026-11-07T10:05:00.000Z · completed · mode edit, model m, effort high',
       '',
       'Reading the service first.',
       '',
@@ -45,7 +45,7 @@ describe('renderTranscript', () => {
   it('transcriptTouches reads the read/edit lines back (round trip)', () => {
     const md = renderTranscript([ev('read', { path: 'src/a.ts' }), ev('edit', { path: 'src/b.ts', detail: 'update' }), ev('read', { path: 'src/a.ts' }), ev('edit', { path: 'docs/x.md' })]);
     expect(transcriptTouches(md)).toEqual({ read: ['src/a.ts'], edited: ['docs/x.md', 'src/b.ts'] });
-    expect(transcriptRelPath('build/S 1')).toBe('.agent-manager/transcripts/build_S_1.md');
+    expect(transcriptRelPath('build/S 1')).toBe('process/.local/transcripts/build_S_1.md');
     expect(transcriptStarted(md)).toBe(AT);
     expect(transcriptStarted('# a plain markdown file\n\nno facts line\n')).toBeUndefined();
   });
@@ -122,7 +122,7 @@ describe('raw logs → events', () => {
   });
 
   it('parses the header and takes the stream from the right fence (not the final text)', () => {
-    expect(parseRawLogHeader(CLAUDE_LOG)).toEqual({ runId: 'build-S-1', sliceId: 'S', role: 'builder', provider: 'claude', startedAt: '2026-11-07T10:00:00.000Z', completedAt: '2026-11-07T10:05:00.000Z', exitCode: 0, timedOut: false });
+    expect(parseRawLogHeader(CLAUDE_LOG)).toEqual({ runId: 'build-S-1', taskId: 'S', role: 'builder', provider: 'claude', startedAt: '2026-11-07T10:00:00.000Z', completedAt: '2026-11-07T10:05:00.000Z', exitCode: 0, timedOut: false });
     expect(rawLogStream(CLAUDE_LOG)).toHaveLength(3);
     expect(rawLogStream(CODEX_LOG)).toHaveLength(2);
     expect(parseRawLogHeader('# not a run log\n')).toBeUndefined();

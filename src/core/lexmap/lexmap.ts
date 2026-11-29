@@ -30,6 +30,7 @@
  */
 
 import { conceptKey, distinctTokens, tokenize } from './tokenize.js';
+import { TRAIL_PATH as LAYOUT_TRAIL_PATH } from '../layout.js';
 
 /** Tunables. Starting values recorded per the numbers-are-parameters rule. */
 export interface LexmapParams {
@@ -316,9 +317,9 @@ export type PathClass = 'code' | 'test' | 'doc' | 'session';
 
 const TEST_PATH = /(^|\/)(tests?|__tests__|specs?|fixtures?)(\/|$)|\.(test|spec)\.[A-Za-z0-9]+$/i;
 const DOC_PATH = /(^|\/)(docs?|examples?)(\/|$)|\.(md|rst|txt)$/i;
-const TRAIL_PATH = /^\.agent-manager\//;
+const TRAIL_PATH = LAYOUT_TRAIL_PATH;
 
-/** Under `.agent-manager/`: the relay's trail on the target, not the repository. */
+/** Under the derived trail (`process/output`, `process/verification`, the local transcripts): what agents wrote, not the repository. */
 export function isTrailPath(path: string): boolean {
   return TRAIL_PATH.test(path);
 }

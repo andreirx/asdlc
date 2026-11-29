@@ -332,7 +332,7 @@ export class ClaudeAdapter implements ProviderRunnerPort {
       .replace(/\.\d{3}Z$/, 'Z')
       .replace('T', '_');
 
-    const filename = `${ts}__${request.role}__claude__slice-${request.sliceId}.txt`;
+    const filename = `${ts}__${request.role}__claude__task-${request.taskId}.txt`;
     return join(this.config.logsDir, filename);
   }
 
@@ -586,7 +586,7 @@ export class ClaudeAdapter implements ProviderRunnerPort {
       `# Run Log`,
       ``,
       `Run ID: ${request.runId}`,
-      `Slice ID: ${request.sliceId}`,
+      `Task: ${request.taskId}`,
       `Role: ${request.role}`,
       `Provider: claude`,
       `Started: ${startedAt}`,

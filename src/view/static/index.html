@@ -22,7 +22,7 @@
   in focus and jumps to its likely definition (a tab is reused if the file is
   open); right click lists all its locations. Read-only; no build step.
   TRANSCRIPT-1 (human 2026-11-08): the relay's local trail is in the tree —
-  .agent-manager/slices (briefs, reports, verdicts) and /transcripts (one
+  process/output and /verification (tasks, reports, reviews) and .local/transcripts (one
   condensed transcript per run: what the agent said and touched) are indexed;
   the raw logs under /logs are listed in italics and open as plain text (the
   FULL version, never indexed). Related gains the sessions that talked about
@@ -126,7 +126,7 @@
 <main>
   <section id="left">
     <h2>Repository <span id="tree-count" class="tag"></span></h2>
-    <div class="note"><code>.agent-manager/</code> is the relay's trail on this target: <code>slices/</code> (briefs, build reports, verdicts) and <code>transcripts/</code> (one condensed transcript per run) are indexed like source; <code>logs/</code> (in italics) are the full raw streams — readable, not indexed.</div>
+    <div class="note"><code>process/</code> is the process on this target: <code>output/</code> (tasks, LLRs, design notes, summaries, findings) and <code>verification/</code> (reviews, trace, gate) are indexed as sessions, <code>input/</code> as docs; <code>.local/transcripts/</code> (one condensed transcript per run) is indexed too; <code>.local/logs/</code> (in italics) are the full raw streams — readable, not indexed.</div>
     <div id="tree" class="muted">loading…</div>
     <h2>Open files</h2>
     <div id="open-list" class="muted">none</div>
@@ -153,7 +153,7 @@
   <div class="blocks">
     <div>
       <h2>Slice</h2>
-      <div class="note">The relay's current unit of work: <code>.agent-manager/current.json</code> names it; <code>status.json</code> gives the phase (implement → review-impl → … → done) and who acted last; the newest <code>build-n.md</code> is the builder's report, the newest <code>review-n.json</code> the reviewer's verdict.</div>
+      <div class="note">The unit of work: a task under <code>process/output/tasks/</code>; its <code>status.md</code> gives the state (proposed → specified → designed → built → reviewed → verified → accepted), the level and the owner; <code>build-progress.md</code> is the builder's report; the newest <code>process/verification/reviews/R-&lt;task&gt;-n.md</code> is the reviewer's record.</div>
       <div id="slice" class="muted">loading…</div>
     </div>
     <div>
@@ -163,7 +163,7 @@
     </div>
     <div>
       <h2>Agent run <span id="activity-live" class="tag"></span></h2>
-      <div class="note">What the newest provider run did, from <code>.agent-manager/activity/&lt;run&gt;.ndjson</code> (written live by the relay): what it said, files it read and edited, commands it ran, searches it made. "transcript" opens the run's condensed transcript as a tab. "Uninspected" = code neighbors of the diff that the run never opened.</div>
+      <div class="note">What the newest provider run did, from <code>process/.local/activity/&lt;run&gt;.ndjson</code> (written live by relay): what it said, files it read and edited, commands it ran, searches it made. "transcript" opens the run's condensed transcript as a tab. "Uninspected" = code neighbors of the diff that the run never opened.</div>
       <div id="activity" class="muted">loading…</div>
     </div>
   </div>
@@ -185,7 +185,7 @@
   const texts = new Map();         // path → { lang, text }
   const changed = new Set();
   const unindexed = new Set();     // raw logs: in the tree, readable, not in the index
-  const isTranscript = (p) => p.startsWith('.agent-manager/transcripts/');
+  const isTranscript = (p) => p.startsWith('process/.local/transcripts/');
   const LINK_MAX_CHARS = 400000;   // past this, identifiers are not linked (a raw log can be megabytes)
   const RAW_SHOW_CHARS = 400000;   // a raw log is shown up to here (they run to 35 MB); the note says where the whole file is
 
@@ -468,17 +468,18 @@
   const when = (iso) => { if (!iso) return ''; const t = new Date(iso); return isNaN(t) ? '' : t.toISOString().slice(0, 16).replace('T', ' ') + 'Z'; };
   function renderSlice(s) {
     const el = $('slice');
-    const slices = s.slices || [];
-    // The sessions list: every slice under .agent-manager/slices, newest first; the active one (current.json) marked.
-    const picker = slices.length ? `<div><select id="slice-select">${slices.map((x) => `<option value="${esc(x.sliceId)}"${x.sliceId === s.sliceId ? ' selected' : ''}>${esc(x.sliceId)} · ${esc(x.phase || '?')} · it ${esc(String(x.iteration ?? '?'))} · ${when(x.updatedAt)}${s.current && s.current.sliceId === x.sliceId ? ' · active' : ''}</option>`).join('')}</select> <span class="tag">${slices.length} slice${slices.length === 1 ? '' : 's'} on this target</span></div>` : '';
-    if (!s.sliceId) { el.innerHTML = picker + '<div class="muted">No slice trail under .agent-manager/slices.</div>'; sessionSlice = ''; drawSummary(); return; }
+    const tasks = s.tasks || [];
+    // The tasks list: every task under process/output/tasks, newest log line first.
+    const picker = tasks.length ? `<div><select id="slice-select">${tasks.map((x) => `<option value="${esc(x.taskId)}"${x.taskId === s.taskId ? ' selected' : ''}>${esc(x.taskId)} · ${esc(x.state)} · ${esc(x.level)} · ${esc(x.lastLog.slice(0, 60))}</option>`).join('')}</select> <span class="tag">${tasks.length} task${tasks.length === 1 ? '' : 's'} on this target</span></div>` : '';
+    if (!s.taskId) { el.innerHTML = picker + '<div class="muted">No tasks under process/output/tasks.</div>'; sessionSlice = ''; drawSummary(); return; }
     const st = s.status || {};
-    el.innerHTML = picker + `<div><b>${esc(s.sliceId)}</b> · phase ${esc(st.phase || '?')} · iteration ${esc(String(st.iteration ?? '?'))} · last actor ${esc(st.lastActor || '?')}${s.current && s.current.sliceId === s.sliceId ? '' : ' <span class="tag">not the active slice</span>'}</div>`
-      + (s.latestBuild ? `<details><summary class="sub">${esc(s.latestBuild.name)} — the builder's report</summary><pre>${esc(s.latestBuild.text)}</pre></details>` : '<div class="muted">no build report yet</div>')
-      + (s.latestReview ? `<details><summary class="sub">${esc(s.latestReview.name)} — the reviewer's verdict</summary><pre>${esc(s.latestReview.text)}</pre></details>` : '<div class="muted">no review yet</div>');
+    el.innerHTML = picker + `<div><b>${esc(s.taskId)}</b> · ${esc(st.state || 'unknown')} · level ${esc(st.level || 'unknown')} · owner ${esc(st.owner || 'unknown')}</div>`
+      + (st.text ? `<details><summary class="sub">status.md</summary><pre>${esc(st.text)}</pre></details>` : '')
+      + (s.report ? `<details><summary class="sub">${esc(s.report.name)} — the builder's report</summary><pre>${esc(s.report.text)}</pre></details>` : '<div class="muted">no build report yet</div>')
+      + (s.review ? `<details><summary class="sub">${esc(s.review.name)} — the newest review record</summary><pre>${esc(s.review.text)}</pre></details>` : '<div class="muted">no review yet</div>');
     const sel = el.querySelector('#slice-select');
-    if (sel) sel.addEventListener('change', async () => renderSlice(await api('/api/slice?id=' + encodeURIComponent(sel.value))));
-    sessionSlice = `slice ${s.sliceId} · ${st.phase || '?'} · it ${st.iteration ?? '?'}`;
+    if (sel) sel.addEventListener('change', async () => renderSlice(await api('/api/task?id=' + encodeURIComponent(sel.value))));
+    sessionSlice = `task ${s.taskId} · ${st.state || 'unknown'} · level ${st.level || 'unknown'}`;
     drawSummary();
   }
   function renderOrder(d) {
@@ -544,7 +545,7 @@
   async function load() {
     loadDirs().catch(() => {});
     loadActivity().catch((e) => { $('activity').textContent = 'activity failed: ' + e.message; });
-    const [s, d, files] = await Promise.all([api('/api/slice'), api('/api/diff'), api('/api/files')]);
+    const [s, d, files] = await Promise.all([api('/api/task'), api('/api/diff'), api('/api/files')]);
     diff = d; d.changedPaths.forEach((p) => changed.add(p));
     $('target').textContent = s.target;
     // Short in the header (HEAD, dirty/clean, file count); the full identity with the inputs digest is the tooltip.

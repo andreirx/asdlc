@@ -4,13 +4,13 @@
  *
  * What it serves and from where:
  *   GET /                  the single page (src/view/static/index.html)
- *   GET /api/slice         .agent-manager/current.json, the active slice's
+ *   GET /api/task          the tasks under process/output/tasks, the chosen task's
  *                          status.json, its newest build-<n>.md and review-<n>.json
  *   GET /api/diff          the candidate: `git diff -U3 HEAD` per file with hunks
  *                          and line numbers, untracked text files, the files
  *                          ordered by shared identifiers, and per file the three
  *                          pointer lists (code / tests / docs) of unchanged neighbors
- *   GET /api/activity[?run=]  runs recorded under .agent-manager/activity/, the
+ *   GET /api/activity[?run=]  runs recorded under process/.local/activity/, the
  *                          chosen (default newest) run's events, the paths it
  *                          read/edited, and for a builder run the candidate's
  *                          code neighbors it never opened (ACTIVITY-1)
@@ -18,7 +18,7 @@
  *   GET /api/where?token=  postings grouped by file, likely definitions first
  *   GET /api/dirs          directories (two levels) with file counts and languages
  *   GET /api/files         every indexed path (the repo tree, VIEW-4); TRANSCRIPT-1: the
- *                          index includes the trail (.agent-manager/slices, /transcripts),
+ *                          index includes the trail (process/output, /verification, local transcripts),
  *                          and `extra` lists the raw run logs — viewable, never indexed
  *   GET /api/sessions?path=  runs whose condensed transcript says they read or edited
  *                          that path or something under it (TRANSCRIPT-1)
@@ -35,6 +35,8 @@
  */
 
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { ACTIVITY_DIR, LOGS_DIR, REVIEWS_DIR, TASKS_DIR } from '../core/layout.js';
+import { UNKNOWN, headerValue, readHeader } from '../core/record.js';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { touchedPaths, type ActivityEvent } from '../core/activity.js';
 import { TRANSCRIPTS_DIR, transcriptRelPath, transcriptStarted, transcriptTouches } from '../core/transcript.js';
@@ -160,42 +162,41 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
   };
 
   /**
-   * The slice trail. `wanted` (VIEW-5) picks any slice under .agent-manager/slices;
-   * otherwise current.json's, else the most recently updated. `slices` lists them
-   * all with their status, newest first — the "sessions" list.
+   * The task trail (PROCESS.md): every task under process/output/tasks with the
+   * State/Level/Owner lines of its status.md, newest log line first; the chosen
+   * task's status, its builder report (build-progress.md) and its newest review
+   * record under process/verification/reviews.
    */
-  const sliceInfo = async (wanted: string | null): Promise<unknown> => {
-    const amDir = join(targetDir, '.agent-manager');
-    const currentRaw = await readOptional(join(amDir, 'current.json'));
-    const current = currentRaw ? (JSON.parse(currentRaw) as { sliceId?: string }) : null;
-    const slicesDir = join(amDir, 'slices');
+  const taskInfo = async (wanted: string | null): Promise<unknown> => {
+    const tasksDir = join(targetDir, TASKS_DIR);
     let ids: string[] = [];
-    try { ids = await readdir(slicesDir); } catch { ids = []; }
-    const slices = (await Promise.all(ids.map(async (id) => {
-      const raw = await readOptional(join(slicesDir, id, 'status.json'));
-      if (!raw) return null;
-      try {
-        const st = JSON.parse(raw) as { phase?: string; iteration?: number; updatedAt?: string; lastActor?: string };
-        return { sliceId: id, phase: st.phase ?? null, iteration: st.iteration ?? null, updatedAt: st.updatedAt ?? null, lastActor: st.lastActor ?? null };
-      } catch { return null; }
-    }))).filter((s): s is NonNullable<typeof s> => s !== null).sort((a, b) => String(b.updatedAt ?? '').localeCompare(String(a.updatedAt ?? '')));
-    const sliceId = wanted ?? current?.sliceId ?? slices[0]?.sliceId;
-    if (!sliceId) return { target: targetDir, current, slices, sliceId: null, status: null, latestBuild: null, latestReview: null, files: [] };
-    const sliceDir = join(slicesDir, sliceId);
+    try { ids = (await readdir(tasksDir, { withFileTypes: true })).filter((e) => e.isDirectory()).map((e) => e.name); } catch { ids = []; }
+    const tasks = (await Promise.all(ids.map(async (id) => {
+      const raw = await readOptional(join(tasksDir, id, 'status.md'));
+      if (raw === undefined) return null;
+      const h = readHeader(raw);
+      const lastLog = raw.split('\n').filter((l) => /^- /.test(l)).pop() ?? '';
+      return { taskId: id, state: headerValue(h, 'State') ?? UNKNOWN, level: headerValue(h, 'Level') ?? UNKNOWN, owner: headerValue(h, 'Owner') ?? UNKNOWN, lastLog: lastLog.replace(/^- /, '') };
+    }))).filter((t): t is NonNullable<typeof t> => t !== null).sort((a, b) => b.lastLog.localeCompare(a.lastLog) || b.taskId.localeCompare(a.taskId));
+    const taskId = wanted ?? tasks[0]?.taskId;
+    if (!taskId) return { target: targetDir, tasks, taskId: null, status: null, files: [], report: null, review: null };
+    const dir = join(tasksDir, taskId);
     let names: string[] = [];
-    try { names = (await readdir(sliceDir)).sort(); } catch { names = []; }
-    const statusRaw = await readOptional(join(sliceDir, 'status.json'));
-    const buildName = newestNumbered(names, 'build-', '.md');
-    const reviewName = newestNumbered(names, 'review-', '.json');
+    try { names = (await readdir(dir)).sort(); } catch { names = []; }
+    const statusRaw = await readOptional(join(dir, 'status.md'));
+    const h = readHeader(statusRaw ?? '');
+    let reviews: string[] = [];
+    try { reviews = (await readdir(join(targetDir, REVIEWS_DIR))).filter((n) => n.startsWith(`R-${taskId}-`) && n.endsWith('.md')); } catch { reviews = []; }
+    const reviewName = newestNumbered(reviews, `R-${taskId}-`, '.md');
+    const report = await readOptional(join(dir, 'build-progress.md'));
     return {
       target: targetDir,
-      current,
-      slices,
-      sliceId,
-      status: statusRaw ? JSON.parse(statusRaw) : null,
+      tasks,
+      taskId,
+      status: statusRaw === undefined ? null : { state: headerValue(h, 'State') ?? UNKNOWN, level: headerValue(h, 'Level') ?? UNKNOWN, owner: headerValue(h, 'Owner') ?? UNKNOWN, text: statusRaw },
       files: names,
-      latestBuild: buildName ? { name: buildName, text: await readOptional(join(sliceDir, buildName)) ?? '' } : null,
-      latestReview: reviewName ? { name: reviewName, text: await readOptional(join(sliceDir, reviewName)) ?? '' } : null,
+      report: report === undefined ? null : { name: 'build-progress.md', text: report },
+      review: reviewName ? { name: reviewName, text: await readOptional(join(targetDir, REVIEWS_DIR, reviewName)) ?? '' } : null,
     };
   };
 
@@ -224,12 +225,12 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
   };
 
   /**
-   * ACTIVITY-1: the runs recorded under .agent-manager/activity/, the chosen
+   * ACTIVITY-1: the runs recorded under process/.local/activity/, the chosen
    * run's events, the paths it read and edited, and — for a builder run — the
    * candidate's code neighbors the agent never opened ("uninspected").
    */
   const activityInfo = async (wanted: string | null): Promise<unknown> => {
-    const dir = join(targetDir, '.agent-manager', 'activity');
+    const dir = join(targetDir, ACTIVITY_DIR);
     let names: string[] = [];
     try { names = (await readdir(dir)).filter((n) => n.endsWith('.ndjson')); } catch { names = []; }
     const runs = await Promise.all(names.map(async (name) => {
@@ -242,7 +243,7 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
       // TRANSCRIPT-1: the run's condensed transcript, when one exists (live runs write it at run end).
       const transcript = transcriptRelPath(runId);
       const hasTranscript = await stat(join(targetDir, transcript)).then((t) => t.isFile()).catch(() => false);
-      return { runId, mtimeMs: info.mtimeMs, bytes: info.size, sliceId: first.sliceId ?? null, role: first.role ?? null, provider: first.provider ?? null, startedAt: first.at ?? null, transcript: hasTranscript ? transcript : null };
+      return { runId, mtimeMs: info.mtimeMs, bytes: info.size, taskId: first.taskId ?? null, role: first.role ?? null, provider: first.provider ?? null, startedAt: first.at ?? null, transcript: hasTranscript ? transcript : null };
     }));
     runs.sort((a, b) => b.mtimeMs - a.mtimeMs || (a.runId < b.runId ? 1 : -1));
     const chosen = wanted ? runs.find((r) => r.runId === wanted) : runs[0];
@@ -287,7 +288,7 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
         res.end(page);
         return;
       }
-      case '/api/slice': json(res, 200, await sliceInfo(url.searchParams.get('id'))); return;
+      case '/api/task': json(res, 200, await taskInfo(url.searchParams.get('id'))); return;
       case '/api/diff': json(res, 200, await diffInfo()); return;
       case '/api/activity': json(res, 200, await activityInfo(url.searchParams.get('run'))); return;
       case '/api/file': {
@@ -309,8 +310,8 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
         // TRANSCRIPT-1: plus the raw run logs — on disk, viewable through /api/file, never indexed (the FULL version).
         const { built, identity } = await index();
         let logs: string[] = [];
-        try { logs = (await readdir(join(targetDir, '.agent-manager', 'logs'))).filter((n) => n.endsWith('.txt')).sort().map((n) => `.agent-manager/logs/${n}`); } catch { logs = []; }
-        json(res, 200, { identity, files: built.map.files.map((f) => f.path), extra: logs, extraNote: 'raw provider logs: the full stream of each run, readable but not indexed; the condensed transcripts under .agent-manager/transcripts are' });
+        try { logs = (await readdir(join(targetDir, LOGS_DIR))).filter((n) => n.endsWith('.txt')).sort().map((n) => `${LOGS_DIR}/${n}`); } catch { logs = []; }
+        json(res, 200, { identity, files: built.map.files.map((f) => f.path), extra: logs, extraNote: 'raw provider logs: the full stream of each run, readable but not indexed; the condensed transcripts under process/.local/transcripts are' });
         return;
       }
       case '/api/sessions': {
@@ -319,7 +320,7 @@ export async function startViewServer(options: ViewServerOptions): Promise<ViewS
         const { identity, sessions } = await index();
         const under = (p: string): boolean => path === '' || p === path || p.startsWith(`${path}/`);
         const rows = sessions.map((s) => ({ runId: s.runId, transcript: s.transcript, startedAt: s.startedAt, edited: s.edited.filter(under), read: s.read.filter(under) })).filter((s) => s.edited.length > 0 || s.read.length > 0);
-        json(res, 200, { identity, path, sessions: rows, total: sessions.length, note: 'from the read/edit lines of each condensed transcript under .agent-manager/transcripts; Codex runs read inside shell commands, so their reads are not listed' });
+        json(res, 200, { identity, path, sessions: rows, total: sessions.length, note: 'from the read/edit lines of each condensed transcript under process/.local/transcripts; Codex runs read inside shell commands, so their reads are not listed' });
         return;
       }
       case '/api/bridge': {

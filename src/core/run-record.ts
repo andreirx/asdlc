@@ -1,7 +1,7 @@
 /**
  * RunRecord captures the execution of a provider run.
  *
- * Run records are authoritative artifacts stored in the slice's runs/ directory.
+ * Run records are stored as Markdown under the task's runs/ directory (run-role writes them).
  * They provide traceability from workflow state back to execution evidence.
  *
  * @module core
@@ -9,7 +9,6 @@
  */
 
 import type { RoleId } from './role.js';
-import type { ArtifactRef } from './artifact-ref.js';
 
 /**
  * Run execution status.
@@ -108,8 +107,8 @@ export interface RunRecord {
   /** Unique identifier for this run */
   readonly runId: string;
 
-  /** Slice this run belongs to */
-  readonly sliceId: string;
+  /** Task this run belongs to */
+  readonly taskId: string;
 
   /** Role that initiated this run */
   readonly role: RoleId;
@@ -119,9 +118,6 @@ export interface RunRecord {
 
   /** Prompts used for this run (with digests) */
   readonly prompts: readonly PromptRef[];
-
-  /** Input artifacts provided to the run */
-  readonly inputArtifacts: readonly ArtifactRef[];
 
   /** Output artifacts produced by the run */
   readonly outputArtifacts: readonly RunOutputArtifact[];

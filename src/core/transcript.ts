@@ -2,7 +2,7 @@
  * Condensed transcripts (TRANSCRIPT-1): the readable, uniform form of one
  * provider run — what the agent said and what it touched — as Markdown.
  *
- * Why: the raw provider logs under `.agent-manager/logs/` keep the whole
+ * Why: the raw provider logs under `process/.local/logs/` keep the whole
  * stream (tool results, thinking, envelope — about ten times the words that
  * matter) in one grammar per provider. The activity events are already the
  * uniform layer; with `say` events they carry the agent's prose too. This
@@ -31,11 +31,7 @@
 import { antigravityEvents, claudeEvents, codexEvents, runEnd, runStart, type ActivityBase, type ActivityEvent } from './activity.js';
 
 /** Where a run's condensed transcript lives inside a target (relative, forward slashes). */
-export const TRANSCRIPTS_DIR = '.agent-manager/transcripts';
-
-export function transcriptRelPath(runId: string): string {
-  return `${TRANSCRIPTS_DIR}/${runId.replace(/[^A-Za-z0-9._-]/g, '_')}.md`;
-}
+export { TRANSCRIPTS_DIR, transcriptRelPath } from './layout.js';
 
 /** A command fits on one list line when it is short, single-line and free of backticks. */
 const INLINE_COMMAND_MAX = 160;
@@ -62,7 +58,7 @@ export function renderTranscript(events: readonly ActivityEvent[]): string {
   const out: string[] = [
     `# ${first.runId} · ${first.role} · ${first.provider}`,
     '',
-    `slice ${first.sliceId} · started ${start?.at ?? first.at}${end ? ` · ended ${end.at} · ${end.detail ?? 'ended'}` : ' · no run-end recorded'}${start?.detail ? ` · ${start.detail}` : ''}`,
+    `task ${first.taskId} · started ${start?.at ?? first.at}${end ? ` · ended ${end.at} · ${end.detail ?? 'ended'}` : ' · no run-end recorded'}${start?.detail ? ` · ${start.detail}` : ''}`,
     '',
   ];
   let inList = false;
@@ -135,7 +131,7 @@ export function transcriptTouches(markdown: string): { read: string[]; edited: s
 /** The header every adapter writes at the top of a raw run log (`Key: value` lines). */
 export interface RawLogHeader {
   readonly runId: string;
-  readonly sliceId: string;
+  readonly taskId: string;
   readonly role: string;
   readonly provider: string;
   readonly startedAt: string;
@@ -147,7 +143,8 @@ export interface RawLogHeader {
 
 const HEADER_KEYS: Record<string, keyof RawLogHeader> = {
   'Run ID': 'runId',
-  'Slice ID': 'sliceId',
+  'Slice ID': 'taskId',
+  'Task': 'taskId',
   'Role': 'role',
   'Provider': 'provider',
   'Started': 'startedAt',
@@ -166,12 +163,12 @@ export function parseRawLogHeader(text: string): RawLogHeader | undefined {
     const key = HEADER_KEYS[line.slice(0, i)];
     if (key) fields[key] = line.slice(i + 2).trim();
   }
-  const { runId, sliceId, role, provider, startedAt } = fields;
-  if (!runId || !sliceId || !role || !provider || !startedAt) return undefined;
+  const { runId, taskId, role, provider, startedAt } = fields;
+  if (!runId || !taskId || !role || !provider || !startedAt) return undefined;
   const exit = fields['exitCode'] !== undefined ? Number(fields['exitCode']) : undefined;
   return {
     runId,
-    sliceId,
+    taskId,
     role,
     provider,
     startedAt,
@@ -209,7 +206,7 @@ export function rawLogStream(text: string): string[] {
 export function eventsFromRawLog(text: string, root: string): { header: RawLogHeader; events: ActivityEvent[] } | undefined {
   const header = parseRawLogHeader(text);
   if (!header) return undefined;
-  const base: ActivityBase = { runId: header.runId, sliceId: header.sliceId, role: header.role, provider: header.provider, root };
+  const base: ActivityBase = { runId: header.runId, taskId: header.taskId, role: header.role, provider: header.provider, root };
   const parser = header.provider === 'claude' ? claudeEvents : header.provider === 'codex' ? codexEvents : header.provider === 'antigravity' ? antigravityEvents : undefined;
   const events: ActivityEvent[] = [runStart(base, header.startedAt, 'recovered from the raw provider log')];
   const stream = rawLogStream(text);

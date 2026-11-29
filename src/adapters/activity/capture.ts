@@ -9,7 +9,7 @@
  *
  * TRANSCRIPT-1: the events are also kept in memory and, when the run ends and
  * the log was writable, rendered once as the condensed transcript
- * `<workingDir>/.agent-manager/transcripts/<runId>.md` (`core/transcript`).
+ * `<workingDir>/process/.local/transcripts/<runId>.md` (`core/transcript`).
  * Same best-effort rule: a transcript that cannot be written costs nothing.
  *
  * @module adapters/activity
@@ -37,7 +37,7 @@ export interface ActivityCapture {
 export const noStreamParser: ActivityParser = () => [];
 
 export async function startActivityCapture(request: RunRequest, provider: string, parser: ActivityParser, clock: ClockPort): Promise<ActivityCapture> {
-  const base: ActivityBase = { runId: request.runId, sliceId: request.sliceId, role: request.role, provider, root: request.workingDir ?? '' };
+  const base: ActivityBase = { runId: request.runId, taskId: request.taskId, role: request.role, provider, root: request.workingDir ?? '' };
   let log: ActivityLog;
   try {
     log = request.workingDir ? await openActivityLog(request.workingDir, request.runId) : { append: () => {}, close: async () => ({ written: 0 }) };

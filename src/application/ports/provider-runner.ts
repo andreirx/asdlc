@@ -9,7 +9,6 @@
  */
 
 import type { RoleId } from '../../core/role.js';
-import type { ArtifactRef } from '../../core/artifact-ref.js';
 import type { PromptRef, RunOutputArtifact, RunStatus } from '../../core/run-record.js';
 
 export type RunInputPurpose =
@@ -158,7 +157,7 @@ export interface RunRequest {
   readonly runId: string;
 
   /** Slice this run belongs to */
-  readonly sliceId: string;
+  readonly taskId: string;
 
   /** Role being executed */
   readonly role: RoleId;
@@ -166,8 +165,6 @@ export interface RunRequest {
   /** Exact input-delivery mode selected by the application. */
   readonly delivery: RunInputDelivery;
 
-  /** Input artifacts to provide */
-  readonly inputArtifacts: readonly ArtifactRef[];
 
   /** JSON schema for structured output (optional) */
   readonly outputSchema?: Record<string, unknown>;

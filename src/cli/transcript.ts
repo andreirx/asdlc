@@ -2,9 +2,9 @@
  * `npm run transcript -- <target> [--all | <runId>…] [--force]` — condensed
  * transcripts from the raw run logs (TRANSCRIPT-1 backfill).
  *
- * Live runs write `<target>/.agent-manager/transcripts/<runId>.md` themselves
+ * Live runs write `<target>/process/.local/transcripts/<runId>.md` themselves
  * (the activity capture, at run end). Runs recorded before that exist only as
- * raw provider logs under `<target>/.agent-manager/logs/*.txt`; this command
+ * raw provider logs under `<target>/process/.local/logs/*.txt`; this command
  * replays each log's stream through the same parsers the live capture uses
  * and writes the transcript it would have written. Two logs with one Run ID
  * (a retried attempt and its completion) yield one transcript: the later log
@@ -20,6 +20,7 @@
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { eventsFromRawLog, renderTranscript, transcriptRelPath } from '../core/transcript.js';
+import { LOGS_DIR } from '../core/layout.js';
 
 function usage(): never {
   console.error('Usage: npm run transcript -- <target> (--all | <runId>…) [--force]');
@@ -40,7 +41,7 @@ async function main(): Promise<void> {
   const [targetArg, ...runIds] = positional;
   if (!targetArg || (!all && runIds.length === 0)) usage();
   const targetDir = resolve(targetArg);
-  const logsDir = join(targetDir, '.agent-manager', 'logs');
+  const logsDir = join(targetDir, LOGS_DIR);
   let names: string[] = [];
   try { names = (await readdir(logsDir)).filter((n) => n.endsWith('.txt')).sort(); } catch { names = []; }
   if (names.length === 0) { console.log(`no raw run logs under ${logsDir}`); return; }

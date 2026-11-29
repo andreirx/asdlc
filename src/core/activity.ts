@@ -39,7 +39,7 @@ export type ActivityKind = 'run-start' | 'run-end' | 'read' | 'edit' | 'exec' | 
 export interface ActivityEvent {
   readonly at: string;
   readonly runId: string;
-  readonly sliceId: string;
+  readonly taskId: string;
   readonly role: string;
   readonly provider: string;
   readonly kind: ActivityKind;
@@ -58,7 +58,7 @@ export interface ActivityEvent {
 /** Fixed fields of one run, supplied by the adapter. */
 export interface ActivityBase {
   readonly runId: string;
-  readonly sliceId: string;
+  readonly taskId: string;
   readonly role: string;
   readonly provider: string;
   /** Absolute target directory; paths under it are relativized. */
@@ -105,7 +105,7 @@ function event(base: ActivityBase, at: string, kind: ActivityKind, rest: Partial
   return {
     at,
     runId: base.runId,
-    sliceId: base.sliceId,
+    taskId: base.taskId,
     role: base.role,
     provider: base.provider,
     kind,

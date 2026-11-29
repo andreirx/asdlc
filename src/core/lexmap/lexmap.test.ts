@@ -107,20 +107,20 @@ describe('buildLexmap', () => {
   });
 
   it('session class (TRANSCRIPT-1): transcripts are a fourth partition, the rest of the trail is documentation, bridges skip sessions', () => {
-    expect(pathClass('.agent-manager/transcripts/build-S-1-0.md')).toBe('session');
-    expect(pathClass('.agent-manager/slices/S-1/build-0.md')).toBe('session'); // a report is part of the session's record, not the repo's docs
-    expect(pathClass('.agent-manager/slices/S-1/review-0.json')).toBe('session');
+    expect(pathClass('process/.local/transcripts/build-S-1-0.md')).toBe('session');
+    expect(pathClass('process/output/tasks/S-1/build-progress.md')).toBe('session'); // a report is part of the session's record, not the repo's docs
+    expect(pathClass('process/verification/reviews/R-S-1-1.md')).toBe('session');
     expect(pathClass('src/transcripts/x.ts')).toBe('code');
     const corpus: SourceFile[] = [
       ...CORPUS,
-      { path: '.agent-manager/transcripts/build-S-1-0.md', text: '# build-S-1-0 · builder · claude\n\nI changed settleOrder to write order_ledger first.\n\n- edit `backend/orders.ts`\n' },
+      { path: 'process/.local/transcripts/build-S-1-0.md', text: '# build-S-1-0 · builder · claude\n\nI changed settleOrder to write order_ledger first.\n\n- edit `backend/orders.ts`\n' },
     ];
     const m = buildLexmap(corpus, PARAMS);
     const n = neighbors(m, 'backend/orders.ts');
     expect(n.status).toBe('found');
     if (n.status !== 'found') return;
-    expect(n.rows.sessions.map((r) => r.path)).toEqual(['.agent-manager/transcripts/build-S-1-0.md']);
-    expect(n.rows.code.map((r) => r.path)).not.toContain('.agent-manager/transcripts/build-S-1-0.md');
+    expect(n.rows.sessions.map((r) => r.path)).toEqual(['process/.local/transcripts/build-S-1-0.md']);
+    expect(n.rows.code.map((r) => r.path)).not.toContain('process/.local/transcripts/build-S-1-0.md');
     // The trail is not population: N, the noise cutoff and every file↔file row are exactly what the repo alone gives.
     expect(m.stats.files).toBe(CORPUS.length);
     expect(m.stats.trailFiles).toBe(1);
@@ -130,7 +130,7 @@ describe('buildLexmap', () => {
     // A transcript's `const` line is not a definition: no def-bonus from sessions.
     expect(m.tokens.get(conceptKey('settleOrder'))?.defFiles.map((f) => m.files[f]?.path)).toEqual(['backend/orders.ts']);
     // The transcript shares order_ledger with migrations/ and backend/ alike, yet is no side of their bridge.
-    const b = bridge(m, 'backend', '.agent-manager');
+    const b = bridge(m, 'backend', 'process');
     expect(b.rows).toEqual([]);
   });
 

@@ -46,3 +46,24 @@ export function resolveAssignment(text: string, role: Role, columnWord?: string)
   };
   return read(role, col, 0);
 }
+
+/** PROCESS.md §11: the provisional time limit, used when assignments.md gives no readable one (LLR-022). */
+export const FALLBACK_TIME_LIMIT_MINUTES = 20;
+
+/**
+ * The time limit of a run (LLR-022): the first number followed by `min` or `minutes` in the first line of
+ * assignments.md that starts with `Timeouts:` (case and leading spaces do not matter). `sentence` is that line,
+ * trimmed, for the notice to quote. `unread` when the line or the number is not there: never an error (HLR-000 §4.5).
+ * What a limit does is LLR-023: a point to check progress, not a kill.
+ */
+export type TimeLimit =
+  | { readonly kind: 'read'; readonly minutes: number; readonly sentence: string }
+  | { readonly kind: 'unread' };
+
+export function readTimeLimit(text: string): TimeLimit {
+  const line = text.split('\n').find((l) => /^\s*timeouts:/i.test(l));
+  if (line === undefined) return { kind: 'unread' };
+  const m = /(\d+(?:\.\d+)?)\s*min(?:ute)?s?\b/i.exec(line);
+  const minutes = m ? Number(m[1]) : NaN;
+  return Number.isFinite(minutes) && minutes > 0 ? { kind: 'read', minutes, sentence: line.trim() } : { kind: 'unread' };
+}

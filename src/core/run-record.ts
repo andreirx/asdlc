@@ -9,7 +9,8 @@
  * @maturity PROTOTYPE
  */
 
-import { TASKS_DIR, fileSafe } from './layout.js';
+import type { ActivityEvent } from './activity.js';
+import { TASKS_DIR, activityRelPath, fileSafe } from './layout.js';
 
 /**
  * Run execution status.
@@ -90,6 +91,8 @@ export interface RunLaunch {
   readonly started: string;
   /** `orient --accounting` output for this run's pack, verbatim. */
   readonly accounting: string;
+  /** The prose line that states the run's time limit and its source (LLR-022); `timeLimitLine` makes it. */
+  readonly timeLimit?: string;
 }
 
 export interface RunEnd {
@@ -103,8 +106,11 @@ export interface RunEnd {
   readonly notes: readonly string[];
 }
 
-/** The launch form when `end` is absent, the finished form otherwise. */
-export function renderRunRecord(launch: RunLaunch, end?: RunEnd): string {
+/**
+ * The launch form when `end` is absent, the finished form otherwise. `pastLimit` is the paragraph of a run past its
+ * time limit (`pastLimitNotice`, LLR-023); only the launch form carries it.
+ */
+export function renderRunRecord(launch: RunLaunch, end?: RunEnd, pastLimit?: string): string {
   const head = [`Role: ${launch.role}`, `Provider: ${launch.provider}`, `Model: ${launch.model}`, `Started: ${launch.started}`];
   if (end) {
     head.push(`Ended: ${end.ended}`, `Outcome: ${end.outcome}`, `Conversation: ${end.conversation}`);
@@ -117,6 +123,8 @@ export function renderRunRecord(launch: RunLaunch, end?: RunEnd): string {
     end
       ? `The provider call ended: ${end.outcome}${end.error ? ` — ${end.error.split('\n')[0]}` : ''}.`
       : 'The provider call has not ended: this is the launch form of the record. If no run is in progress, the run was interrupted; the same run-role command repeats it.',
+    ...(launch.timeLimit !== undefined ? [launch.timeLimit] : []),
+    ...(!end && pastLimit !== undefined ? ['', pastLimit.trimEnd()] : []),
     ...(end ? end.notes : []),
     '',
     'Context accounting (what the role was given):',
@@ -145,4 +153,93 @@ export function accountingInputs(accounting: string): string {
 /** The purpose column of an accounting block (`role,task,purpose,…`); `''` when the run had none. */
 export function accountingPurpose(accounting: string): string {
   return accounting.split('\n')[1]?.split(',')[2] ?? '';
+}
+
+/** A time limit as a reader says it: whole minutes as `30 min`, anything else (a test's limit) in ms. */
+export function limitText(ms: number): string {
+  return ms % 60_000 === 0 ? `${ms / 60_000} min` : `${ms} ms`;
+}
+
+/** Where a run's time limit came from (LLR-022). */
+export type TimeLimitSource =
+  | { readonly kind: 'assignments'; readonly sentence: string }
+  | { readonly kind: 'fallback' }
+  | { readonly kind: 'given' };
+
+/** The prose line of the record that states the limit and its source (LLR-022). */
+export function timeLimitLine(ms: number, source: TimeLimitSource): string {
+  switch (source.kind) {
+    case 'assignments': return `Time limit: ${limitText(ms)}, from the Timeouts sentence of process/input/assignments.md.`;
+    case 'fallback': return `assignments.md gives no readable time limit; ${limitText(ms)} (PROCESS.md §11) is used.`;
+    case 'given': return `Time limit: ${limitText(ms)}, given by the caller of run-role (not read from assignments.md).`;
+  }
+}
+
+/** How many activity events the past-limit paragraph shows (LLR-023). */
+export const NOTICE_EVENTS = 5;
+const NOTICE_LINE_MAX = 160;
+
+/**
+ * One event as a line of the notice: `- HH:MM:SS kind what`. Line breaks become spaces and the line is cut at 160
+ * characters, so no line of the notice can open a fence of its own (`accountingOf` reads the first `csv` fence).
+ */
+export function activityLine(e: ActivityEvent): string {
+  const at = Date.parse(e.at);
+  const time = Number.isNaN(at) ? e.at : new Date(at).toISOString().slice(11, 19);
+  const what = e.path ?? e.command ?? e.pattern ?? e.tool ?? e.text?.split('\n').find((l) => l.trim() !== '') ?? e.detail ?? '';
+  const line = `- ${time} ${e.kind} ${what}`.replace(/\s*[\r\n]+\s*/g, ' ').trimEnd();
+  return line.length > NOTICE_LINE_MAX ? `${line.slice(0, NOTICE_LINE_MAX - 1)}…` : line;
+}
+
+/** What the notice says the run did last: its events, or why there are none. */
+export type RecentActivity =
+  | { readonly kind: 'events'; readonly events: readonly ActivityEvent[] }
+  | { readonly kind: 'no-log' };
+
+export interface PastLimitFacts {
+  readonly runId: string;
+  readonly limitMs: number;
+  readonly source: TimeLimitSource;
+  readonly started: string;
+  /** When the limit was passed. */
+  readonly passedAt: string;
+  /** When the activity was read. */
+  readonly asOf: string;
+  readonly activity: RecentActivity;
+}
+
+/** First line of the paragraph; `pastLimitNoticeOf` finds the paragraph by it. */
+const NOTICE_HEAD = 'Past its time limit:';
+const NOTICE_TAIL = 'To stop it: asdlc stop ';
+
+/** The paragraph of a run past its time limit (LLR-023): the limit, since when, what it did last, how to stop it. */
+export function pastLimitNotice(f: PastLimitFacts): string {
+  const why = f.source.kind === 'assignments'
+    ? ` The owner's sentence: "${f.source.sentence}"`
+    : ` ${timeLimitLine(f.limitMs, f.source)}`;
+  const lines = [`${NOTICE_HEAD} this run passed its limit of ${limitText(f.limitMs)} at ${f.passedAt} and is still running. It was not stopped.${why}`];
+  const log = activityRelPath(f.runId);
+  if (f.activity.kind === 'no-log') {
+    lines.push(`No activity log at ${log}.`);
+  } else {
+    const newest = f.activity.events.filter((e) => e.kind !== 'run-start').slice(-NOTICE_EVENTS).reverse();
+    if (newest.length === 0) lines.push(`No activity recorded since the run started at ${f.started} (this provider writes no events, or it has printed nothing).`);
+    else lines.push(`Newest activity (as of ${f.asOf}, from ${log}):`, ...newest.map(activityLine));
+  }
+  lines.push(`${NOTICE_TAIL}${f.runId}`);
+  return `${lines.join('\n')}\n`;
+}
+
+/** The line the finished record keeps of a run that passed its limit (LLR-023). */
+export function pastLimitEndLine(limitMs: number, passedAt: string): string {
+  return `This run passed its time limit of ${limitText(limitMs)} at ${passedAt}; it was not stopped.`;
+}
+
+/** The past-limit paragraph of a record, as the record holds it; `undefined` when it has none. */
+export function pastLimitNoticeOf(recordText: string): string | undefined {
+  const lines = recordText.split('\n');
+  const from = lines.findIndex((l) => l.startsWith(NOTICE_HEAD));
+  if (from < 0) return undefined;
+  const to = lines.findIndex((l, i) => i > from && l.startsWith(NOTICE_TAIL));
+  return to < 0 ? undefined : `${lines.slice(from, to + 1).join('\n')}\n`;
 }

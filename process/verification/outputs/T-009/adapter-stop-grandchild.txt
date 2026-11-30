@@ -1,0 +1,46 @@
+# T-009: a stop request to an adapter that signals only its direct child, when that child has a child holding the pipes
+# command: jest src/adapters/providers/stop.test.ts -t 'codex adapter a stop request aborted while' (fake command: sh that starts 'sleep 30 &' and waits)
+# expected by the old test: cancelled within the grace period; actual: the call does not end before the test's 20 s limit
+# run 2026-11-30T20:18:23Z on the working tree of T-009-builder-2
+  
+FAIL src/adapters/providers/stop.test.ts (20.112 s)
+  claude adapter
+    ○ skipped a stop request aborted while the command runs: the result is cancelled and the process is gone (LLR-024)
+    ○ skipped a request already aborted before the call: the command is stopped at once (LLR-024)
+    ○ skipped no timeout and no stop request: no deadline; a short command runs to its end (LLR-023 D-2)
+  codex adapter
+    ✕ a stop request aborted while the command runs: the result is cancelled and the process is gone (LLR-024) (20006 ms)
+    ○ skipped a request already aborted before the call: the command is stopped at once (LLR-024)
+    ○ skipped no timeout and no stop request: no deadline; a short command runs to its end (LLR-023 D-2)
+  antigravity adapter
+    ○ skipped a stop request aborted while the command runs: the result is cancelled and the process is gone (LLR-024)
+    ○ skipped a request already aborted before the call: the command is stopped at once (LLR-024)
+    ○ skipped no timeout and no stop request: no deadline; a short command runs to its end (LLR-023 D-2)
+  copilot adapter
+    ○ skipped a stop request aborted while the command runs: the result is cancelled and the process is gone (LLR-024)
+    ○ skipped a request already aborted before the call: the command is stopped at once (LLR-024)
+    ○ skipped no timeout and no stop request: no deadline; a short command runs to its end (LLR-023 D-2)
+
+  ● codex adapter › a stop request aborted while the command runs: the result is cancelled and the process is gone (LLR-024)
+
+    thrown: "Exceeded timeout of 20000 ms for a test.
+    Add a timeout value to this test to increase the timeout, if this is a long-running test. See https://jestjs.io/docs/api#testname-fn-timeout."
+
+      57 |
+      58 | describe.each(ADAPTERS)('%s adapter', (_name, make, group) => {
+    > 59 |   it('a stop request aborted while the command runs: the result is cancelled and the process is gone (LLR-024)', async () => {
+         |   ^
+      60 |     const adapter = make(await fakeCommand());
+      61 |     const stop = new AbortController();
+      62 |     const started = Date.now();
+
+      at src/adapters/providers/stop.test.ts:59:3
+          at Array.forEach (<anonymous>)
+      at src/adapters/providers/stop.test.ts:58:24
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 11 skipped, 12 total
+Snapshots:   0 total
+Time:        20.233 s, estimated 63 s
+Ran all test suites matching /src\/adapters\/providers\/stop.test.ts/i with tests matching "codex adapter a stop request aborted while".
+Force exiting Jest: Have you considered using `--detectOpenHandles` to detect async operations that kept running after all tests finished?

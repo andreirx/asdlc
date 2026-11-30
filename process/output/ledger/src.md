@@ -234,3 +234,18 @@ and what the next session must know.
   not in the run record.
 - **A new notice alone does not make a run new.** "Nothing has changed" still compares the accounting only. A session
   that knows a notice appeared or went away (a key damaged or filled) and gets "already completed" uses `--again`.
+
+2026-11-30 (T-009, the run time limit, `asdlc stop`). What the code does not say:
+
+- **The time limit is a notice, not a kill.** `run-role` gives the adapter no `timeout`; an adapter given none arms no
+  deadline (the 5-min default is gone). Only the Claude stall watchdog (`RELAY_STALL_MINUTES`) still kills, and the run
+  then ends `timeout`. A hung Codex, Antigravity or Copilot run goes on until a session runs `asdlc stop <runId>`.
+- **The launch form of a run record is rewritten while the run goes on**, at the limit and at each lock renewal after
+  it (a third of the lease). A reader of a record with no `Ended` line may see the past-limit paragraph change; the
+  accounting block and the header do not change.
+- **`asdlc stop` signals run-role, never the provider.** run-role holds the provider's process; the adapter stops it.
+  A run-role started before T-009 does not handle SIGTERM: it dies, and its provider lives on (the T-003 correction 2
+  line above still applies to it).
+- **A stopped Codex, Antigravity or Copilot run can hang** while a command the provider started is still running
+  (F-023). `stop` then says the lock is still held after 30 s; the session looks with `ps`.
+- **Lock renewals in `run-role` may fail at the run's end**, when the release has moved the folder; they are dropped.

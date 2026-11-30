@@ -49,7 +49,7 @@ export interface CodexAdapterConfig {
   /** Codex CLI command (default: 'codex') */
   readonly command?: string;
 
-  /** Default timeout in ms (default: 300000 = 5 min) */
+  /** A deadline in ms for a run whose request gives none. Absent: no deadline (LLR-023, D-2). */
   readonly defaultTimeout?: number;
 
   /** Grace period before SIGKILL after SIGTERM (default: 5000 = 5 sec) */
@@ -81,11 +81,10 @@ export class CodexAdapterCompositionError extends Error {
  */
 /**
  * Internal config with defaults resolved. `sharedInstructionPath` stays optional
- * (it has no default); only command/timeout/grace are guaranteed present.
+ * (it has no default); only command/grace are guaranteed present.
  */
 type ResolvedCodexConfig = CodexAdapterConfig & {
   command: string;
-  defaultTimeout: number;
   killGracePeriod: number;
 };
 
@@ -106,7 +105,6 @@ export class CodexAdapter implements ProviderRunnerPort {
   ) {
     this.config = {
       command: 'codex',
-      defaultTimeout: 300_000,
       killGracePeriod: 5_000,
       ...config,
     };
@@ -145,7 +143,7 @@ export class CodexAdapter implements ProviderRunnerPort {
     // ACTIVITY-1: completed commands (and file changes, when emitted) from the
     // --json stream, appended live to the run's activity log. Best-effort.
     const capture = await startActivityCapture(request, 'codex', codexEvents, this.clock);
-    const execResult = await this.execute(prepared.invocation, request.timeout, new TextDecoder().decode(prepared.stdinBytes), (chunk) => capture.feed(chunk));
+    const execResult = await this.execute(prepared.invocation, request.timeout, new TextDecoder().decode(prepared.stdinBytes), (chunk) => capture.feed(chunk), request.stop);
     const response = request.providerSession
       ? extractCodexJsonResponse(execResult.stdout)
       : { finalText: execResult.stdout };
@@ -286,7 +284,8 @@ export class CodexAdapter implements ProviderRunnerPort {
     invocation: { command: string; args: string[]; cwd: string },
     timeout: number | undefined,
     stdinContent: string,
-    onStdout?: (chunk: Buffer) => void
+    onStdout?: (chunk: Buffer) => void,
+    stop?: AbortSignal
   ): Promise<ExecResult> {
     const effectiveTimeout = timeout ?? this.config.defaultTimeout;
 
@@ -313,20 +312,35 @@ export class CodexAdapter implements ProviderRunnerPort {
       let processExited = false;
       let killTimer: ReturnType<typeof setTimeout> | undefined;
 
-      const termTimer = setTimeout(() => {
-        timedOut = true;
+      const stopProcess = () => {
         proc.kill('SIGTERM');
-
         killTimer = setTimeout(() => {
           if (!processExited) {
             proc.kill('SIGKILL');
           }
         }, this.config.killGracePeriod);
+      };
+
+      // A deadline only when one is given (LLR-023): run-role's time limit is a point to check progress, not a kill.
+      const termTimer = effectiveTimeout === undefined ? undefined : setTimeout(() => {
+        timedOut = true;
+        stopProcess();
       }, effectiveTimeout);
+
+      // A stop request (LLR-024): the same sequence; the run ends `cancelled`.
+      let stopped = false;
+      const onStop = () => {
+        if (processExited || stopped) return;
+        stopped = true;
+        stopProcess();
+      };
+      stop?.addEventListener('abort', onStop, { once: true });
+      if (stop?.aborted) onStop();
 
       const cleanup = () => {
         processExited = true;
         clearTimeout(termTimer);
+        stop?.removeEventListener('abort', onStop);
         if (killTimer !== undefined) {
           clearTimeout(killTimer);
         }
@@ -348,6 +362,7 @@ export class CodexAdapter implements ProviderRunnerPort {
           stderr,
           exitCode: code ?? 1,
           timedOut,
+          stopped,
         });
       });
 
@@ -377,6 +392,7 @@ export class CodexAdapter implements ProviderRunnerPort {
           stderr,
           exitCode: 1,
           timedOut: false,
+          stopped,
           error: err.message,
         });
       });
@@ -456,7 +472,9 @@ export class CodexAdapter implements ProviderRunnerPort {
     deliveryReceipt: RunResult['deliveryReceipt']
   ): RunResult {
     let status: RunStatus;
-    if (execResult.timedOut) {
+    if (execResult.stopped) {
+      status = RunStatus.CANCELLED;
+    } else if (execResult.timedOut) {
       status = RunStatus.TIMEOUT;
     } else if (execResult.exitCode !== 0 || execResult.error || response.protocolError) {
       status = RunStatus.FAILED;
@@ -485,6 +503,10 @@ export class CodexAdapter implements ProviderRunnerPort {
       deliveryReceipt,
       ...(response.sessionId !== undefined ? { providerSessionId: response.sessionId } : {}),
     };
+
+    if (status === RunStatus.CANCELLED) {
+      (result as { error: string }).error = 'Stopped on request: the provider was sent SIGTERM (SIGKILL after the grace period)';
+    }
 
     if (status === RunStatus.FAILED || status === RunStatus.TIMEOUT) {
       (result as { exitCode: number }).exitCode = execResult.exitCode;
@@ -521,6 +543,8 @@ interface ExecResult {
   stderr: string;
   exitCode: number;
   timedOut: boolean;
+  /** The run's stop request was aborted while the process ran (LLR-024). */
+  stopped: boolean;
   error?: string;
 }
 

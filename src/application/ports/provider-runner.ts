@@ -175,8 +175,17 @@ export interface RunRequest {
   /** Reasoning effort level (optional) */
   readonly effort?: string;
 
-  /** Timeout in milliseconds (optional) */
+  /**
+   * A deadline in milliseconds: the adapter stops the provider when it passes and returns `timeout`. Absent: no
+   * deadline (LLR-023, D-2). `run-role` passes none; its time limit is a point to check progress, not a kill.
+   */
   readonly timeout?: number;
+
+  /**
+   * A stop request (LLR-024, D-3). When it is aborted, the adapter stops the provider the way it stops it at a
+   * deadline (SIGTERM, then SIGKILL after the grace period) and returns `cancelled`.
+   */
+  readonly stop?: AbortSignal;
 
   /**
    * Absolute path used as the provider process working directory.

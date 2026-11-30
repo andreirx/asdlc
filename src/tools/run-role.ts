@@ -20,20 +20,24 @@
  *  7. store the evidence: the candidate (builder), the role's record
  *     (read-only roles), conversation ids, the finished record.
  *
+ * The run's time limit (LLR-022) is a point to check progress, not a kill: the adapter gets no deadline; past the
+ * limit the launch form of the record carries a notice (LLR-023). A stop request ends the call `cancelled` (LLR-024).
+ *
  * It never launches a second role and never changes a task's `State`.
  *
  * @module tools
  * @maturity PROTOTYPE
  */
 
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { ClockPort } from '../application/ports/clock.js';
 import type { ProviderRunnerPort, RunRequest, RunResult } from '../application/ports/provider-runner.js';
-import { resolveAssignment, type Assignment } from '../core/assignments.js';
-import { INPUT_DIR, OUTPUT_DIR, REVIEWS_DIR, fileSafe, isPlainName, notPlainName, taskDir, transcriptRelPath } from '../core/layout.js';
+import { readActivityEvents } from '../adapters/activity/ndjson-log.js';
+import { FALLBACK_TIME_LIMIT_MINUTES, readTimeLimit, resolveAssignment, type Assignment } from '../core/assignments.js';
+import { INPUT_DIR, OUTPUT_DIR, REVIEWS_DIR, activityRelPath, fileSafe, isPlainName, notPlainName, taskDir, transcriptRelPath } from '../core/layout.js';
 import { headerList, headerValue, readHeader } from '../core/record.js';
-import { accountingInputs, accountingOf, accountingPurpose, newestRunNumber, renderRunRecord, runId as makeRunId, runRecordRelPath, RunStatus, type RunEnd, type RunLaunch } from '../core/run-record.js';
+import { accountingInputs, accountingOf, accountingPurpose, newestRunNumber, pastLimitEndLine, pastLimitNotice, renderRunRecord, runId as makeRunId, runRecordRelPath, RunStatus, timeLimitLine, type RecentActivity, type RunEnd, type RunLaunch, type TimeLimitSource } from '../core/run-record.js';
 import { parseStatus, START_COMMIT_KEY, withStatusLine, type Purpose, type Role } from '../core/task.js';
 import { sourceName } from '../core/candidate.js';
 import { BLANK_START_COMMIT, candidateOfTask, currentCandidateOfTask, headCommit } from './candidate.js';
@@ -60,8 +64,19 @@ export interface RunRoleDeps {
   readonly clock: ClockPort;
   /** Length of the run lock and the working-tree lock; they are renewed at a third of it while the provider runs. */
   readonly leaseMs?: number;
-  /** PROCESS.md §11: 20 min, provisional. */
-  readonly timeoutMs?: number;
+  /** The run's time limit, in place of the one assignments.md gives (LLR-022); a test passes its own. */
+  readonly timeLimitMs?: number;
+  /**
+   * A stop request (LLR-024). The composition root aborts `signal` on SIGTERM; `running` tells it when the provider
+   * call is under way (from just before the call until the finished record is written), so that SIGTERM at any other
+   * time keeps its default effect. A test aborts `signal` itself.
+   */
+  readonly stop?: StopRequest;
+}
+
+export interface StopRequest {
+  readonly signal: AbortSignal;
+  readonly running?: (yes: boolean) => void;
 }
 
 export type RunRoleOutcome =
@@ -85,7 +100,6 @@ export type RunRoleOutcome =
 /** PROCESS.md §2: these roles judge the candidate; `run-role` gives them the task's current candidate (LLR-018). */
 const JUDGING_ROLES: readonly Role[] = ['reviewer', 'trace-verifier', 'coverage-verifier'];
 const DEFAULT_LEASE_MS = 5 * 60 * 1000;
-const DEFAULT_TIMEOUT_MS = 20 * 60 * 1000;
 
 /** Where a read-only role's final message is written (the path its prompt names); the builder writes its own files. */
 const RECORD_PREFIX: Readonly<Partial<Record<Role, string>>> = {
@@ -137,7 +151,8 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
   if (role === 'manager') return { kind: 'not-launched', reason: 'the manager is the session a human starts; run-role does not launch it' };
   if (role === 'bookkeeper' && !args.run) return { kind: 'not-launched', reason: 'the bookkeeper needs --run <runId>: the run whose transcript it summarizes' };
 
-  const assignment = resolveAssignment((await readOpt(join(root, INPUT_DIR, 'assignments.md'))) ?? '', role, args.assignment);
+  const assignmentsText = (await readOpt(join(root, INPUT_DIR, 'assignments.md'))) ?? '';
+  const assignment = resolveAssignment(assignmentsText, role, args.assignment);
   if (assignment.kind === 'unassigned') return { kind: 'not-launched', reason: assignment.reason };
   const provider = deps.providers[assignment.provider];
   if (!provider) return { kind: 'not-launched', reason: `assignments.md names provider "${assignment.provider}" for ${role}; no adapter of that name is installed (${Object.keys(deps.providers).join(', ')})` };
@@ -232,16 +247,23 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
     // What the pack could not resolve, as orient prints it: a headless role sees the gaps of its pack (T-008).
     ...(notResolved !== '' ? ['', notResolved.trimEnd()] : []),
   ].join('\n');
+  // The time limit (LLR-022): read at each launch; it gives the adapter no deadline (LLR-023).
+  const readLimit = readTimeLimit(assignmentsText);
+  const limitSource: TimeLimitSource = deps.timeLimitMs !== undefined ? { kind: 'given' }
+    : readLimit.kind === 'read' ? { kind: 'assignments', sentence: readLimit.sentence } : { kind: 'fallback' };
+  const limitMs = deps.timeLimitMs ?? (readLimit.kind === 'read' ? readLimit.minutes : FALLBACK_TIME_LIMIT_MINUTES) * 60_000;
+  const limitLine = timeLimitLine(limitMs, limitSource);
+
   const request: RunRequest = {
     runId: id, taskId: task, role,
     delivery: { kind: 'legacy-live-inputs', prompts: [], contextText: `${renderPackContent(pack)}\n${context}\n` },
     model: assignment.model,
     ...(assignment.effort !== undefined ? { effort: assignment.effort } : {}),
-    timeout: deps.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     workingDir: root,
     ...(role === 'builder' ? { mode: 'edit' as const } : role === 'bookkeeper' ? {} : { mode: 'review' as const }),
     permission: role === 'builder' ? 'write' : 'read-only',
     ...(session ? { providerSession: session } : {}),
+    ...(deps.stop ? { stop: deps.stop.signal } : {}),
   };
 
   if (args.dryRun) {
@@ -250,6 +272,7 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
       `Dry run: ${role} on ${task}${args.purpose ? `, purpose ${args.purpose}` : ''} — nothing is launched and no file is written.`,
       `Provider ${assignment.provider}, model ${assignment.model}${assignment.effort ? `, effort ${assignment.effort}` : ''} ("${assignment.column}" column of assignments.md).`,
       `Run id: ${id}${repeated ? ' (an unfinished run; it would be repeated)' : ''}. Conversation: ${session?.kind === 'resume' ? `continue ${session.sessionId}` : 'fresh'}.`,
+      limitLine,
       ...(judged !== undefined ? [`Candidate: ${judged} (${recordedBy !== undefined ? `recorded by ${recordedBy}` : 'the working tree now'}).`] : []),
       ...(treeLine !== undefined ? [treeLine] : []),
       ...(blankStart !== undefined ? [blankStart] : []),
@@ -283,19 +306,49 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
       if (read?.startCommitBlank) blankStart = `${BLANK_START_COMMIT}: run-role wrote ${head} (HEAD at launch) into it.`;
     }
   }
-  const renewal = setInterval(() => { for (const l of held) void renewLock(root, l.name, l.token, { lengthMs: leaseMs }); }, Math.max(50, Math.floor(leaseMs / 3)));
-
-  const launch: RunLaunch = { runId: id, task, role, provider: assignment.provider, model: assignment.model, effort: assignment.effort, purpose: args.purpose, assignmentColumn: assignment.column, started: deps.clock.now(), accounting };
+  const launch: RunLaunch = { runId: id, task, role, provider: assignment.provider, model: assignment.model, effort: assignment.effort, purpose: args.purpose, assignmentColumn: assignment.column, started: deps.clock.now(), accounting, timeLimit: limitLine };
   const recordPath = runRecordRelPath(task, id);
+
+  // Past the limit (LLR-023): the launch form is written again with the notice, at the limit and at each renewal after
+  // it. The writes are chained, and none is made once the provider call has ended: the finished record is the last.
+  let passedAt: string | undefined;
+  let callEnded = false;
+  let noticeWrites: Promise<void> = Promise.resolve();
+  const writeNotice = (): void => {
+    noticeWrites = noticeWrites.then(async () => {
+      if (callEnded || passedAt === undefined) return;
+      const log = join(root, activityRelPath(id));
+      const activity: RecentActivity = await stat(log).then(async () => ({ kind: 'events' as const, events: await readActivityEvents(root, id) }), () => ({ kind: 'no-log' as const }));
+      const notice = pastLimitNotice({ runId: id, limitMs, source: limitSource, started: launch.started, passedAt, asOf: deps.clock.now(), activity });
+      if (!callEnded) await writeFile(join(root, recordPath), renderRunRecord(launch, undefined, notice), 'utf-8');
+    }).catch(() => { /* a notice that cannot be written is tried again at the next renewal */ });
+  };
+  const renewal = setInterval(() => {
+    // A renewal still in flight when the run ends meets a lock folder that the release has moved away: its write or
+    // rename fails, and nothing is left to renew. It is dropped; uncaught, it ended the process (T-009, short leases).
+    for (const l of held) void renewLock(root, l.name, l.token, { lengthMs: leaseMs }).catch(() => undefined);
+    if (passedAt !== undefined) writeNotice();
+  }, Math.max(50, Math.floor(leaseMs / 3)));
+  let limitTimer: ReturnType<typeof setTimeout> | undefined;
+  let stopRequestedAt: string | undefined;
+  const onStop = (): void => { stopRequestedAt ??= deps.clock.now(); };
   try {
     await mkdir(dirname(join(root, recordPath)), { recursive: true });
     await writeFile(join(root, recordPath), renderRunRecord(launch), 'utf-8');
 
     let result: RunResult | undefined;
     let thrown: string | undefined;
+    limitTimer = setTimeout(() => { passedAt = deps.clock.now(); writeNotice(); }, limitMs);
+    deps.stop?.signal.addEventListener('abort', onStop, { once: true });
+    deps.stop?.running?.(true);
     try { result = await provider.run(request); } catch (cause) { thrown = cause instanceof Error ? cause.message : String(cause); }
+    callEnded = true;
+    clearTimeout(limitTimer);
+    await noticeWrites;
     const outcome: RunStatus = result?.status ?? RunStatus.FAILED;
     const notes: string[] = [];
+    if (passedAt !== undefined) notes.push(pastLimitEndLine(limitMs, passedAt));
+    if (outcome === RunStatus.CANCELLED && stopRequestedAt !== undefined) notes.push(`run-role received a stop request at ${stopRequestedAt} (SIGTERM; \`asdlc stop\` sends it) and stopped the provider.`);
 
     const transcript = transcriptRelPath(id);
     if (treeLine !== undefined) notes.push(treeLine);
@@ -343,7 +396,11 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
     await writeFile(join(root, recordPath), renderRunRecord(launch, end), 'utf-8');
     return { kind: 'ran', runId: id, repeated, status: outcome, runRecord: recordPath, conversation, candidate, placed, error, notes };
   } finally {
+    callEnded = true;
+    if (limitTimer !== undefined) clearTimeout(limitTimer);
     clearInterval(renewal);
+    deps.stop?.signal.removeEventListener('abort', onStop);
+    deps.stop?.running?.(false);
   }
   }
 }

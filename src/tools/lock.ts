@@ -20,10 +20,11 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { LOCKS_DIR, plainName, taskDir } from '../core/layout.js';
+import { LOCKS_DIR, TASKS_DIR, isPlainName, plainName, taskDir } from '../core/layout.js';
 import { headerValue, readHeader } from '../core/record.js';
+import { pastLimitNoticeOf } from '../core/run-record.js';
 import { withLogLine, withStatusLine } from '../core/task.js';
 
 /** PROCESS.md §11: 3 h, provisional. */
@@ -183,7 +184,39 @@ export function renderHolder(name: string, action: 'renew' | 'release', r: Holde
   }
 }
 
-export function renderLockStatus(name: string, o: LockOwner | undefined, now: number = Date.now()): string {
+/** `pastNotice`: the past-limit paragraph of the run that holds the lock (LLR-023), printed after the line. */
+export function renderLockStatus(name: string, o: LockOwner | undefined, now: number = Date.now(), pastNotice?: string): string {
   if (!o) return `Lock ${name}: free.\n`;
-  return `Lock ${name}: held by ${o.owner}, process ${o.pid} (${processIsAlive(o.pid) ? 'alive' : 'gone'}), ${expired(o, now) ? 'expired' : 'expires'} ${o.expires}.\n`;
+  const line = `Lock ${name}: held by ${o.owner}, process ${o.pid} (${processIsAlive(o.pid) ? 'alive' : 'gone'}), ${expired(o, now) ? 'expired' : 'expires'} ${o.expires}.\n`;
+  return pastNotice === undefined ? line : `${line}${pastNotice}`;
+}
+
+/** The run a lock belongs to: `run-role <runId>` is how run-role names the owner of its run and working-tree locks. */
+export function runOfOwner(owner: string): string | undefined {
+  const id = /^run-role (\S+)$/.exec(owner)?.[1];
+  return id !== undefined && isPlainName(id) ? id : undefined;
+}
+
+/** The record of run `runId`, wherever its task is: `process/output/tasks/<T>/runs/<runId>.md`. */
+export async function findRunRecord(root: string, runId: string): Promise<{ readonly path: string; readonly task: string; readonly text: string } | undefined> {
+  if (!isPlainName(runId)) return undefined;
+  const tasks = await readdir(join(root, TASKS_DIR)).then((n) => n.sort()).catch(() => [] as string[]);
+  for (const task of tasks) {
+    const path = `${TASKS_DIR}/${task}/runs/${runId}.md`;
+    const text = await readFile(join(root, path), 'utf-8').catch(() => undefined);
+    if (text !== undefined) return { path, task, text };
+  }
+  return undefined;
+}
+
+/**
+ * The past-limit paragraph for `lock status` (LLR-023): when the lock is held by `run-role <runId>` and that run's
+ * record has no `Ended` line and holds the paragraph, the paragraph as the record holds it; otherwise `undefined`.
+ */
+export async function pastLimitNoticeOfLock(root: string, o: LockOwner | undefined): Promise<string | undefined> {
+  const runId = o === undefined ? undefined : runOfOwner(o.owner);
+  if (runId === undefined) return undefined;
+  const record = await findRunRecord(root, runId);
+  if (record === undefined || headerValue(readHeader(record.text), 'Ended') !== undefined) return undefined;
+  return pastLimitNoticeOf(record.text);
 }

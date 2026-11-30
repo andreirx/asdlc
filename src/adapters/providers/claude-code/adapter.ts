@@ -56,7 +56,7 @@ export interface ClaudeAdapterConfig {
   /** Claude CLI command (default: 'claude') */
   readonly command?: string;
 
-  /** Default timeout in ms (default: 300000 = 5 min) */
+  /** A deadline in ms for a run whose request gives none. Absent: no deadline (LLR-023, D-2). */
   readonly defaultTimeout?: number;
 
   /** Grace period before SIGKILL after SIGTERM (default: 5000 = 5 sec) */
@@ -94,11 +94,10 @@ export class ClaudeAdapterCompositionError extends Error {
  */
 /**
  * Internal config with defaults resolved. `sharedInstructionPath` stays optional
- * (it has no default); only command/timeout/grace are guaranteed present.
+ * (it has no default); only command/grace are guaranteed present.
  */
 type ResolvedClaudeConfig = ClaudeAdapterConfig & {
   command: string;
-  defaultTimeout: number;
   killGracePeriod: number;
   captureTranscript: boolean;
 };
@@ -117,7 +116,6 @@ export class ClaudeAdapter implements ProviderRunnerPort {
   ) {
     this.config = {
       command: 'claude',
-      defaultTimeout: 300_000,
       killGracePeriod: 5_000,
       ...config,
       // After the spread so an omitted key defaults to true rather than
@@ -179,7 +177,7 @@ export class ClaudeAdapter implements ProviderRunnerPort {
       execResult = await this.execute(prepared.invocation, request.timeout, new TextDecoder().decode(prepared.stdinBytes), (chunk) => {
         liveStream.write(chunk);
         capture.feed(chunk);
-      });
+      }, request.stop);
     } finally {
       liveStream.end();
     }
@@ -340,7 +338,8 @@ export class ClaudeAdapter implements ProviderRunnerPort {
     invocation: { command: string; args: string[]; cwd: string },
     timeout: number | undefined,
     stdinContent: string,
-    onChunk?: (chunk: Buffer) => void
+    onChunk?: (chunk: Buffer) => void,
+    stop?: AbortSignal
   ): Promise<ExecResult> {
     const effectiveTimeout = timeout ?? this.config.defaultTimeout;
 
@@ -397,11 +396,22 @@ export class ClaudeAdapter implements ProviderRunnerPort {
         }, this.config.killGracePeriod);
       };
 
-      // Timeout handling with SIGTERM -> SIGKILL escalation (group-wide)
-      const termTimer = setTimeout(() => {
+      // Deadline handling with SIGTERM -> SIGKILL escalation (group-wide), only when a deadline is given (LLR-023):
+      // run-role's time limit is a point to check progress, not a kill.
+      const termTimer = effectiveTimeout === undefined ? undefined : setTimeout(() => {
         timedOut = true;
         escalate();
       }, effectiveTimeout);
+
+      // A stop request (LLR-024): the same escalation; the run ends `cancelled`.
+      let stopped = false;
+      const onStop = () => {
+        if (processExited || stopped) return;
+        stopped = true;
+        escalate();
+      };
+      stop?.addEventListener('abort', onStop, { once: true });
+      if (stop?.aborted) onStop();
 
       // Output-liveness watchdog: a healthy provider run streams events
       // continuously; ZERO bytes for the stall window means the run is hung
@@ -426,6 +436,7 @@ export class ClaudeAdapter implements ProviderRunnerPort {
       const cleanup = () => {
         processExited = true;
         clearTimeout(termTimer);
+        stop?.removeEventListener('abort', onStop);
         if (killTimer !== undefined) {
           clearTimeout(killTimer);
         }
@@ -453,6 +464,7 @@ export class ClaudeAdapter implements ProviderRunnerPort {
           stderr,
           exitCode: code ?? 1,
           timedOut,
+          stopped,
         });
       });
 
@@ -486,6 +498,7 @@ export class ClaudeAdapter implements ProviderRunnerPort {
           stderr,
           exitCode: 1,
           timedOut: false,
+          stopped,
           error: err.message,
         });
       });
@@ -666,7 +679,9 @@ export class ClaudeAdapter implements ProviderRunnerPort {
   ): RunResult {
     // Determine status
     let status: RunStatus;
-    if (execResult.timedOut) {
+    if (execResult.stopped) {
+      status = RunStatus.CANCELLED;
+    } else if (execResult.timedOut) {
       status = RunStatus.TIMEOUT;
     } else if (execResult.exitCode !== 0 || execResult.error || response.protocolError || response.providerError) {
       status = RunStatus.FAILED;
@@ -701,6 +716,10 @@ export class ClaudeAdapter implements ProviderRunnerPort {
     };
 
     // Add failure details if applicable
+    if (status === RunStatus.CANCELLED) {
+      (result as { error: string }).error = 'Stopped on request: the provider was sent SIGTERM (SIGKILL after the grace period)';
+    }
+
     if (status === RunStatus.FAILED || status === RunStatus.TIMEOUT) {
       (result as { exitCode: number }).exitCode = execResult.exitCode;
       // LLR-019: the provider's own message for the failure comes before any text the adapter makes up.
@@ -739,6 +758,8 @@ interface ExecResult {
   stderr: string;
   exitCode: number;
   timedOut: boolean;
+  /** The run's stop request was aborted while the process ran (LLR-024). */
+  stopped: boolean;
   error?: string;
 }
 

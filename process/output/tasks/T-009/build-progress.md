@@ -34,3 +34,61 @@ Facts the implementer needs (from the source, not in the code's comments):
   is an adapter change, not only a `run-role` change (D-2).
 - Codex, Antigravity and Copilot signal their direct child only; Claude signals its process group. LLR-024 keeps that.
 - After D-2, a hung Codex, Antigravity or Copilot run is never stopped by a tool: no stall watchdog there.
+
+## 2026-11-30 — run T-009-builder-2, purpose implement
+
+Baseline: `446dbf4` (HEAD at launch; the task's start commit is `08567d5`). Pre-existing tree change, not mine:
+`process/output/tasks/T-009/runs/T-009-builder-2.md` (run-role's record of this run). The manager took D-1, D-2 and D-3
+as recommended (`status.md`, log of 2026-11-30).
+
+What was built, by requirement:
+
+| Requirement | Where | What |
+|---|---|---|
+| LLR-022 | `src/core/assignments.ts` `readTimeLimit`, `FALLBACK_TIME_LIMIT_MINUTES`; `src/core/run-record.ts` `timeLimitLine`, `limitText`; `src/tools/run-role.ts` | The limit is the first `<n> min` of the first `Timeouts:` line, read at each launch; 20 min when unreadable, said in one line. Launch form, finished form and dry run state the limit and its source. `RunRoleDeps.timeoutMs` became `timeLimitMs`. |
+| LLR-023, D-2 | the four adapters; `src/application/ports/provider-runner.ts` | An absent `timeout` means no deadline: the 5-min `defaultTimeout` is gone, a deadline timer is armed only when one is given. `run-role` passes none. The Claude stall watchdog is unchanged. |
+| LLR-023 | `src/core/run-record.ts` `pastLimitNotice`, `activityLine`, `pastLimitEndLine`, `pastLimitNoticeOf`; `src/tools/run-role.ts` | At the limit, and at each renewal after it, the launch form is written again with the paragraph (limit, since when, owner's sentence, 5 newest events, `asdlc stop <runId>`). The writes are chained; none comes after the call ends. The finished record keeps one line. |
+| LLR-023 | `src/tools/lock.ts` `pastLimitNoticeOfLock`, `runOfOwner`, `findRunRecord`; `src/cli/asdlc.ts` | `lock status` adds the paragraph for a lock held by `run-role <runId>` whose record has no `Ended`. |
+| LLR-024, D-3 | port field `stop?: AbortSignal`; the four adapters | When aborted, the adapter runs its existing stop sequence; the result is `cancelled` with error "Stopped on request: …". |
+| LLR-024 | `src/tools/stop.ts`; `src/cli/asdlc.ts` (`stop` command, SIGTERM handler, usage) | `asdlc stop <runId>`: refuses with its reason (exit 1; 2 for a name that is not plain), else prints what it stops, sends SIGTERM to run-role, waits up to 30 s for the lock release, prints the record path and `Outcome`. run-role, while the call runs (`StopRequest.running`), turns SIGTERM into the stop request; at any other time SIGTERM ends the process (exit 143). |
+
+Local choices the LLRs left to the builder:
+- The handler stays armed from just before the provider call until the finished record is written (not only while
+  the call runs), so a SIGTERM in that short window cannot leave a record without `Ended`.
+- `readTimeLimit` also reads `mins`, `minute` and decimals (`0.02 min`, used by the end-to-end check). A limit that
+  is not whole minutes is written in ms.
+- `run-role` reads the activity log with `readActivityEvents` (`src/adapters/activity/ndjson-log.ts`), the reader the
+  viewer uses. This is the first import of an adapter module from `src/tools/` other than the view server. Rejected
+  alternative: a second parser of the same file in `tools/`.
+- A correction outside the LLRs, needed for the tests to be reliable: `run-role`'s lock renewal is
+  `renewLock(...).catch(() => undefined)`. A renewal still in flight when the run ends met the released lock folder,
+  and its rejection was unhandled. It failed one full-suite run
+  (`process/verification/outputs/T-009/implement-npm-test-run1-renewal-race.txt`); in the real CLI an unhandled
+  rejection ends the process. A failed renewal cannot recreate a lock: the folder is gone.
+- Adjacent defect, not fixed (LLR-024 keeps the direct-child signal): F-023, a Codex, Antigravity or Copilot provider
+  with a running child does not end when it is stopped (`adapter-stop-grandchild.txt`).
+
+Checks (all on the working tree of this run):
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Baseline suite before any change | `npm test` | all pass | 24 suites, 253 tests pass | EXECUTED | quoted here (not stored; the tree was the baseline commit) |
+| Full suite | `npm test` | all pass | 27 suites, 278 tests pass (25 new) | EXECUTED | `process/verification/outputs/T-009/implement-npm-test.txt` |
+| Full suite, first run after the change | `npm test` | all pass | 1 failure: the renewal race above | EXECUTED | `…/implement-npm-test-run1-renewal-race.txt` |
+| Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | EXECUTED | `…/implement-typecheck-build.txt` |
+| Timing-sensitive suites, five repeats | jest on `run-role-time-limit`, `stop`, adapters `stop` | 23 pass each time | 23 pass, five times | EXECUTED | `…/implement-repeat-timing.txt` |
+| End to end, real CLI and shipped Claude adapter, fake `claude` | `implement-e2e-stop.sh <checkout>` (`Timeouts: 0.02 min`) | dry run names the limit; past it `lock status` shows the notice and 3 events; `stop` exits 0 and names what it stops; record `Outcome: cancelled`; provider gone; no lock left | as expected | EXECUTED | `…/implement-e2e-stop.txt`, script `…/implement-e2e-stop.sh` |
+| The direct-child adapters and a provider's child | jest, Codex case with a child command | — | the call does not end within 20 s | EXECUTED | `…/adapter-stop-grandchild.txt` (F-023) |
+| No deadline armed when no `timeout` is given | inspection of the four adapter diffs | `termTimer` only when `effectiveTimeout` is defined; no `defaultTimeout` default | as expected | OBSERVED | `git show` of this round's commit |
+| Stall watchdog unchanged | inspection of the Claude adapter diff | no line of the watchdog changed | as expected | OBSERVED | the same commit |
+
+Oracle coverage, by LLR (tests in `src/tools/run-role-time-limit.test.ts`, `src/tools/stop.test.ts`,
+`src/adapters/providers/stop.test.ts`, `src/core/assignments.test.ts`): LLR-022 — every oracle line (30 min, 45
+minutes, no line, no number, the role still launched). LLR-023 — the exit (100 ms limit, 300 ms lease, notice while
+running, lock status, completed, file written after the limit), a short run has no notice, the `csv` fence case, no
+log and an empty log, the owner's sentence quoted. LLR-024 — run-role stop unit (cancelled, note, both locks free, next
+command is run 2), each adapter aborted while running and before the call, the real-process `asdlc stop`, every
+refusal (free lock, dead pid, `worktree`, a task lock, `../x`), the wait that expires.
+
+Not covered by a test: the 30-s wait of `stop` at its real length (tested at 100 ms); SIGTERM before the provider call
+(exit 143; inspection only); a deadline-free run of more than 5 min (D-2; inspection only).

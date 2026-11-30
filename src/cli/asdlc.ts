@@ -17,7 +17,8 @@ import { CodexAdapter } from '../adapters/providers/codex/index.js';
 import { CopilotAdapter } from '../adapters/providers/copilot/index.js';
 import type { ProviderRunnerPort } from '../application/ports/provider-runner.js';
 import { LOGS_DIR } from '../core/layout.js';
-import { readLock, releaseLock, renderHolder, renderLockStatus, renderTake, renewLock, takeLock } from '../tools/lock.js';
+import { pastLimitNoticeOfLock, readLock, releaseLock, renderHolder, renderLockStatus, renderTake, renewLock, takeLock } from '../tools/lock.js';
+import { stopRun } from '../tools/stop.js';
 import { renderRunRole, runRole } from '../tools/run-role.js';
 import { runGate, runTrace } from '../tools/gate.js';
 import { doctor, init, renderDoctor, renderInit } from '../tools/init.js';
@@ -32,6 +33,10 @@ const USAGE = `Usage:
         launches that one role through the provider assignments.md names; --run names the run a bookkeeper summarizes;
         --fresh starts a new provider conversation; --again asks for another run when nothing changed; --dry-run prints the command.
         ASDLC_RUN_LEASE_SECONDS sets the length of the run and working-tree locks (default 300; renewed while the role runs).
+        The time limit is the Timeouts sentence of process/input/assignments.md (20 min when it cannot be read). A run past it
+        is not stopped: its run record and "lock status <runId>" say so, with its newest activity.
+  asdlc stop <runId> [--root <dir>]                 stops one run: says what it stops, sends SIGTERM to its run-role, which
+        stops the provider and records Outcome: cancelled. Exit 0 stopped; 1 nothing stopped or still held after 30 s.
   asdlc lock take <name> --owner <who> [--hours <n>] | renew <name> --token <t> [--hours <n>] | release <name> --token <t> | status <name>   [--root <dir>]
         <name> is a task id, "worktree" or a run id
   asdlc gate --task <T-###> [--enforce] [--root <dir>]
@@ -92,7 +97,15 @@ async function main(argv: string[]): Promise<number> {
       const run = flag(rest, '--run'); const assignment = flag(rest, '--assignment');
       const lease = Number(process.env['ASDLC_RUN_LEASE_SECONDS']);
       const args = { root, role, task, ...(purpose ? { purpose } : {}), ...(run ? { run } : {}), ...(assignment ? { assignment } : {}), fresh: rest.includes('--fresh'), again: rest.includes('--again'), dryRun: rest.includes('--dry-run') };
-      const outcome = await runRole(args, { providers: providers(root), clock: new SystemClock(), ...(lease > 0 ? { leaseMs: lease * 1000 } : {}) });
+      // LLR-024: while the provider call runs, SIGTERM is a stop request; at any other time it keeps its default effect.
+      const stop = new AbortController();
+      let providerRunning = false;
+      const onTerm = (): void => { if (providerRunning) stop.abort(); else process.exit(143); };
+      process.on('SIGTERM', onTerm);
+      const outcome = await runRole(args, {
+        providers: providers(root), clock: new SystemClock(), ...(lease > 0 ? { leaseMs: lease * 1000 } : {}),
+        stop: { signal: stop.signal, running: (yes) => { providerRunning = yes; } },
+      }).finally(() => { process.off('SIGTERM', onTerm); });
       process.stdout.write(renderRunRole(args, outcome));
       return 0;
     }
@@ -105,9 +118,16 @@ async function main(argv: string[]): Promise<number> {
       if (action === 'take' && owner) process.stdout.write(renderTake(name, await takeLock(root, name, { owner, ...length })));
       else if (action === 'renew' && token) process.stdout.write(renderHolder(name, 'renew', await renewLock(root, name, token, length)));
       else if (action === 'release' && token) process.stdout.write(renderHolder(name, 'release', await releaseLock(root, name, token)));
-      else if (action === 'status') process.stdout.write(renderLockStatus(name, await readLock(root, name)));
+      else if (action === 'status') { const o = await readLock(root, name); process.stdout.write(renderLockStatus(name, o, Date.now(), await pastLimitNoticeOfLock(root, o))); }
       else { process.stderr.write(USAGE); return 2; }
       return 0;
+    }
+    case 'stop': {
+      const [runId] = rest;
+      if (!runId || runId.startsWith('--')) { process.stderr.write(USAGE); return 2; }
+      const o = await stopRun(root, runId);
+      (o.exit === 2 ? process.stderr : process.stdout).write(o.text);
+      return o.exit;
     }
     case 'gate':
     case 'trace': {

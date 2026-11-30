@@ -1,0 +1,41 @@
+# T-010 specify round 1 (run T-010-builder-1), 2026-11-30T15:50:18Z, HEAD 844c2b8324e1de74011ccafe3661146d05efb0ad
+# Command: for each builder run record of T-004 and T-007, its Ended/Outcome/Candidate lines; then the Candidate lines of reviews R-T-003-*, R-T-004-*, R-T-007-*; then whether T-003 has run records.
+process/output/tasks/T-004/runs/T-004-builder-1.md
+Ended: 2026-11-30T14:17:04.091Z
+Outcome: completed
+Candidate: 4a40431e746a06ce9922e2897528180b3220e067+48dab5ef2609f90620581c339019deba1acb8389bccae6e2bf35553a02b5dce3
+process/output/tasks/T-004/runs/T-004-builder-2.md
+Ended: 2026-11-30T14:25:36.797Z
+Outcome: completed
+Candidate: 0457112f99b3c0ac4d40bcd09e1a7c966d35fdb1+3e06a6d9036ae1e0752859f4707e3009cbf43eba3cf64c77474a15f92fd71a54
+process/output/tasks/T-004/runs/T-004-builder-3.md
+Ended: 2026-11-30T14:38:06.986Z
+Outcome: completed
+Candidate: 1b1d0dc57cc6df54623624ca508def6cb02f037e+aacc309da400dd1f592a21f793a57b8e77ef45d87341be5831ff090dd85a6477
+process/output/tasks/T-004/runs/T-004-builder-4.md
+Ended: 2026-11-30T14:47:22.232Z
+Outcome: completed
+Candidate: e62a372fced3be752ea4d95174d574e25f22d31b+a12440431352e895749aa2d6dc4c3717fe9291592d5852425fd266d68915ce69
+process/output/tasks/T-007/runs/T-007-builder-1.md
+Ended: 2026-11-30T15:06:40.080Z
+Outcome: completed
+Candidate: 6c0c8bdb758b7c7638b02c11fc19a3c2a29fa672+a12440431352e895749aa2d6dc4c3717fe9291592d5852425fd266d68915ce69
+process/output/tasks/T-007/runs/T-007-builder-2.md
+Ended: 2026-11-30T15:14:23.331Z
+Outcome: completed
+Candidate: 6c1d5f14f1b14ed19dae1cf2dfab9162be9a665e+41144ccd25182aedbf2b85fffe717471b195f1cb6ddd55213164d145883a88be
+process/output/tasks/T-007/runs/T-007-builder-3.md
+Ended: 2026-11-30T15:43:20.541Z
+Outcome: completed
+Candidate: 4ef52f99320d7997dcf7f43942092830961163e5+a7391d7e2d59dc5e57849594ac770376f44c7354a1064f07913a162ba720fa7b
+process/verification/reviews/R-T-003-2.md:Candidate: e5b6f10de8c2aed436d30132a04ebdc38286f1c4+48dab5ef2609f90620581c339019deba1acb8389bccae6e2bf35553a02b5dce3
+process/verification/reviews/R-T-004-1.md:Candidate: c61a18beffebfc44cba22d98270890cf5c33fb25+3e06a6d9036ae1e0752859f4707e3009cbf43eba3cf64c77474a15f92fd71a54
+process/verification/reviews/R-T-003-1.md:Candidate: e5b6f10de8c2aed436d30132a04ebdc38286f1c4+29b1e657a3a90f63ee7ebe4c2f9a9481b747600775445a07aa2177498330bb72
+process/verification/reviews/R-T-003-1.md:Candidate: ../../../../outside-review-target
+process/verification/reviews/R-T-004-2.md:Candidate: 11b4916790b4e1a6b925e7693e0f40fb9f1bfb67+aacc309da400dd1f592a21f793a57b8e77ef45d87341be5831ff090dd85a6477
+process/verification/reviews/R-T-004-4.md:Candidate: 96605f41eb049e8d03ed4682c013ae3b87a14e67+a12440431352e895749aa2d6dc4c3717fe9291592d5852425fd266d68915ce69
+process/verification/reviews/R-T-004-3.md:Candidate: d6711b22f9742c08bee45f319a63ad1041d1151d+a12440431352e895749aa2d6dc4c3717fe9291592d5852425fd266d68915ce69
+process/verification/reviews/R-T-007-2.md:Candidate: 4ef52f99320d7997dcf7f43942092830961163e5+a7391d7e2d59dc5e57849594ac770376f44c7354a1064f07913a162ba720fa7b
+process/verification/reviews/R-T-007-1.md:Candidate: 4ef52f99320d7997dcf7f43942092830961163e5+6db74166f121baebe799c738489ab71332f76d37924516bf7ef773735c510f61
+ls: process/output/tasks/T-003/runs: No such file or directory
+process/output/tasks/T-007/status.md:Start commit: 4ef52f99320d7997dcf7f43942092830961163e5

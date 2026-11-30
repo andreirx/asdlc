@@ -19,3 +19,25 @@ printed nothing for 15 minutes (the stall watchdog); the same rule would make th
 
 `process/input/human-2026-11-30-17-48.txt`: "keep the watchdog". The adapters' kill of a provider that printed nothing for 15
 minutes stays as it is. T-009 changes only the run time limit: it becomes a point to check progress.
+
+## 2026-11-30 — disposition by the manager after R-T-009-1 (appended)
+
+R-T-009-1 (codex/gpt-6.2-astra): revise, six changes. The main exit criterion is met: a run past its limit goes on and
+can end `completed`. By the scope rule (`process/prompts/system.md` §7; the owner's words
+`human-2026-11-30-15-32.txt`), the revise round does these and no more:
+
+1. Review item 1, whole: `asdlc stop` prints what it stops before it sends the signal; the result is a second
+   message. This is what the task asks of the command.
+2. Review item 2, in part: `stop` sends nothing when the run record already has `Ended`; after the signal it reports
+   the `Outcome` the record then shows (`cancelled`, or `completed` when the run finished by itself). Not done:
+   restricting the stop to the provider-call interval.
+3. Review item 4, whole: the notice refresh writes the run record beside the file and renames it into place, as
+   `lock.ts` does for `owner.md`.
+4. Review item 5, in part: in each of the four adapters an absent request timeout means no deadline, as D-2 says.
+   The test keeps its present assertions; one valid `completed` case is enough.
+5. Review item 6, in part: no renewal is scheduled once the run is releasing its locks; a renewal that fails while
+   the provider still runs is printed, not discarded.
+
+Not in this round: review item 3 (the activity of an earlier attempt shown after an interrupted run was restarted
+and then passed its limit; unreadable activity told apart from none). It needs three rare events together; the
+session can read the activity file itself.

@@ -1,11 +1,12 @@
-State: built
+State: revise
 Level: C
 Owner: none
 Builder conversation: 0a1c7f43-c95f-45c4-a40c-a362a6fdcfe7
-Reviewer conversation: none
+Reviewer conversation: 01a22e20-fe66-70f0-b255-6341295fa5a1
 Start commit: 08567d5640400bbdb0d4fe15684ef45122ad352d
 
 Log:
 - 2026-11-30 proposed (manager session; from the owner's statement human-2026-11-30-17-44.txt)
 - 2026-11-30 proposed → specified (run T-009-builder-1 through run-role, claude/claude-opus-5-5, purpose specify: LLR-022, LLR-023, LLR-024, finding F-022, builder commit 100a4d4. The builder's three recorded choices are taken as recommended, by the manager: D-1 the first value of the Timeouts sentence is the limit; D-2 an absent timeout in the run request means no deadline; D-3 the run request gets one optional stop signal (a Node AbortSignal) — two optional fields on the existing provider port, no new boundary. F-022 (PROCESS.md §11 wording) is the manager's edit after acceptance)
 - 2026-11-30 specified → built (run T-009-builder-2 through run-role, claude/claude-opus-5-5, purpose implement; builder commit 46fcc4f; bookkeeper, then the reviewer)
+- 2026-11-30 built → revise (run T-009-reviewer-1 through run-role, codex/gpt-6.2-astra from the big column: R-T-009-1, Result revise, six changes; the manager's disposition by the scope rule is in task.md: items 1 and 4 whole, items 2, 5 and 6 in part, item 3 not done; first cycle)

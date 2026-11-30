@@ -30,3 +30,12 @@ Rules for the split:
 
 Exit: the drafts, COVERAGE.md and OPEN.md are committed by the builder; a reviewer checks them against HLR-000 and
 the human statements for the four rules above; the owner adopts, changes or rejects each draft.
+
+## 2026-11-30 — note by the manager after R-T-012-2 (appended)
+
+R-T-012-2 confirms the five corrections of R-T-012-1 and asks for three more of the same classes (a source detail not
+carried; one rule with two owners). This is the second cycle on those classes. The builder closes them by rule, not
+by instance: for "carried" it checks every row of COVERAGE.md against the text of the draft it names (the detail is
+in the draft's behaviour or acceptance, not only in its citation); for "one owner" it checks every acceptance
+section for an obligation another draft owns. It lists what it checked. A third review that finds another instance
+of these classes freezes the scope: the drafts go to the owner as they are, with the remaining instances listed.

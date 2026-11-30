@@ -4,6 +4,7 @@ HLR: HLR-000
 Depends on: T-007
 Files: src/
 Must not change: process/input/
+Tests: src/adapters/providers/stop.test.ts src/core/assignments.test.ts src/tools/run-role-time-limit.test.ts src/tools/stop.test.ts
 
 The owner's words: `process/input/human-2026-11-30-17-44.txt`. Today `run-role` passes a fixed 20 minutes to the provider
 adapter, and the adapter kills the provider's process group when that time passes; the "Timeouts" sentence of

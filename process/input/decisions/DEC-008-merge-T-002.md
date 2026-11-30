@@ -1,0 +1,3 @@
+Rules: gate T-002 merge approved
+
+2026-11-30. Question: is T-002 (orientation: `init`, `doctor`, `orient`), built in the bootstrap before `run-role` existed, accepted on main? Considered: accept as a bootstrap task; leave it built until T-006. Ruling: accepted (the owner, human-2026-11-30-21-34.txt: what was built before the builder existed is accepted if it works). Reason: review R-T-002-2 found that the installed command could not start; builder commit 635d86e corrected it and review R-T-002-3 approved that candidate; the gate findings that come from the bootstrap are waived; level C under DEC-002, T-006 re-verifies at level B; maturity stays PROTOTYPE. Transcribed by the manager in the form of DEC-001.

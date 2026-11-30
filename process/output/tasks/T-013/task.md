@@ -4,6 +4,7 @@ HLR: HLR-000
 Depends on: T-010
 Files: src/
 Must not change: process/input/
+Tests: src/adapters/providers/antigravity/adapter.test.ts src/adapters/providers/claude-code/adapter.test.ts src/adapters/providers/codex/adapter.test.ts src/tools/run-role-provider-error.test.ts
 
 Finding F-016 item 2; the owner agreed to do it next (`process/input/human-2026-11-30-19-16.txt`). Twice a Codex run
 failed in three seconds with a clear sentence from the provider ("The '<model>' model is not supported when using

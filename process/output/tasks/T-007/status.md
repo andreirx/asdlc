@@ -1,8 +1,10 @@
-State: proposed
+State: specified
 Level: C
 Owner: none
-Builder conversation: none
+Builder conversation: ba70b8d9-438d-457f-b426-3a9b41d89aa9
 Reviewer conversation: none
+Start commit: 4ef52f99320d7997dcf7f43942092830961163e5
 
 Log:
 - 2026-11-30 proposed (manager session; fix task for F-015)
+- 2026-11-30 proposed → specified (run T-007-builder-1 through run-role, purpose specify: LLR-015…LLR-017 and a dated correction to LLR-004, builder commit 6c0c8bd; F-018 answered by the manager: the PROCESS.md key row and candidate sentence are changed by the manager in both copies, and Start commit is written here by hand because this task's first run came before the code that records it)

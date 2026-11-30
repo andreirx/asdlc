@@ -57,6 +57,7 @@ kind is the one with the highest number. (Prevents: correct work rejected becaus
 | | `Level` | orient, gate, level, impact | A–D; set by the manager from `level`'s proposal or a human |
 | | `Owner` | orient | who holds the task (informational; the lock itself is the lock file) |
 | | `Builder conversation`, `Reviewer conversation` | run-role | provider conversation ids to continue within the task |
+| | `Start commit` | run-role, orient, gate | the commit the task's work started from: written once by `run-role` when it launches the task's first builder run, never changed after; the reviewer's diff and the candidate's baseline start there |
 | `tasks/T-###/task.md` | `HLR` | trace, gate | the HLR ids the task implements |
 | | `Depends on` | orient | task ids that must be accepted first (readiness) |
 | | `Files` | gate, impact, run-role | the paths the task may change (scope); the candidate content digest is taken over them |
@@ -81,11 +82,11 @@ kind is the one with the highest number. (Prevents: correct work rejected becaus
 | `input/waivers/W-###.md` | `Finding` | gate | the gate finding it clears |
 | `input/assignments.md` | the role table | run-role, independence | provider and model per role |
 
-**Candidate identity.** `Candidate` = `<baseline>+<content>`: the baseline is the `HEAD` commit the work
-started from; the content digest is sha256 over the current contents of the files in the task's `Files`
+**Candidate identity.** `Candidate` = `<baseline>+<content>`: the baseline is the task's `Start commit`
+(`HEAD` itself for a task that has none); the content digest is sha256 over the current contents of the files in the task's `Files`
 scope (tracked or untracked), in path order — never over `process/output/`, `process/verification/` or
-`process/.local/`, so bookkeeping and status changes do not move it, and two committed implementations with
-clean trees differ by their baseline. `run-role` computes it at the end of a builder run and before a
+`process/.local/`, so bookkeeping, status changes and the builder's own commits do not move it
+(the builder commits its work; human 2026-11-30). `run-role` computes it at the end of a builder run and before a
 reviewer or verifier runs, writes it to the run record and into the role's task context; the role copies it
 into its record. Requirements and design records bind to what they assessed instead: `Requirements` =
 sha256 over the LLR and HLR files the req-verifier read; `Design` = sha256 over the design note the

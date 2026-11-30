@@ -156,3 +156,21 @@ New assertions (`src/tools/stop.test.ts`, the unit case): the reviewer's case �
 "SIGTERM was not sent: process 4242 no longer exists (ESRCH)." and the completed outcome, one signal attempt; ESRCH with a
 record that has no `Ended`; EPERM; a release with `Ended` and no `Outcome`; the ended-record refusal's new words.
 `src/tools/run-role-time-limit.test.ts`: the warning matches the new sentence exactly.
+
+## 2026-11-30 — run T-009-builder-5, purpose revise (round 3, after R-T-009-3; scope frozen)
+
+Baseline: `1726a6a` (HEAD at launch). Pre-existing tree change, not mine: `process/output/tasks/T-009/runs/T-009-builder-5.md`.
+The manager's disposition: the reviewer's option 1 and nothing else.
+
+- `src/tools/stop.ts` `recordReport`: for a recorded outcome other than `cancelled`, `stop` prints `Outcome: <outcome>` as
+  the record reads, and no longer "the record does not read cancelled: the run ended with its own outcome before the stop
+  reached the provider; nothing was stopped". Exit codes and process control are unchanged (exit 1). The two doc comments
+  that described that inference now describe what is printed.
+- `src/tools/stop.test.ts`: the two assertions follow (`Outcome: completed`, after a release and after ESRCH); one new
+  case, a release whose record reads `Outcome: failed` → exit 1, `Run record: …\nOutcome: failed\n`.
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Full suite | `npm test` | all pass | 27 suites, 282 tests pass | EXECUTED | `process/verification/outputs/T-009/revise3-npm-test.txt` |
+| Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | EXECUTED | `…/revise3-typecheck-build.txt` |
+| End to end (the implement round's script) | `zsh …/implement-e2e-stop.sh <checkout>` | paragraph first, `Outcome: cancelled`, stop exit 0, provider gone | as expected | EXECUTED | `…/revise3-e2e-stop.txt` |

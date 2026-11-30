@@ -2,8 +2,8 @@
  * `stop <runId>` — the coordinating session's act of stopping one run (LLR-024). It says first what it stops (through
  * `say`, before any signal), then sends SIGTERM to the `run-role` process that holds the run lock; `run-role` stops the
  * provider through its adapter, writes the finished run record (`Outcome: cancelled`) and releases its locks. `stop`
- * waits for that release and reports the `Outcome` the record then shows: `cancelled`, or the outcome of a run that
- * ended by itself first. A run whose record already has `Ended` is sent nothing.
+ * waits for that release and reports the record's path and the `Outcome` the record then shows, as it reads. A run
+ * whose record already has `Ended` is sent nothing.
  *
  * Every sentence after "Stopping run …" states what `stop` read (the lock, the record) or what the signal call
  * returned; what it cannot tell is said as not known (R-T-009-2).
@@ -29,8 +29,8 @@ export interface StopOptions {
 
 /**
  * The second message (the first, what is stopped, goes through `say` before the signal). `exit`: 0 the record reads
- * `cancelled`; 1 nothing was stopped, the signal could not be sent, the run ended by itself first, its outcome is not
- * recorded, or the lock is still held after the wait; 2 a bad run id.
+ * `cancelled`; 1 nothing was sent, the signal could not be sent, the record reads another outcome or none, or the
+ * lock is still held after the wait; 2 a bad run id.
  */
 export interface StopOutcome { readonly text: string; readonly exit: 0 | 1 | 2 }
 
@@ -96,7 +96,7 @@ function recordReport(record: { readonly path: string; readonly text: string } |
   } else if (outcome === 'cancelled') {
     lines.push('Outcome: cancelled');
   } else {
-    lines.push(`Outcome: ${outcome} — the record does not read cancelled: the run ended with its own outcome before the stop reached the provider; nothing was stopped.`);
+    lines.push(`Outcome: ${outcome}`); // what the record says; nothing is inferred about what the signal did (R-T-009-3)
   }
   return { lines, cancelled: outcome === 'cancelled' && headerValue(h, 'Ended') !== undefined };
 }

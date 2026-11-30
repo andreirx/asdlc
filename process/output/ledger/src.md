@@ -273,3 +273,11 @@ and what the next session must know.
   "the record does not read cancelled: the run ended with its own outcome before the stop reached the provider". "SIGTERM
   was not sent: process N no longer exists (ESRCH)" means the run-role process ended between the check and the signal;
   the record lines after it say how far the run got.
+
+2026-11-30 (T-009 revise round 3, after R-T-009-3). Correction to the line of revise round 2 above:
+
+- **`stop` prints the recorded outcome as it reads.** The phrase "the record does not read cancelled: the run ended with
+  its own outcome before the stop reached the provider" quoted above is gone: for any outcome other than `cancelled`,
+  `stop` prints `Outcome: <outcome>` and exits 1. A `failed` run may still have been stopped (an adapter that stopped its
+  provider and then failed to write its log returns an error, which run-role records as `failed`); the session reads the
+  run record's notes and the raw log to tell.

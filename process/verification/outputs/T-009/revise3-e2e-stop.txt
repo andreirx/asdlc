@@ -1,0 +1,64 @@
+## asdlc run-role --dry-run (the limit line)
+Time limit: 1200 ms, from the Timeouts sentence of process/input/assignments.md.
+
+## asdlc lock status T-B-builder-1 (run past its 1.2 s limit, provider still running)
+Lock T-B-builder-1: held by run-role T-B-builder-1, process 27239 (alive), expires 2026-11-30T20:41:34.934Z.
+Past its time limit: this run passed its limit of 1200 ms at 2026-11-30T20:41:30.127Z and is still running. It was not stopped. The owner's sentence: "Timeouts: 0.02 min per run; 120 min for tasks with long proofs (state it in the task record)."
+Newest activity (as of 2026-11-30T20:41:31.934Z, from process/.local/activity/T-B-builder-1.ndjson):
+- 20:41:29 say Tests are running; waiting for them.
+- 20:41:29 exec npm test -- orders
+- 20:41:29 read src/orders.ts
+To stop it: asdlc stop T-B-builder-1
+
+## the run record while it runs
+Role: builder
+Provider: claude
+Model: claude-opus-5-5
+Started: 2026-11-30T20:41:28.925Z
+
+# Run T-B-builder-1
+
+Task T-B, role builder, purpose implement. Provider and model from the "Default" column of process/input/assignments.md, effort high.
+The provider call has not ended: this is the launch form of the record. If no run is in progress, the run was interrupted; the same run-role command repeats it.
+Time limit: 1200 ms, from the Timeouts sentence of process/input/assignments.md.
+
+Past its time limit: this run passed its limit of 1200 ms at 2026-11-30T20:41:30.127Z and is still running. It was not stopped. The owner's sentence: "Timeouts: 0.02 min per run; 120 min for tasks with long proofs (state it in the task record)."
+
+## asdlc stop T-B-builder-1
+Stopping run T-B-builder-1: task T-B, builder, claude / claude-opus-5-5, started 2026-11-30T20:41:28.925Z, past its time limit of 1200 ms since 2026-11-30T20:41:30.127Z. Sending SIGTERM to run-role (process 27239); it stops the provider and finishes the run record.
+Run record: process/output/tasks/T-B/runs/T-B-builder-1.md
+Outcome: cancelled
+stop exit 0
+run-role exit 0
+
+## run-role's own output
+Run T-B-builder-1: cancelled — Stopped on request: the provider was sent SIGTERM (SIGKILL after the grace period).
+Run record: process/output/tasks/T-B/runs/T-B-builder-1.md
+Conversation: fresh e2e-1
+Candidate: a6a6fc9ea12aaf5ab0c5a138e421973fb04c0ada+3a77cc585400393556641f5b8f86438c3e3a2bdb86ad683968173361977e8e05
+This run passed its time limit of 1200 ms at 2026-11-30T20:41:30.127Z; it was not stopped.
+run-role received a stop request at 2026-11-30T20:41:32.503Z (SIGTERM; `asdlc stop` sends it) and stopped the provider.
+Raw provider log: /private/tmp/T-009-e2e-repo-q5jp/process/.local/logs/2026-11-30_20-41-28Z__builder__claude__task-T-B.txt
+Condensed transcript: process/.local/transcripts/T-B-builder-1.md (temporary; the bookkeeper summarizes it)
+The candidate's content digest covers 1 files under src/; its baseline is the task's start commit.
+Next: rerun orient for T-B; then run-role --role bookkeeper --task T-B --run T-B-builder-1 for the session summary.
+
+## the finished run record (head)
+Role: builder
+Provider: claude
+Model: claude-opus-5-5
+Started: 2026-11-30T20:41:28.925Z
+Ended: 2026-11-30T20:41:32.540Z
+Outcome: cancelled
+Conversation: fresh e2e-1
+Candidate: a6a6fc9ea12aaf5ab0c5a138e421973fb04c0ada+3a77cc585400393556641f5b8f86438c3e3a2bdb86ad683968173361977e8e05
+
+# Run T-B-builder-1
+
+Task T-B, role builder, purpose implement. Provider and model from the "Default" column of process/input/assignments.md, effort high.
+The provider call ended: cancelled — Stopped on request: the provider was sent SIGTERM (SIGKILL after the grace period).
+Time limit: 1200 ms, from the Timeouts sentence of process/input/assignments.md.
+
+## the provider process
+gone
+## locks left

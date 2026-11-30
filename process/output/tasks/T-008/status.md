@@ -1,4 +1,4 @@
-State: reviewed
+State: verified
 Level: C
 Owner: none
 Builder conversation: 2b6b0610-dbe0-4f62-bc32-bf2edc844923
@@ -12,3 +12,4 @@ Log:
 - 2026-11-30 built → revise (run T-008-reviewer-1 through run-role, codex/gpt-6.1-sol: R-T-008-1, Result escalate — LLR-020 and LLR-021 pass; one scope decision, taken by the manager and recorded in task.md: the notices also go into the context run-role gives; one limited revise round)
 - 2026-11-30 revise → built (run T-008-builder-3 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-008-1 and the manager's disposition; builder commit ffdbe1d; bookkeeper, then the re-review)
 - 2026-11-30 built → reviewed (run T-008-reviewer-2 through run-role, codex/gpt-6.1-sol, continued: R-T-008-2, Result approved for the candidate of builder run T-008-builder-3; Tests line added by the manager; bookkeeper, trace, then the trace-verifier)
+- 2026-11-30 reviewed → verified (run T-008-trace-verifier-1 through run-role, codex/gpt-6.1-sol: V-trace-T-008-1, Result verified for the current candidate; waits for the owner's merge decision)

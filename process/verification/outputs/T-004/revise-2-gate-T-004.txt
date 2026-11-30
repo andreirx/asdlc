@@ -1,0 +1,36 @@
+# Gate — T-004
+
+Evaluated 2026-11-30T14:47:04.790Z by `asdlc gate`; this file is rewritten at each run.
+State revise · Level C · current candidate 102d4248e7a295b946fb39920bac97c5079e1e4c+a12440431352e895749aa2d6dc4c3717fe9291592d5852425fd266d68915ce69
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 6 LLR(s): LLR-009, LLR-010, LLR-011, LLR-012, LLR-013, LLR-014 |
+| report | built | pass | process/output/tasks/T-004/build-progress.md |
+| candidate recorded | built | pass | 1b1d0dc57cc6df54623624ca508def6cb02f037e+aacc309da400dd1f592a21f793a57b8e77ef45d87341be5831ff090dd85a6477 |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pass | LLR-009 → src/tools/gate.test.ts; LLR-010 → src/tools/gate.test.ts; LLR-011 → src/tools/gate.test.ts; LLR-012 → src/tools/gate.test.ts; LLR-013 → src/tools/gate.test.ts; LLR-014 → src/tools/gate.test.ts |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | `impact` does not exist yet (T-006): whether the review addresses every impact-set item is not checked |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-004 merge approved" |
+
+## Findings
+
+None.
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-004-2.md (names 11b4916790b4e1a6b925e7693e0f40fb9f1bfb67+aacc309da400dd1f592a21f793a57b8e77ef45d87341be5831ff090dd85a6477)
+- process/verification/reviews/R-T-004-1.md (names c61a18beffebfc44cba22d98270890cf5c33fb25+3e06a6d9036ae1e0752859f4707e3009cbf43eba3cf64c77474a15f92fd71a54)
+
+## Next
+
+- revise → built: the fix is in the tree with a new candidate and a new test report
+
+Written to process/verification/gate/T-004.md. 0 finding(s) counted (not waived); --enforce exit 0.
+exit 0

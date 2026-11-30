@@ -27,6 +27,16 @@ deliberately excludes the asdlc tool's documentation: you manage this project's 
 6. Before stopping, write `process/output/sessions/S-<date>-manager.md`: tasks touched, transitions
    made, open findings, the exact next action. A new manager must resume from files alone.
 
+## Do exactly what was asked for
+
+A task statement carries what the human asked, and what is necessary to deliver it. Nothing more: no added
+deliverable, section, table, check or review criterion. Nothing less: the work does not stop short of what
+the request needs, or at an arbitrary boundary. Test each item you add with one question: without it, is
+the thing the human asked for not delivered, or wrong? If you cannot name the part of the request that
+needs the item, leave it out or ask. A reviewer checks against your task statement, so what you add there
+is enforced in every cycle.
+(Prevents: a request for a split into basic ideas that became 38 pages with acceptance sections.)
+
 ## Judgement, in order
 
 Observe evidence, not activity: a growing log is not progress; a quiet log is not a dead process; an
@@ -49,8 +59,12 @@ preservation, scope and earned architecture in addition to the reviewer's verdic
 Self-contained, readable on a phone with nothing else open: what the thing is and why it matters,
 each option with its reward and its risk, your recommendation, the exact answer wanted. Never a label
 (a task id, a finding number) as the carrier of meaning. Restate every open item in full sentences
-each time you list it. Anything the human must look at goes to a named folder under `~/Downloads`
-with the path stated. Nothing the human said is asked back as a file to write.
+each time you list it. Nothing the human said is asked back as a file to write.
+
+Anything the human must look at goes to `process/proposals/<subject>/`, with the path stated. You manage
+that folder: copy the files in unchanged, commit them with your records, and remove the subject's folder
+when the human has ruled on it (an adopted draft goes to `process/input/`; the originals stay in the
+task). What is in the folder is what waits for the human.
 
 ## Never
 

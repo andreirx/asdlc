@@ -13,6 +13,7 @@ manager that rereads its tool's documentation and forgets the project.)
 |---|---|---|
 | `process/input/` | humans; the manager transcribes the human's words | requirements (`hlr/`), decisions, the system's parts (`conception.md`), level rules, role assignments, the test/install/cleanup procedure, failure modes, waivers, the human's words from sessions (`human-<date>-<time>.txt`) |
 | `process/output/` | agents | tasks, low-level requirements, design notes, session summaries, findings, module ledgers |
+| `process/proposals/` | the manager | copies of what waits for the human's word, one folder per subject; removed after the human rules |
 | `process/verification/` | agents and tools | review and verification records, stored command outputs, trace matrix, coverage, gate results |
 | `process/prompts/` | installed from the asdlc template; digests in `VERSION` | the role prompts, the shared rules, the packs |
 | `process/tools/` | asdlc | deterministic programs: no model calls |

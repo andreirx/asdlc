@@ -1,4 +1,4 @@
-State: specified
+State: built
 Level: C
 Owner: none
 Builder conversation: b3df0391-fe96-4cdf-823e-7eca0f7c9cdc
@@ -8,3 +8,4 @@ Start commit: 6de7327cb8703aa2204eae64143dfbc907f54e6b
 Log:
 - 2026-11-30 proposed (manager session; F-016 item 2; the owner agreed, human-2026-11-30-19-16.txt; level C: a small fix inside the bootstrap, the owner's merge gate kept as for the tasks of DEC-002)
 - 2026-11-30 proposed → specified (run T-013-builder-1 through run-role, claude/claude-opus-5-5, purpose specify: LLR-019, builder commit 4d4f821; the builder is called next with purpose implement)
+- 2026-11-30 specified → built (run T-013-builder-2 through run-role, claude/claude-opus-5-5, purpose implement, builder commit 436ce0d; suite after the run and the manager's prompt edits: 24 suites, 229 tests passed, typecheck clean, seen by the manager, not stored; the reviewer is called next, codex/gpt-6.1-sol)

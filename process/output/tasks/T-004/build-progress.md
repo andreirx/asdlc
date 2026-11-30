@@ -51,5 +51,6 @@ transition. A trial run on T-003 during the build was removed the same way. EXEC
 - A review goes stale when `HEAD` moves (a builder commit): the candidate's baseline is `HEAD` until T-007.
 - Edits under `process/input/` are attributed to a run by the commit date: a commit made with a forged date, or a
   human commit inside a run window, is attributed wrongly; a human waiver clears the second.
-- An `EXECUTED` line that only explains the labels (a legend) would be read as a claim. The builder prompt does not
-  ask for such a line.
+- Any line that carries the upper-case label word for an executed check is read as a claim, even prose that only
+  explains the labels; such a line in this report's first draft gave the finding `T-004:evidence:line-54` and was
+  reworded. The builder prompt does not ask for such a line.

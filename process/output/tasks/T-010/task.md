@@ -3,6 +3,7 @@
 HLR: HLR-000
 Depends on: T-007
 Files: src/
+Tests: src/tools/current-candidate.test.ts
 Must not change: process/input/
 
 The owner's ruling on F-020: `process/input/human-2026-11-30-17-48.txt`. Today `gate` and `run-role` compute a task's current

@@ -1,0 +1,66 @@
+# T-009 specify: where the run time limit and the kills are today (baseline 08567d5640400bbdb0d4fe15684ef45122ad352d)
+# command: grep -n over the files below; run 2026-11-30T20:06:24Z
+
+## run-role: the limit passed to the adapter
+64:  readonly timeoutMs?: number;
+88:const DEFAULT_TIMEOUT_MS = 20 * 60 * 1000;
+240:    timeout: deps.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+
+## cli: run-role deps (no timeout passed)
+95:      const outcome = await runRole(args, { providers: providers(root), clock: new SystemClock(), ...(lease > 0 ? { leaseMs: lease * 1000 } : {}) });
+
+## adapters: deadline kill (request.timeout ?? config.defaultTimeout, default 300000 ms)
+src/adapters/providers/copilot/adapter.ts:71:  /** Grace period before SIGKILL after SIGTERM (default: 5000 = 5 sec) */
+src/adapters/providers/copilot/adapter.ts:117:      defaultTimeout: 300_000,
+src/adapters/providers/copilot/adapter.ts:299:    const effectiveTimeout = timeout ?? this.config.defaultTimeout;
+src/adapters/providers/copilot/adapter.ts:326:        proc.kill('SIGTERM');
+src/adapters/providers/copilot/adapter.ts:330:            proc.kill('SIGKILL');
+src/adapters/providers/copilot/adapter.ts:333:      }, effectiveTimeout);
+src/adapters/providers/codex/adapter.ts:55:  /** Grace period before SIGKILL after SIGTERM (default: 5000 = 5 sec) */
+src/adapters/providers/codex/adapter.ts:109:      defaultTimeout: 300_000,
+src/adapters/providers/codex/adapter.ts:291:    const effectiveTimeout = timeout ?? this.config.defaultTimeout;
+src/adapters/providers/codex/adapter.ts:318:        proc.kill('SIGTERM');
+src/adapters/providers/codex/adapter.ts:322:            proc.kill('SIGKILL');
+src/adapters/providers/codex/adapter.ts:325:      }, effectiveTimeout);
+src/adapters/providers/antigravity/adapter.ts:78:  /** Grace period before SIGKILL after SIGTERM (default: 5000 = 5 sec) */
+src/adapters/providers/antigravity/adapter.ts:121:      defaultTimeout: 300_000,
+src/adapters/providers/antigravity/adapter.ts:274:    const effectiveTimeout = timeout ?? this.config.defaultTimeout;
+src/adapters/providers/antigravity/adapter.ts:300:        proc.kill('SIGTERM');
+src/adapters/providers/antigravity/adapter.ts:303:            proc.kill('SIGKILL');
+src/adapters/providers/antigravity/adapter.ts:306:      }, effectiveTimeout);
+src/adapters/providers/claude-code/adapter.ts:62:  /** Grace period before SIGKILL after SIGTERM (default: 5000 = 5 sec) */
+src/adapters/providers/claude-code/adapter.ts:120:      defaultTimeout: 300_000,
+src/adapters/providers/claude-code/adapter.ts:345:    const effectiveTimeout = timeout ?? this.config.defaultTimeout;
+src/adapters/providers/claude-code/adapter.ts:382:          if (proc.pid !== undefined) process.kill(-proc.pid, sig);
+src/adapters/providers/claude-code/adapter.ts:394:        killTree('SIGTERM');
+src/adapters/providers/claude-code/adapter.ts:396:          if (!processExited) killTree('SIGKILL');
+src/adapters/providers/claude-code/adapter.ts:400:      // Timeout handling with SIGTERM -> SIGKILL escalation (group-wide)
+src/adapters/providers/claude-code/adapter.ts:404:      }, effectiveTimeout);
+
+## adapters: stall watchdog (only claude-code has one)
+src/adapters/providers/claude-code/adapter.ts:410:      // Configurable via RELAY_STALL_MINUTES; 0 disables.
+src/adapters/providers/claude-code/adapter.ts:411:      const stallMinutes = Number.parseInt(process.env['RELAY_STALL_MINUTES'] ?? '15', 10);
+src/adapters/providers/claude-code/adapter.ts:420:          stderr += `\n[relay watchdog] no output for ${stallMinutes} minutes — killing stalled provider process group\n`;
+
+## port: no cancellation field in RunRequest
+178:  /** Timeout in milliseconds (optional) */
+179:  readonly timeout?: number;
+263:   * Runtime failures (timeout, crash, parse error) are returned in the result
+264:   * with status 'failed', 'timeout', or 'cancelled'.
+
+## assignments.md (owner) and template: the Timeouts sentence
+process/input/assignments.md:29:Timeouts: 30 min per run; 120 min for tasks with long proofs (state it in the task record).
+template/process/input/assignments.md:29:Timeouts: 20 min per run; 120 min for tasks with long proofs (state it in the task record).
+
+## PROCESS.md section 11 (repo and template)
+process/PROCESS.md:253:Retention 24 h after task close · lock length 3 h · role timeout 20 min, 120 min for long proofs ·
+template/process/PROCESS.md:253:Retention 24 h after task close · lock length 3 h · role timeout 20 min, 120 min for long proofs ·
+
+## who reads the Timeouts sentence today (expect: nothing under src/)
+(no match under src/)
+
+## lock status today
+186:export function renderLockStatus(name: string, o: LockOwner | undefined, now: number = Date.now()): string {
+187-  if (!o) return `Lock ${name}: free.\n`;
+188-  return `Lock ${name}: held by ${o.owner}, process ${o.pid} (${processIsAlive(o.pid) ? 'alive' : 'gone'}), ${expired(o, now) ? 'expired' : 'expires'} ${o.expires}.\n`;
+189-}

@@ -1,0 +1,25 @@
+PASS src/core/assignments.test.ts
+    ✓ reads the Default column: provider, model, effort (3 ms)
+    ✓ selects another column by a word of its heading; the first pair of a cell is the assignment
+    ✓ follows "the reviewer's / the builder's provider and model" to that role's Default cell
+    ✓ a cell that names no pair, an empty cell, an unknown column and a missing table are unassigned with the reason — never an error (1 ms)
+    ✓ reads the template's own assignments.md (1 ms)
+PASS src/tools/lock.test.ts
+    ✓ two concurrent takes of a free name give one holder (9 ms)
+    ✓ renew and release act only for the holder's token (5 ms)
+    ✓ an unexpired lock is held; an expired lock with a live process is left alone (5 ms)
+    ✓ an expired lock whose process is gone is taken over; the old token can neither release nor renew (6 ms)
+    ✓ a newer lock that replaced the observed one between the read and the rename is put back unchanged (5 ms)
+    ✓ a task lock is mirrored on the Owner line of status.md; a takeover adds a log line; release sets none (7 ms)
+PASS src/tools/run-role-restart.test.ts
+    ✓ killed mid-run, the same command completes the same run with no repair step; a third call launches nothing; --again is run 2 (2241 ms)
+PASS src/tools/run-role.test.ts
+    ✓ LLR-001, LLR-002: one provider call with the whole pack; the run record carries the accounting at launch and after (313 ms)
+    ✓ LLR-001: --dry-run and a role with no assignment launch nothing and write nothing (207 ms)
+    ✓ LLR-003, LLR-008 c/d: fresh <id>, continued <id>, --fresh; an identical finished run is not repeated without --again (936 ms)
+    ✓ LLR-004: the candidate moves with the files in scope and with nothing else (511 ms)
+    ✓ LLR-005, LLR-006: shared-tree contamination — the snapshot holds the bytes the builder tested; the reviewer's message becomes the record (1336 ms)
+    ✓ LLR-006: the bookkeeper gets the transcript of the run it is given and its message becomes S-<runId>.md (168 ms)
+    ✓ LLR-007, LLR-008 a: a held working-tree lock or a run in progress launches nothing (274 ms)
+Test Suites: 4 passed, 4 total
+Tests:       19 passed, 19 total

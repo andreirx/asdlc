@@ -68,6 +68,24 @@ export function parseStatus(text: string): TaskStatus {
   return { state: parseState(headerValue(h, 'State')), level: parseLevel(headerValue(h, 'Level')), owner: headerValue(h, 'Owner'), builderConversation: conv('Builder conversation'), reviewerConversation: conv('Reviewer conversation'), header: h };
 }
 
+/**
+ * `status.md` with one header line set (PROCESS.md §1: the one record tools rewrite). The line is replaced where
+ * the header has the key (any case), added at the end of the header where it has not; the log below is untouched.
+ */
+export function withStatusLine(text: string, key: string, value: string): string {
+  const lines = text.split('\n');
+  const end = lines.findIndex((l) => l.trim() === '');
+  const headerEnd = end < 0 ? lines.length : end;
+  const at = lines.findIndex((l, i) => i < headerEnd && l.toLowerCase().startsWith(`${key.toLowerCase()}:`));
+  if (at >= 0) lines[at] = `${key}: ${value}`; else lines.splice(headerEnd, 0, `${key}: ${value}`);
+  return lines.join('\n');
+}
+
+/** `status.md` with one line added to its transition log (the log only grows). */
+export function withLogLine(text: string, line: string): string {
+  return `${text.replace(/\n*$/, '')}\n- ${line}\n`;
+}
+
 /** The roles of PROCESS.md §3. Variants fixed, operations growing → a closed list. */
 export const ROLES = ['manager', 'builder', 'reviewer', 'req-verifier', 'trace-verifier', 'coverage-verifier', 'challenger', 'rebutter', 'bookkeeper'] as const;
 export type Role = (typeof ROLES)[number];

@@ -24,12 +24,15 @@ function rows(table: string): string[][] {
   return table.split('\n').filter((l) => l.trim().startsWith('|')).map((l) => l.trim().slice(1, -1).split('|').map((c) => c.trim())).filter((r) => !r.every((c) => /^-+$/.test(c) || c === ''));
 }
 
-/** Tables are found by their header row; the rest of the file is prose and ignored. */
-function tableAfter(text: string, headerStart: string): string[][] {
+/** Tables are found by their header row; the rest of the file is prose and ignored. The header row is row 0. */
+export function tableWithHeader(text: string, headerStart: string): string[][] {
   const i = text.indexOf(headerStart);
   if (i < 0) return [];
   const block = text.slice(i).split('\n\n')[0] ?? '';
-  return rows(block).slice(1);
+  return rows(block);
+}
+function tableAfter(text: string, headerStart: string): string[][] {
+  return tableWithHeader(text, headerStart).slice(1);
 }
 
 const stripCode = (s: string): string => s.replace(/`/g, '');

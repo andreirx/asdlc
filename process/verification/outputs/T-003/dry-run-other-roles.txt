@@ -1,0 +1,3 @@
+Not launched (reviewer on T-003): no finished builder run of T-003 recorded a candidate; there is nothing to snapshot.
+Not launched (trace-verifier on T-003): assignments.md does not name a provider and model for trace-verifier: "(owner: fill in; proposal: the reviewer's model, fresh session)".
+Not launched (bookkeeper on T-003): the bookkeeper needs --run <runId>: the run whose transcript it summarizes.

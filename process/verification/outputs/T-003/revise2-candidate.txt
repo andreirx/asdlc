@@ -1,0 +1,4 @@
+$ node --import tsx -e (candidateOfTree(cwd, ['src/']))
+Candidate: e5b6f10de8c2aed436d30132a04ebdc38286f1c4+48dab5ef2609f90620581c339019deba1acb8389bccae6e2bf35553a02b5dce3
+Files: 62
+exit 0

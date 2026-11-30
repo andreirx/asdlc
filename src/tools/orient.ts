@@ -144,8 +144,10 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
         let text: string | undefined;
         try {
           // The whole tracked diff minus what a reviewer never receives (PROCESS.md §3): an out-of-scope change is
-          // the reviewer's business; a changed session summary is not.
-          const { stdout } = await execFileAsync('git', ['-C', root, '-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', 'HEAD', '--', '.', ...REVIEWER_EXCLUDED_DIRS.map((d) => `:(exclude)${d}`)], { maxBuffer: 64 * 1024 * 1024 });
+          // the reviewer's business; a changed session summary is not. The tasks' status.md files are left out too:
+          // the tools rewrite them after every run (conversation ids, owner), they are never part of a candidate, and
+          // a pack that needs one delivers it as a file of its own. In the diff, they would make every run's pack new.
+          const { stdout } = await execFileAsync('git', ['-C', root, '-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', 'HEAD', '--', '.', ...REVIEWER_EXCLUDED_DIRS.map((d) => `:(exclude)${d}`), `:(exclude,glob)${TASKS_DIR}/*/status.md`], { maxBuffer: 64 * 1024 * 1024 });
           const { stdout: untracked } = await execFileAsync('git', ['-C', root, 'ls-files', '-z', '--others', '--exclude-standard']);
           const extra: string[] = [];
           for (const p of untracked.split('\0').filter((p) => p && !REVIEWER_EXCLUDED.test(p) && (scope.length === 0 || scope.some((s) => p === s || p.startsWith(`${s.replace(/\/$/, '')}/`))))) {
@@ -153,7 +155,7 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
           }
           text = stdout + extra.join('\n');
         } catch (cause) { missing.push({ selector: word, note: `git diff failed: ${cause instanceof Error ? cause.message.split('\n')[0] : String(cause)}` }); break; }
-        if (text.trim() === '') missing.push({ selector: word, note: 'the working tree equals HEAD — no candidate' }); else await add(word, '(git diff HEAD + untracked in scope; session summaries and local state excluded)', text);
+        if (text.trim() === '') missing.push({ selector: word, note: 'the working tree equals HEAD — no candidate' }); else await add(word, '(git diff HEAD + untracked in scope; session summaries, task status files and local state excluded)', text);
         break;
       }
       case 'impact': await addAll(word, [`${VERIFICATION_DIR}/trace/${task}-impact.md`], 'no impact set yet (tools/impact, T-006)'); break;
@@ -175,7 +177,7 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
       case 'summary': { const ss = await recordsFor(root, `${OUTPUT_DIR}/sessions`, task); await addAll(word, ss.slice(-1), 'no session summary names this task'); break; }
       case 'ledger': await addAll(word, [...new Set(scope.map(moduleOf))].map((m) => `${OUTPUT_DIR}/ledger/${m}.md`), scope.length === 0 ? 'task.md names no Files' : 'no ledger for the touched modules'); break;
       case 'depslice': missing.push({ selector: word, note: 'tools/depgraph not built yet (T-006)' }); break;
-      case 'hints': missing.push({ selector: word, note: 'lexmap hints are produced by run-role when it launches the role (T-003)' }); break;
+      case 'hints': missing.push({ selector: word, note: 'no tool puts lexmap hints into a pack yet (run-role, T-003, does not: its task record does not ask for it)' }); break;
       case 'failure-modes': await addAll(word, [...new Set(scope.map(moduleOf))].map((m) => `${INPUT_DIR}/failure-modes/${m}.md`), 'no failure-modes file for the touched modules'); break;
       case 'decisions': {
         const rels: string[] = [];

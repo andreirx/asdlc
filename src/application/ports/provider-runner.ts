@@ -267,4 +267,11 @@ export interface ProviderRunnerPort {
    * before execution begins.
    */
   run(request: RunRequest): Promise<RunResult>;
+
+  /**
+   * What `run` would spawn for this request — command, arguments, working
+   * directory, standard input — without spawning it. `run-role --dry-run`
+   * prints it. Optional: an adapter that cannot say leaves it out.
+   */
+  prepareRunDelivery?(request: RunRequest): Promise<PreparedRunDelivery>;
 }

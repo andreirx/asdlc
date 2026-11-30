@@ -1,0 +1,101 @@
+# A: copy of src/ and template/ in /private/tmp/T-003-pre2 (removed afterwards), with the status.md exclusion removed from the diff in src/tools/orient.ts (exclusions left: 0)
+
+> asdlc@0.1.0 test
+> node --experimental-vm-modules node_modules/jest/bin/jest.js src/tools/run-role.test.ts -t snapshot removed
+
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /private/tmp/T-003-pre2/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:71572) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+FAIL src/tools/run-role.test.ts
+  run-role with a fake provider
+    ✕ LLR-004, LLR-006 (task.md 2026-11-30, the snapshot removed): a reviewer reads the working tree at the root; its record names the tree's candidate; the reviewer's message becomes the record (412 ms)
+    ○ skipped LLR-001, LLR-002: one provider call with the whole pack; the run record carries the accounting at launch and after
+    ○ skipped LLR-001: --dry-run and a role with no assignment launch nothing and write nothing
+    ○ skipped LLR-003, LLR-008 c/d: fresh <id>, continued <id>, --fresh; an identical finished run is not repeated without --again
+    ○ skipped LLR-004: the candidate moves with the files in scope and with nothing else
+    ○ skipped R-T-003-1 correction 9 (task.md 2026-11-30): a conversation id recorded with another provider is not sent; the next run starts fresh and replaces it
+    ○ skipped LLR-006: the bookkeeper gets the transcript of the run it is given and its message becomes S-<runId>.md
+    ○ skipped LLR-007, LLR-008 a: a held working-tree lock or a run in progress launches nothing
+    ○ skipped R-T-003-1 correction 1: an escaping Candidate in a run record, task id or run id removes and launches nothing outside its folder
+
+  ● run-role with a fake provider › LLR-004, LLR-006 (task.md 2026-11-30, the snapshot removed): a reviewer reads the working tree at the root; its record names the tree's candidate; the reviewer's message becomes the record
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "kind": "not-launched",
+    +   "kind": "ran",
+      }
+
+      217 |
+      218 |     // the same review request again: done; asked again: a second record, the first untouched; a failed run places none
+    > 219 |     expect(await runRole({ root: repo, role: 'reviewer', task: 'T-B' }, deps())).toMatchObject({ kind: 'not-launched' });
+          |                                                                                  ^
+      220 |     codex.behave = async () => ({ text: 'Result: revise\n\n1. Rename it.\n' });
+      221 |     expect(ran(await runRole({ root: repo, role: 'reviewer', task: 'T-B', again: true }, deps())).placed).toBe('process/verification/reviews/R-T-B-2.md');
+      222 |     expect(codex.calls[1]!.providerSession).toEqual({ kind: 'resume', sessionId: 'r-1' });
+
+      at Object.<anonymous> (src/tools/run-role.test.ts:219:82)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 8 skipped, 9 total
+Snapshots:   0 total
+Time:        0.638 s, estimated 1 s
+Ran all test suites matching /src\/tools\/run-role.test.ts/i with tests matching "snapshot removed".
+exit 1
+# B: the same copy, where the stored id is sent whatever its provider (src/tools/run-role.ts: prior = stored; lines changed: 1)
+
+> asdlc@0.1.0 test
+> node --experimental-vm-modules node_modules/jest/bin/jest.js src/tools/run-role.test.ts -t correction 9
+
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /private/tmp/T-003-pre2/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:71991) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+FAIL src/tools/run-role.test.ts
+  run-role with a fake provider
+    ✕ R-T-003-1 correction 9 (task.md 2026-11-30): a conversation id recorded with another provider is not sent; the next run starts fresh and replaces it (256 ms)
+    ○ skipped LLR-001, LLR-002: one provider call with the whole pack; the run record carries the accounting at launch and after
+    ○ skipped LLR-001: --dry-run and a role with no assignment launch nothing and write nothing
+    ○ skipped LLR-003, LLR-008 c/d: fresh <id>, continued <id>, --fresh; an identical finished run is not repeated without --again
+    ○ skipped LLR-004: the candidate moves with the files in scope and with nothing else
+    ○ skipped LLR-004, LLR-006 (task.md 2026-11-30, the snapshot removed): a reviewer reads the working tree at the root; its record names the tree's candidate; the reviewer's message becomes the record
+    ○ skipped LLR-006: the bookkeeper gets the transcript of the run it is given and its message becomes S-<runId>.md
+    ○ skipped LLR-007, LLR-008 a: a held working-tree lock or a run in progress launches nothing
+    ○ skipped R-T-003-1 correction 1: an escaping Candidate in a run record, task id or run id removes and launches nothing outside its folder
+
+  ● run-role with a fake provider › R-T-003-1 correction 9 (task.md 2026-11-30): a conversation id recorded with another provider is not sent; the next run starts fresh and replaces it
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 2
+
+      Object {
+    -   "kind": "fresh",
+    +   "kind": "resume",
+    +   "sessionId": "a-1",
+      }
+
+      252 |     codex.behave = async () => ({ text: 'built' });
+      253 |     const b1 = ran(await runRole({ ...args, again: true, assignment: 'straightforward' }, deps()));
+    > 254 |     expect(codex.calls[0]!.providerSession).toEqual({ kind: 'fresh' });
+          |                                             ^
+      255 |     expect(b1).toMatchObject({ status: 'completed', conversation: 'fresh unknown' });
+      256 |     expect(await status()).toContain('Builder conversation: none\n');
+      257 |     expect(await status()).not.toContain('a-1');
+
+      at Object.<anonymous> (src/tools/run-role.test.ts:254:45)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 8 skipped, 9 total
+Snapshots:   0 total
+Time:        0.475 s, estimated 1 s
+Ran all test suites matching /src\/tools\/run-role.test.ts/i with tests matching "correction 9".
+exit 1

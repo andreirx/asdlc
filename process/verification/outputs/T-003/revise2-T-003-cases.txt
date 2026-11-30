@@ -1,0 +1,65 @@
+
+> asdlc@0.1.0 test
+> node --experimental-vm-modules node_modules/jest/bin/jest.js src/tools/run-role.test.ts src/tools/run-role-restart.test.ts src/tools/lock.test.ts src/core/assignments.test.ts --verbose
+
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:68030) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:68031) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:68029) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:68032) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/core/assignments.test.ts
+  resolveAssignment
+    ✓ reads the Default column: provider, model, effort (4 ms)
+    ✓ selects another column by a word of its heading; the first pair of a cell is the assignment
+    ✓ follows "the reviewer's / the builder's provider and model" to that role's Default cell (1 ms)
+    ✓ a cell that names no pair, an empty cell, an unknown column and a missing table are unassigned with the reason — never an error
+    ✓ reads the template's own assignments.md (2 ms)
+
+PASS src/tools/lock.test.ts
+  locks
+    ✓ two concurrent takes of a free name give one holder (13 ms)
+    ✓ renew and release act only for the holder's token (5 ms)
+    ✓ an unexpired lock is held; an expired lock with a live process is left alone (5 ms)
+    ✓ an expired lock whose process is gone is taken over; the old token can neither release nor renew (7 ms)
+    ✓ a newer lock that replaced the observed one between the read and the rename is put back unchanged (5 ms)
+    ✓ a task lock is mirrored on the Owner line of status.md; a takeover adds a log line; release sets none (6 ms)
+    ✓ a lock name that is not one plain file name is refused before any file is touched; the neighbouring files survive (R-T-003-1 correction 1) (16 ms)
+    ✓ a token that is not a plain name moves nothing: an expired lock whose owner file carries one is not taken over (R-T-003-1 correction 1) (3 ms)
+
+PASS src/tools/run-role-restart.test.ts
+  run-role: interruption and restart with a fake provider process
+    ✓ killed mid-run, the same command completes the same run with no repair step; a third call launches nothing; --again is run 2 (2164 ms)
+
+PASS src/tools/run-role.test.ts
+  run-role with a fake provider
+    ✓ LLR-001, LLR-002: one provider call with the whole pack; the run record carries the accounting at launch and after (270 ms)
+    ✓ LLR-001: --dry-run and a role with no assignment launch nothing and write nothing (241 ms)
+    ✓ LLR-003, LLR-008 c/d: fresh <id>, continued <id>, --fresh; an identical finished run is not repeated without --again (471 ms)
+    ✓ LLR-004: the candidate moves with the files in scope and with nothing else (559 ms)
+    ✓ LLR-004, LLR-006 (task.md 2026-11-30, the snapshot removed): a reviewer reads the working tree at the root; its record names the tree's candidate; the reviewer's message becomes the record (741 ms)
+    ✓ R-T-003-1 correction 9 (task.md 2026-11-30): a conversation id recorded with another provider is not sent; the next run starts fresh and replaces it (463 ms)
+    ✓ LLR-006: the bookkeeper gets the transcript of the run it is given and its message becomes S-<runId>.md (195 ms)
+    ✓ LLR-007, LLR-008 a: a held working-tree lock or a run in progress launches nothing (228 ms)
+    ✓ R-T-003-1 correction 1: an escaping Candidate in a run record, task id or run id removes and launches nothing outside its folder (274 ms)
+
+Test Suites: 4 passed, 4 total
+Tests:       23 passed, 23 total
+Snapshots:   0 total
+Time:        3.956 s, estimated 4 s
+Ran all test suites matching /src\/tools\/run-role.test.ts|src\/tools\/run-role-restart.test.ts|src\/tools\/lock.test.ts|src\/core\/assignments.test.ts/i.
+exit 0

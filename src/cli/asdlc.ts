@@ -7,7 +7,17 @@
  * @maturity PROTOTYPE
  */
 
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
+import { SystemClock } from '../adapters/clock/index.js';
+import { FilesystemArtifactStore } from '../adapters/filesystem/index.js';
+import { AntigravityAdapter } from '../adapters/providers/antigravity/index.js';
+import { ClaudeAdapter } from '../adapters/providers/claude-code/index.js';
+import { CodexAdapter } from '../adapters/providers/codex/index.js';
+import { CopilotAdapter } from '../adapters/providers/copilot/index.js';
+import type { ProviderRunnerPort } from '../application/ports/provider-runner.js';
+import { LOGS_DIR } from '../core/layout.js';
+import { readLock, releaseLock, renderHolder, renderLockStatus, renderTake, renewLock, takeLock } from '../tools/lock.js';
+import { renderRunRole, runRole } from '../tools/run-role.js';
 import { doctor, init, renderDoctor, renderInit } from '../tools/init.js';
 import { orient, renderAccounting, renderOrientation, renderPackContent } from '../tools/orient.js';
 import { parsePurpose, parseRole, PURPOSES, ROLES } from '../core/task.js';
@@ -16,9 +26,27 @@ const USAGE = `Usage:
   asdlc init <target> [--force]                     install the template; record prompt digests in process/VERSION
   asdlc doctor [<target>]                           is the target ready? (reports; never fails)
   asdlc orient --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--record <path>] [--content | --accounting] [--root <dir>]
+  asdlc run-role --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--fresh] [--again] [--dry-run] [--assignment <column word>] [--root <dir>]
+        launches that one role through the provider assignments.md names; --run names the run a bookkeeper summarizes;
+        --fresh starts a new provider conversation; --again asks for another run when nothing changed; --dry-run prints the command.
+        ASDLC_RUN_LEASE_SECONDS sets the length of the run and working-tree locks (default 300; renewed while the role runs).
+  asdlc lock take <name> --owner <who> [--hours <n>] | renew <name> --token <t> [--hours <n>] | release <name> --token <t> | status <name>   [--root <dir>]
+        <name> is a task id, "worktree" or a run id
         roles: ${ROLES.join(' ')}
         purposes: ${PURPOSES.join(' ')}
 `;
+
+/**
+ * The composition root for providers: the one place the concrete adapters are built. The key is the provider name
+ * assignments.md uses. Raw logs go to process/.local/logs; no shared instruction file is passed, because the shared
+ * rules (process/prompts/system.md) are in every pack.
+ */
+function providers(root: string): Record<string, ProviderRunnerPort> {
+  const store = new FilesystemArtifactStore();
+  const clock = new SystemClock();
+  const config = { logsDir: join(root, LOGS_DIR), promptRoot: root };
+  return { claude: new ClaudeAdapter(config, store, clock), codex: new CodexAdapter(config, store, clock), antigravity: new AntigravityAdapter(config, store, clock), copilot: new CopilotAdapter(config, store, clock) };
+}
 
 function flag(argv: string[], name: string): string | undefined {
   const i = argv.indexOf(name);
@@ -49,6 +77,30 @@ async function main(argv: string[]): Promise<number> {
       const args = { root, role, task, ...(purpose ? { purpose } : {}), ...(run ? { run } : {}), ...(record ? { record } : {}) };
       const o = await orient(args);
       process.stdout.write(rest.includes('--content') ? renderPackContent(o) : rest.includes('--accounting') ? renderAccounting(args, o) : renderOrientation(args, o));
+      return 0;
+    }
+    case 'run-role': {
+      const role = parseRole(flag(rest, '--role')); const task = flag(rest, '--task');
+      if (!role || !task) { process.stderr.write(USAGE); return 2; }
+      const purpose = parsePurpose(flag(rest, '--purpose'));
+      const run = flag(rest, '--run'); const assignment = flag(rest, '--assignment');
+      const lease = Number(process.env['ASDLC_RUN_LEASE_SECONDS']);
+      const args = { root, role, task, ...(purpose ? { purpose } : {}), ...(run ? { run } : {}), ...(assignment ? { assignment } : {}), fresh: rest.includes('--fresh'), again: rest.includes('--again'), dryRun: rest.includes('--dry-run') };
+      const outcome = await runRole(args, { providers: providers(root), clock: new SystemClock(), ...(lease > 0 ? { leaseMs: lease * 1000 } : {}) });
+      process.stdout.write(renderRunRole(args, outcome));
+      return 0;
+    }
+    case 'lock': {
+      const [action, name] = rest;
+      const hours = Number(flag(rest, '--hours'));
+      const length = hours > 0 ? { lengthMs: hours * 3_600_000 } : {};
+      const owner = flag(rest, '--owner'); const token = flag(rest, '--token');
+      if (!name || name.startsWith('--')) { process.stderr.write(USAGE); return 2; }
+      if (action === 'take' && owner) process.stdout.write(renderTake(name, await takeLock(root, name, { owner, ...length })));
+      else if (action === 'renew' && token) process.stdout.write(renderHolder(name, 'renew', await renewLock(root, name, token, length)));
+      else if (action === 'release' && token) process.stdout.write(renderHolder(name, 'release', await releaseLock(root, name, token)));
+      else if (action === 'status') process.stdout.write(renderLockStatus(name, await readLock(root, name)));
+      else { process.stderr.write(USAGE); return 2; }
       return 0;
     }
     default:

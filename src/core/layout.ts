@@ -8,19 +8,37 @@
  */
 
 export const PROCESS_DIR = 'process';
-/** Gitignored: raw provider logs, activity streams, condensed transcripts, locks, candidates. */
+/** Gitignored: raw provider logs, activity streams, condensed transcripts, locks. */
 export const LOCAL_DIR = `${PROCESS_DIR}/.local`;
 export const LOGS_DIR = `${LOCAL_DIR}/logs`;
 export const ACTIVITY_DIR = `${LOCAL_DIR}/activity`;
 export const TRANSCRIPTS_DIR = `${LOCAL_DIR}/transcripts`;
 export const LOCKS_DIR = `${LOCAL_DIR}/locks`;
-export const CANDIDATES_DIR = `${LOCAL_DIR}/candidates`;
 export const INPUT_DIR = `${PROCESS_DIR}/input`;
 export const OUTPUT_DIR = `${PROCESS_DIR}/output`;
 export const TASKS_DIR = `${OUTPUT_DIR}/tasks`;
 export const VERIFICATION_DIR = `${PROCESS_DIR}/verification`;
 export const REVIEWS_DIR = `${VERIFICATION_DIR}/reviews`;
 export const PROMPTS_DIR = `${PROCESS_DIR}/prompts`;
+
+/**
+ * A plain name: a letter or digit, then letters, digits, `.`, `_` or `-`. Task ids, run ids, lock names and lock
+ * tokens must be plain names before a path is built from them: such a name is one path component, never empty, `.`
+ * or `..`, so the path stays in its folder.
+ */
+export function isPlainName(name: string): boolean {
+  return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name);
+}
+
+export function notPlainName(what: string, name: string): string {
+  return `${what} "${name}" is not a plain name (a letter or digit, then letters, digits, ".", "_" or "-"); a path built from it could leave its folder`;
+}
+
+/** `value` when it is a plain name; otherwise an error, thrown before any file is touched. */
+export function plainName(what: string, value: string): string {
+  if (!isPlainName(value)) throw new Error(notPlainName(what, value));
+  return value;
+}
 
 /** A run id made safe for a file name. */
 export function fileSafe(id: string): string {

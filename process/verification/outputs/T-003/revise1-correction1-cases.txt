@@ -1,0 +1,51 @@
+
+> asdlc@0.1.0 test
+> node --experimental-vm-modules node_modules/jest/bin/jest.js src/tools/lock.test.ts src/tools/candidate.test.ts src/tools/run-role.test.ts -t correction 1|not a candidate identity|plain file name|token that is not --verbose
+
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:42296) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:42295) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:42294) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/tools/candidate.test.ts
+  candidate snapshots
+    ✓ a value that is not a candidate identity removes nothing; the neighbouring folders survive (15 ms)
+
+PASS src/tools/lock.test.ts
+  locks
+    ✓ a lock name that is not one plain file name is refused before any file is touched; the neighbouring files survive (R-T-003-1 correction 1) (23 ms)
+    ✓ a token that is not a plain name moves nothing: an expired lock whose owner file carries one is not taken over (R-T-003-1 correction 1) (4 ms)
+    ○ skipped two concurrent takes of a free name give one holder
+    ○ skipped renew and release act only for the holder's token
+    ○ skipped an unexpired lock is held; an expired lock with a live process is left alone
+    ○ skipped an expired lock whose process is gone is taken over; the old token can neither release nor renew
+    ○ skipped a newer lock that replaced the observed one between the read and the rename is put back unchanged
+    ○ skipped a task lock is mirrored on the Owner line of status.md; a takeover adds a log line; release sets none
+
+PASS src/tools/run-role.test.ts
+  run-role with a fake provider
+    ✓ R-T-003-1 correction 1: an escaping Candidate in a run record, task id or run id removes and launches nothing outside its folder (330 ms)
+    ○ skipped LLR-001, LLR-002: one provider call with the whole pack; the run record carries the accounting at launch and after
+    ○ skipped LLR-001: --dry-run and a role with no assignment launch nothing and write nothing
+    ○ skipped LLR-003, LLR-008 c/d: fresh <id>, continued <id>, --fresh; an identical finished run is not repeated without --again
+    ○ skipped LLR-004: the candidate moves with the files in scope and with nothing else
+    ○ skipped LLR-005, LLR-006: shared-tree contamination — the snapshot holds the bytes the builder tested; the reviewer's message becomes the record
+    ○ skipped LLR-006: the bookkeeper gets the transcript of the run it is given and its message becomes S-<runId>.md
+    ○ skipped LLR-007, LLR-008 a: a held working-tree lock or a run in progress launches nothing
+
+Test Suites: 3 passed, 3 total
+Tests:       13 skipped, 4 passed, 17 total
+Snapshots:   0 total
+Time:        0.799 s, estimated 5 s
+Ran all test suites matching /src\/tools\/lock.test.ts|src\/tools\/candidate.test.ts|src\/tools\/run-role.test.ts/i with tests matching "correction 1|not a candidate identity|plain file name|token that is not".
+exit 0

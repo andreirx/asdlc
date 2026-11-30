@@ -1,0 +1,88 @@
+# Ledger — src
+
+2026-11-30 (T-003, run-role, locks, candidates). What the code does not say:
+
+- The run lock and the working-tree lock of `run-role` are short leases (5 min, `ASDLC_RUN_LEASE_SECONDS`), renewed
+  every third of that while the provider runs. After a killed `run-role`, the same command reports "locked … until"
+  for at most one lease, then repeats the run. PROCESS.md §6 allows takeover only of an expired lock; a short lease is
+  how a dead run frees the tree without changing that rule.
+- A lock directory is prepared with `owner.md` inside and renamed onto its name; a rename onto an existing lock fails
+  because that directory is not empty. `mkdir` then write would leave an ownerless lock when a process dies between
+  the two calls.
+- The candidate patch is taken through a private git index (`GIT_INDEX_FILE`); the real index and the tree are not
+  touched. `git add` into that index writes loose objects into the repository's object store; `git gc` removes them.
+- Each reviewer or verifier launch removes and rebuilds the snapshot of its candidate. Two such roles must not run on
+  one candidate at the same time.
+- A snapshot is a bare checkout plus the patch: it has no `node_modules`. A read-only reviewer cannot install them,
+  so it can read tests there but not run them.
+- Claude Code keeps conversations per working directory. A reviewer run in a new snapshot directory may fail to
+  continue its earlier conversation; `--fresh` is the way through. Not observed yet: no live run.
+- `run-role` reads the pack for a reviewer from the snapshot, not from the main tree, so the diff it delivers is the
+  candidate's and not that of a tree another builder has moved.
+- A run that asks for the same role, task and purpose with an unchanged pack is reported as done. The row of
+  `status.md` is left out of that comparison, because `run-role` itself rewrites the conversation ids there.
+
+2026-11-30 (T-003, revise round after R-T-003-1). The rule of correction 1, and one line for each review point the
+owner did not require in code (task.md, disposition of R-T-003-1): the situation, and what a session does when it sees it.
+
+- **Plain names (correction 1).** A task id, run id, lock name or lock token becomes part of a path only when it is
+  a plain name (`isPlainName` in `core/layout`: a letter or digit, then letters, digits, `.`, `_`, `-`). A `Candidate`
+  value becomes a snapshot path only when it parses as `<hex>+<hex>`. Any other value is refused before a file is
+  touched: `run-role` reports "not a plain name" and launches nothing; `lock` exits 2 with the reason; a bad
+  `Candidate` in a builder record is skipped when snapshots are removed. A new tool that builds a path from an id uses
+  the same check. Not covered: a `process/.local` that is itself a symbolic link to another place.
+- **A provider can outlive a killed `run-role` (correction 2).** The locks hold the pid of `run-role`, not of the
+  provider, and Claude runs in its own process group. After one lease the same command repeats the run, possibly
+  beside the old provider. Before rerunning a run whose record has no `Ended`, a session looks for that run's provider
+  process (`ps`; `process/.local/activity/<runId>.ndjson` still growing). If it lives, the session stops it or lets
+  it finish, then reruns.
+- **Lock changes go by name after the token check (correction 3).** A takeover between the check and the change
+  can let a stale release remove, or a stale renewal rewrite, the lock of its successor; a displaced newer lock can be
+  left as `<name>.expired.<token>`. A session that sees a `*.expired.*`, `*.released.*` or `*.new.*` folder under
+  `process/.local/locks/`, or an owner it does not expect, reads the owner files and their pids. It puts back the lock
+  of a live process and removes the folder of a dead one.
+- **One snapshot folder per candidate (correction 4).** Each reviewer or verifier launch removes and rebuilds
+  `process/.local/candidates/<candidate>/`. The coordinator runs one judging role at a time on a candidate. A role
+  that reports files that went missing from its snapshot is rerun with `--again`.
+- **The candidate covers `Files`; the patch holds the whole tree (correction 5).** A later builder run with the same
+  in-scope bytes and a different tree around them overwrites `<candidate>.patch` under the same candidate. Each
+  builder run record states the patch's sha256. Before a session relies on a review of a candidate, it compares that
+  sha256 with `shasum -a 256` of the stored patch. When they differ, it runs the reviewer again with `--again`.
+- **"Nothing has changed" is decided by the pack's accounting (correction 8).** For a builder, the source tree is not
+  compared. The assignment column is not compared. The history is the newest run of the task and role, of any
+  purpose. A session that knows something changed (a source edit, another `--assignment`, a run of another purpose in
+  between) and gets "already completed … nothing has changed" uses `--again`.
+- **Conversation ids are reused whatever the provider (correction 9).** `Builder conversation` and `Reviewer
+  conversation` in `status.md` are sent as a resume request to the provider the assignment now names. A `--fresh` run
+  that returns no id leaves the old id there. A session passes `--fresh` on the next run when it changes
+  `--assignment` to another provider, or when the last run record reads `Conversation: fresh unknown`.
+- **A record can be placed and the run record left without `Ended` (correction 10).** A judging role's record is
+  written before the run record is finished. A `run-role` killed between the two repeats the run on restart and places
+  a second record, `R-<T>-<n+1>.md`. The finished run record is rewritten in place, and every failed placement is
+  reported as "already exists". Before it reruns a run with no `Ended`, a session looks in
+  `process/verification/reviews/` for a record of that task written after the run's `Started`. If one is there, the
+  session does not rerun: it takes that record as the run's result and notes the missing `Ended` in its summary.
+
+2026-11-30 (T-003, revise round 2: the candidate snapshot removed, correction 9 done). Corrections to the lines above,
+and what the next session must know.
+
+- **No patch, no snapshot.** The lines above on the private-index patch, the snapshot rebuilt at each launch, its
+  missing `node_modules`, a reviewer's conversation in a new snapshot folder, and the pack read from the snapshot no
+  longer apply: the owner removed the snapshot (task.md, 2026-11-30). Every role runs at the repository root; the
+  reviewer and the verifiers are read-only there and read the tree itself. `process/.local/candidates/` is not used;
+  a folder left there by an earlier build can be deleted by hand. The ledger lines on corrections 4 and 5 no longer
+  apply, and neither does the `Candidate` half of the correction 1 line: a record's `Candidate` is compared, never
+  used as a path.
+- **What a judging role is told.** `run-role` computes the candidate from the tree when it launches a reviewer or a
+  trace or coverage verifier. When the newest builder run that recorded a candidate recorded another one, the role's
+  context and its run record carry one line naming both, and the role is still launched. A session that sees that
+  line decides: review the tree as it is, or have the builder run again first. With one role in a worktree at a time
+  (PROCESS.md §2), the line means someone changed the tree between the two runs.
+- **The pack's diff leaves out the tasks' `status.md`.** `run-role` rewrites `status.md` after every builder and
+  reviewer run (the conversation id). In the diff it made every reviewer pack new, so a repeated identical review
+  request was launched again. The diff is the whole tracked diff minus session summaries, `.local` and
+  `process/output/tasks/*/status.md`; a pack that needs a status file has it as a file of its own.
+- **Conversation ids and providers (correction 9, now in code; the ledger line above on correction 9 no longer
+  applies).** A stored id is continued only when no run record shows it came from another provider than the one
+  assigned now. After a fresh run, `status.md` holds the id that run returned, or `none`. An id written by hand (no run
+  record names it) is still sent as a resume request: when that fails, the session runs again with `--fresh`.

@@ -1,0 +1,22 @@
+# <tmp> = a temporary root holding process/.local/keep.txt and an empty process/.local/locks/
+$ asdlc lock release .. --token aaaa --root <tmp>
+lock name ".." is not a plain name (a letter or digit, then letters, digits, ".", "_" or "-"); a path built from it could leave its folder
+exit 2
+$ asdlc lock take ../x --owner me --root <tmp>
+lock name "../x" is not a plain name (a letter or digit, then letters, digits, ".", "_" or "-"); a path built from it could leave its folder
+exit 2
+$ asdlc lock status . --root <tmp>
+lock name "." is not a plain name (a letter or digit, then letters, digits, ".", "_" or "-"); a path built from it could leave its folder
+exit 2
+$ asdlc lock renew worktree --token ../../x --root <tmp>
+token "../../x" is not a plain name (a letter or digit, then letters, digits, ".", "_" or "-"); a path built from it could leave its folder
+exit 2
+$ asdlc run-role --role builder --task ../tasks/T-003 --dry-run --root <tmp>
+Not launched (builder on ../tasks/T-003): task id "../tasks/T-003" is not a plain name (a letter or digit, then letters, digits, ".", "_" or "-"); a path built from it could leave its folder.
+exit 0
+files under <tmp> afterwards:
+.
+./process
+./process/.local
+./process/.local/keep.txt
+./process/.local/locks

@@ -1,0 +1,1 @@
+what I would do first so we get some separation is I would take HLR-0 and split it into its individual "component" orthogonal independent requirements

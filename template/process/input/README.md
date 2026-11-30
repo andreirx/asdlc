@@ -16,4 +16,4 @@ in `assignments.md`).
 | `procedure.md` | the test, install/deploy and cleanup commands, and the deploy class |
 | `failure-modes/<module>.md` | failure modes of a level-B/A module (PROCESS.md §10) |
 | `waivers/W-###.md` | a human-signed waiver of one gate finding |
-| `human-YYYY-MM-DD-HH-MM.txt` | the human's words from a session, verbatim, written once by the manager; one file per statement |
+| `human-YYYY-MM-DD-HH-MM.txt` | the human's own words about the product or the process, verbatim, written once by the manager; one file per statement; never relayed text or session chatter |

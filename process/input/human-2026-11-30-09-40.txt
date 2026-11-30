@@ -1,0 +1,3 @@
+The human, in the agent-manager session that bootstrapped asdlc, 2026-11-30 09:40 — verbatim:
+
+I removed the pasted content from the other AI - see that is NOT "human wrote it" so it has no place there I do not mean "put all my session input in there" but rather "the parts that are clearly from the human, and are relevant to the product" - and in that vein I also removed my questions about when I can start using asdlc on itself

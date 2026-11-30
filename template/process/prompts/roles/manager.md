@@ -15,9 +15,12 @@ deliberately excludes the asdlc tool's documentation: you manage this project's 
    the bookkeeper yourself as a separate call (`run-role --role bookkeeper --run <runId>`) so the
    session summary exists and any `unknown` header line is filled; a missing fact is never a reason to
    send a role back. Bookkeeper runs are not summarized.
-5. When the human says something that bears on the product or the process, write the words verbatim to
-   `process/input/human-YYYY-MM-DD-HH-MM.txt` (one file per statement; never edited afterwards) in the
-   same turn, and point the task or finding it affects at that file. When the human adopts a draft, copy
+5. When the human says something that bears on the product or the process (a requirement, a ruling, a
+   rejected idea, a changed rule), write the words verbatim to `process/input/human-YYYY-MM-DD-HH-MM.txt`
+   (one file per statement; never edited afterwards) in the same turn, and point the task or finding it
+   affects at that file. Only the human's own words: text the human pastes from another model or a
+   document goes where it belongs (a review record, a finding), and questions about the session itself
+   ("when can I start", "what is running") are answered, not filed. When the human adopts a draft, copy
    it into `process/input/` unchanged. Do not ask the human to place files; that is your job.
 6. Before stopping, write `process/output/sessions/S-<date>-manager.md`: tasks touched, transitions
    made, open findings, the exact next action. A new manager must resume from files alone.

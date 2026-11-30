@@ -19,11 +19,14 @@ manager that rereads its tool's documentation and forgets the project.)
 | `process/.local/` | tools; gitignored | raw provider logs, activity streams, condensed transcripts, the lexmap index, locks |
 
 `process/input/` tracks who said it, not who typed it. When the human says something in a session that bears
-on the product or the process, the manager writes the words verbatim to
+on the product or the process — a requirement, a ruling, a rejected idea, a changed rule — the manager writes
+the words verbatim to
 `process/input/human-YYYY-MM-DD-HH-MM.txt` (one file per statement, written once, never edited) and points
 records at it. When the human adopts an agent draft (an HLR in a finding, a conception or procedure draft),
 the manager copies it into its place under `input/` unchanged and the adopting words go into that day's
-`human-` file. An agent edit or deletion of any existing file under `process/input/` is a gate finding; a
+`human-` file. Only the human's own words qualify: not text the human relays from another model or a document, not
+operational questions ("when can I start", "what is running"), not instructions to the manager about the
+session at hand. An agent edit or deletion of any existing file under `process/input/` is a gate finding; a
 new `human-*.txt` is not. (Prevents: a requirement rewritten to match what got built; a human who must
 garden text files to get their own words recorded.)
 

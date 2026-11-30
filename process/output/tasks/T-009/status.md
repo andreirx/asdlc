@@ -1,8 +1,10 @@
-State: proposed
+State: specified
 Level: C
 Owner: none
-Builder conversation: none
+Builder conversation: 0a1c7f43-c95f-45c4-a40c-a362a6fdcfe7
 Reviewer conversation: none
+Start commit: 08567d5640400bbdb0d4fe15684ef45122ad352d
 
 Log:
 - 2026-11-30 proposed (manager session; from the owner's statement human-2026-11-30-17-44.txt)
+- 2026-11-30 proposed → specified (run T-009-builder-1 through run-role, claude/claude-opus-5-5, purpose specify: LLR-022, LLR-023, LLR-024, finding F-022, builder commit 100a4d4. The builder's three recorded choices are taken as recommended, by the manager: D-1 the first value of the Timeouts sentence is the limit; D-2 an absent timeout in the run request means no deadline; D-3 the run request gets one optional stop signal (a Node AbortSignal) — two optional fields on the existing provider port, no new boundary. F-022 (PROCESS.md §11 wording) is the manager's edit after acceptance)

@@ -1,0 +1,1 @@
+I made that 30 min timeout in assignments but that should not mean we kill the builder outright if it hasn't finished - we check progress and decide whether to increase the timeout or if it was blocked (I don't think this ever happened - for the builder to get stuck)

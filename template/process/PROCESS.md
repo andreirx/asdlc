@@ -63,7 +63,8 @@ kind is the one with the highest number. (Prevents: correct work rejected becaus
 | | `Must not change` | reviewer pack, gate | paths or behaviours the task must preserve |
 | `tasks/T-###/runs/<runId>.md` | `Role`, `Provider`, `Model` | independence, clean | who ran |
 | | `Candidate` | gate | the candidate identity the run saw or produced |
-| | `Conversation` | independence, run-role | `fresh`, or `continued <id>`: the provider conversation this run used |
+| | `Conversation` | independence, run-role | `fresh <id>` (the id the provider returned; `fresh unknown` when it returned none), or `continued <id>`: the provider conversation this run used |
+| | `Outcome` | run-role | `completed`, `failed`, `timeout` or `cancelled`: how the provider call ended; a record with no `Ended` line is a run that did not finish |
 | | `Started`, `Ended` | clean | retention clock |
 | `llr/LLR-###.md` | `Parent` | trace | the HLR this LLR refines |
 | | `Task` | trace, orient | the task that derived it |
@@ -93,12 +94,12 @@ record is `stale` (reported, not a failure). Transitions need a successful `Resu
 record. (Prevents: evidence for an earlier candidate carrying a later one through the gate; a status edit
 invalidating its own review.)
 
-**The reviewed candidate is immutable.** When a builder run ends, `run-role` stores the candidate as a patch
-(`process/.local/candidates/<candidate>.patch`: the diff against the baseline plus the in-scope untracked
-files). A reviewer or verifier runs in a snapshot worktree (`git worktree add` at the baseline, patch
-applied) under `process/.local/candidates/<candidate>/`, read-only, so another task's builder may continue
-in the main tree while the review runs. The snapshot is removed after the task leaves `built`/`reviewed`/
-`verified`. (Prevents: a reviewer judging a tree another builder is changing.)
+**The reviewed candidate is the working tree.** One role works in a worktree at a time: a role works, stops, and
+the manager passes control to the next; when several agents work at once, each has its own worktree (human
+2026-11-30). A reviewer or verifier therefore reads the working tree itself, read-only. `run-role` computes the
+candidate from the tree when it launches them and states it in the role's task context, so a record names exactly
+what was judged, and a tree changed since the builder's run shows as a different candidate. There is no stored
+patch and no snapshot worktree. (Prevents: machinery kept for a parallel case the process does not have.)
 
 ## 3. Roles
 
@@ -190,8 +191,8 @@ factory on one odd exit code.)
 the working tree. Inside, `owner.md` holds `Owner`, `Token` (random, known only to the holder), `Pid` and
 `Expires`. Release and renewal are the holder's only: the token in `owner.md` must match; otherwise the call
 reports and does nothing. The task lock is taken on pickup and held to `accepted`. The working-tree lock is
-held for the whole of a builder run — one process, one writer; reviewers and verifiers never need it because
-they work in the candidate snapshot. Takeover of an expired lock: read `owner.md` (token t0, pid p0); if p0
+held for the whole of a builder run — one process, one writer; reviewers and verifiers do not take it:
+they do not write, and one role runs at a time. Takeover of an expired lock: read `owner.md` (token t0, pid p0); if p0
 is still alive on this machine, do not take over — report "expired but running" and leave it; otherwise
 rename the directory to `<name>.expired.<t0>` (one contender succeeds; the name carries t0), re-read the
 renamed `owner.md` and, if its token is not t0, rename it back and start again (it was a newer lock);
@@ -222,9 +223,9 @@ Asking for a new run is a new request, not a rerun. (Prevents: a restart that ne
   never launches a second role. Bookkeeper runs are terminal: they have a run record and no summary.
 - **Context accounting.** What a role read is recorded every time, in short: `orient` prints the pack as CSV
   (`role,task,purpose,selector,path,bytes,sha256`, one row per file, a `total` row). `run-role` stores that block
-  in the run record at launch; every session summary — `S-<runId>.md` by the bookkeeper, `S-<date>-manager.md`
-  by the manager, one block per pack loaded that turn — carries it verbatim in a ```csv fence, so what went into
-  a context can be grepped later. (Prevents: a result nobody can tie to what the role was shown.)
+  in the run record at launch, in a ```csv fence, and that is its one place: the bookkeeper's `S-<runId>.md` names
+  the run record and does not copy the block (human 2026-11-30). The manager's `S-<date>-manager.md` carries the
+  block of its own pack, because a manager session has no run record. So what went into a context can be grepped later. (Prevents: a result nobody can tie to what the role was shown.)
 - `tools/clean` removes a task's raw logs and transcripts once the task is closed, the retention period has
   passed, and every non-bookkeeper run of the task has its session summary. The manager runs it; nothing
   deletes by itself. (Prevents: a cited log deleted before anyone read it.)

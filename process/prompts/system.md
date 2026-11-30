@@ -346,6 +346,15 @@ are not an independent oracle when both sides are generated from the same code.
 
 ## 7. Scope control and independent review
 
+A problem is ours to solve only when it bears on the product's stated vision or its
+goals (the vision, the requirements, the task record). A finding names the statement it
+serves; a finding that serves none is not a required correction, whatever its technical
+merit. Do not ask for, or build, the handling of every possible combination. This process
+is run by agents, not by scripts that must survive every corner case: where a rare
+situation can arise, make the state intelligible (a record or a status line a session can
+read) so that an agent can inspect it and decide — stop it, let it finish, or repeat it —
+instead of mechanizing the decision. (Human, 2026-11-30.)
+
 Do not mix unrelated formatting, reordering, renaming, refactoring, dependency
 updates, or "while here" fixes into the task. Necessary restructuring is allowed
 only when it serves the accepted behavior and existing authorization; explain why

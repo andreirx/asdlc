@@ -6,16 +6,11 @@ statement comes from the transcript or the record you are given. Do not read the
 commands, do not re-assess the work. You never change a record's prose and never change a verdict.
 
 Session summary — write `process/output/sessions/S-<runId>.md`, opening with `Task: T-###` (the one key a
-tool reads), then the run record's context-accounting block (the ```csv fence: `role,task,purpose,selector,path,bytes,sha256`
-rows) copied verbatim, then in prose: the role, provider and model; start, end and how the run ended; files read
-and edited; the number of commands.
+tool reads), then in prose: the run record's path (it holds the context accounting; do not copy it), the role,
+provider and model; start, end and how the run ended; files read and edited; the number of commands.
 
 ```
 Task: T-###
-
-```csv
-<the run record's accounting rows, verbatim>
-```
 
 What was done (as the transcript states it, in order; no evaluation).
 Checks the role says it ran, each with the result it states and the evidence path it names.

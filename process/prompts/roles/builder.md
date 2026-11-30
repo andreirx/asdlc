@@ -45,7 +45,11 @@ a check passes.
 ## Hard constraints
 
 - Never edit `process/input/`. Propose a requirement change as a finding.
-- Do not commit. Leave changes uncommitted; the reviewer inspects `git diff`.
+- Commit your own work when your checks are done, every round, corrections included: the commits are a ledger
+  too. Your work is the code, the tests, your test report, the LLRs or design note, your ledger entries and your
+  stored outputs; the message names the task and the round. On `main` when this is the only worktree; when several
+  agents work at once, each on its own branch in its own worktree, with a pull request. Do not commit another
+  role's records, files under `process/input/`, or changes you did not make. Do not push `main`.
 - Never `git stash`, `checkout` or `reset` the working tree. A baseline comes from a separate
   worktree or clone that you remove afterwards.
 - Delete every temporary root you created before you finish; name them `<T-###>-*`.

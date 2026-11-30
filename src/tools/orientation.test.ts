@@ -80,6 +80,7 @@ describe('init, doctor, orient on a temporary repository', () => {
     await writeFile(join(repo, 'process/verification/reviews/R-T-001-1.md'), 'Result: revise\n\nFirst.\n');
     await writeFile(join(repo, 'process/verification/reviews/R-T-001-2.md'), 'Result: revise\n\nSecond: settleOrder still settles twice.\n');
     await writeFile(join(repo, 'process/output/findings/F-001.md'), 'Task: T-001\nStatus: open\n\nThe test does not cover the second call.\n');
+    await writeFile(join(repo, 'process/output/findings/F-002.md'), 'Task: T-001\nStatus: closed by R-T-001-2\n\nA closed finding.\n');
     await writeFile(join(repo, 'process/output/tasks/T-001/status.md'), 'State: revise\nLevel: C\nOwner: builder\n\nLog:\n- …\n');
     await writeFile(join(repo, 'src/orders.ts'), 'export function settleOrder() { return 2; }\n');
     const rev = await orient({ root: repo, role: 'builder', task: 'T-001', purpose: 'revise' });
@@ -87,6 +88,7 @@ describe('init, doctor, orient on a temporary repository', () => {
     expect(revPaths).toContain('process/verification/reviews/R-T-001-2.md');
     expect(revPaths).not.toContain('process/verification/reviews/R-T-001-1.md');
     expect(revPaths).toContain('process/output/findings/F-001.md');
+    expect(revPaths).not.toContain('process/output/findings/F-002.md');
     expect(rev.transitions.map((t) => t.to)).toEqual(['built']);
     // reviewer: the diff is a pack file; never the transcript, never a changed session summary (tracked or untracked)
     await writeFile(join(repo, 'process/output/sessions/S-build-T-001-1.md'), 'Task: T-001\n\nThe builder reasoned at length: SECRET-REASONING.\n');

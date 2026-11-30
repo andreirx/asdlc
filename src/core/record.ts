@@ -20,8 +20,9 @@ export function normalizeKey(key: string): string {
 /**
  * The header block: `Key: value` lines from the top until the first blank line.
  * A leading `# title` line and HTML comments are skipped; a line that is not a
- * key line ends the header (prose has begun). Later duplicates win, so a line
- * the bookkeeper appends (`Filled by bookkeeper …:` then `Key: value`) is read.
+ * key line ends the header (prose has begun). Within the header a later
+ * duplicate wins. A line the bookkeeper appends (`Filled by bookkeeper …:` then
+ * `Key: value`) fills a key the header does not state and never replaces one it does.
  */
 export function readHeader(text: string): RecordHeader {
   const out = new Map<string, string>();

@@ -1,8 +1,10 @@
 /**
  * Task states, levels and the transition table (PROCESS.md §4, §5), pure.
  * The table is the plan's; `orient` prints the legal next transitions from
- * it and `gate` evaluates their exit criteria. Adding a state or a level
- * breaks the exhaustive matches below on purpose.
+ * it and `gate` evaluates their exit criteria. The table is data: a state or
+ * a level is legal from where a row of `TRANSITIONS` lists it, and
+ * `legalTransitions` filters those rows. Adding a state or a level breaks no
+ * compile-time match; it needs its rows added to the table.
  *
  * @module core
  * @maturity PROTOTYPE

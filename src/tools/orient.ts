@@ -215,8 +215,10 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
 /** Plain text for a person (and for a role's first read). */
 /**
  * Context accounting: what went into the pack, one CSV row per file (`role,task,purpose,selector,path,bytes,sha256`)
- * and a `total` row. Every session summary carries this block verbatim (PROCESS.md §8), so what a role read can be
- * grepped later. RFC 4180: a field holding a comma, a quote or a line break is quoted, quotes doubled.
+ * and a `total` row. PROCESS.md §8: `run-role` stores this block in the run record, its one place; a role's session
+ * summary names that run record and does not copy the block; only the manager's own summary carries the block of its
+ * pack, because a manager session has no run record. So what a role read can be grepped later. RFC 4180: a field
+ * holding a comma, a quote or a line break is quoted, quotes doubled.
  */
 export function csvField(s: string): string {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -232,7 +234,7 @@ export function renderOrientation(args: OrientArgs, o: Orientation): string {
   const lines: string[] = [];
   lines.push(`Role ${args.role} · task ${args.task} · state ${o.state} · level ${o.level}${args.purpose ? ` · purpose ${args.purpose}` : ''}`);
   lines.push('');
-  lines.push(`Pack (${o.files.length} files, ${o.bytes.toLocaleString('en-US')} bytes) — copy this block into the session summary as its context accounting:`);
+  lines.push(`Pack (${o.files.length} files, ${o.bytes.toLocaleString('en-US')} bytes) — context accounting (PROCESS.md §8: run-role stores it in the run record; a manager session copies it into its own summary):`);
   lines.push('```csv');
   lines.push(renderAccounting(args, o).trimEnd());
   lines.push('```');

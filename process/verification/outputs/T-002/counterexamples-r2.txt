@@ -1,0 +1,15 @@
+== counterexample 1: the same built file without its first line (the source before this round had no hashbang), run directly
+<tmp>/asdlc/dist/cli/nohashbang.js: line 1: /Applications: is a directory
+<tmp>/asdlc/dist/cli/nohashbang.js: line 2: tool: No such file or directory
+<tmp>/asdlc/dist/cli/nohashbang.js: line 2: AGENTS.md: command not found
+exit: 2
+
+== counterexample 2: orient.ts in the copy with the Status filter removed (closed findings kept); npm test -- orientation.test.ts
+  ● init, doctor, orient on a temporary repository › orient resolves a specification pack, a revision pack, a verifier pack, the bookkeeper and the manager
+    expect(received).not.toContain(expected) // indexOf
+    Expected value: not "process/output/findings/F-002.md"
+    Received array:     ["AGENTS.md", "process/prompts/system.md", "process/prompts/roles/builder.md", "process/output/tasks/T-001/task.md", "process/output/tasks/T-001/status.md", "process/output/ledger/src.md", "process/input/procedure.md", "process/verification/reviews/R-T-001-2.md", "process/output/findings/F-001.md", "process/output/findings/F-002.md"]
+      89 |     expect(revPaths).not.toContain('process/verification/reviews/R-T-001-1.md');
+    > 91 |     expect(revPaths).not.toContain('process/output/findings/F-002.md');
+Tests:       1 failed, 4 passed, 5 total
+exit: 1

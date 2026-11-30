@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 /**
  * `asdlc <tool> …` — the one command; each tool is one of PROCESS.md §12.
  * Plain-text output; exit 0 on a format problem, always (§2). Exit 2 only when

@@ -201,3 +201,14 @@ and what the next session must know.
   are `codexProviderError`, `claudeProviderError` and `antigravityResultError`. A parser can stop early on a protocol
   complaint (a changed id, a line that is not JSON) and still carry the provider's reason. A new early return in a
   parser keeps that message: in Antigravity it goes through `early(…)`.
+
+2026-11-30 (T-002 revise round, R-T-002-2). What the code does not say:
+
+- **The installed command runs `dist/`, which git does not hold.** `npm install -g .` from the checkout links the
+  global `asdlc` to `dist/cli/asdlc.js` in the checkout; `npm run build` must come first and again after every source
+  change, or the command runs the old build (or is missing). There is no `prepare` script on purpose. The hashbang on
+  line 1 of `src/cli/asdlc.ts` is what lets the link run directly; keep it the first line of that file.
+- **The template is found next to the code.** `init` takes `template/` from `../../template` of its own module, so the
+  installed command uses the checkout's template (npm links the folder; node resolves the real path).
+- The proof of the installed command is a script, not a jest test: `process/verification/outputs/T-002/installed-command-r2.sh`
+  (it builds and installs into a temporary prefix; slow and needs the npm cache).

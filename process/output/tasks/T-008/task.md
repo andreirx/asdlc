@@ -4,6 +4,7 @@ HLR: HLR-000
 Depends on: T-004
 Files: src/
 Must not change: process/input/
+Tests: src/tools/gate.test.ts src/tools/orientation.test.ts src/tools/run-role.test.ts
 
 The scope of T-004 is frozen after three reviews on one class (R-T-004-3). What is left of that class goes here.
 1. Gate: a decision that names the task and has no readable `Rules` key is listed as `unknown` also when another,

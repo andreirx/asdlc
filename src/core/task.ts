@@ -58,14 +58,27 @@ export interface TaskStatus {
   readonly owner: string | undefined;
   readonly builderConversation: string | undefined;
   readonly reviewerConversation: string | undefined;
+  /** The `Start commit` line as written (LLR-015); `undefined` when there is none. Whether it is a commit is the tool's to find out. */
+  readonly startCommit: string | undefined;
   readonly header: RecordHeader;
+}
+
+/** The key of the task's start commit in `status.md` (LLR-015): the baseline of the reviewer's diff and of the candidate. */
+export const START_COMMIT_KEY = 'Start commit';
+
+/**
+ * The form of a start commit: the full object name of a commit, 40 (sha1) or 64 (sha256) hexadecimal digits, case
+ * ignored. A value of another form is never passed to git (LLR-015); `undefined` for it.
+ */
+export function startCommitForm(value: string): string | undefined {
+  return /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(value) ? value.toLowerCase() : undefined;
 }
 
 /** `status.md` read leniently: a missing or unreadable key is `undefined` (printed as `unknown`). */
 export function parseStatus(text: string): TaskStatus {
   const h = readHeader(text);
   const conv = (k: string): string | undefined => { const v = headerValue(h, k); return v === undefined || v.toLowerCase() === 'none' ? undefined : v; };
-  return { state: parseState(headerValue(h, 'State')), level: parseLevel(headerValue(h, 'Level')), owner: headerValue(h, 'Owner'), builderConversation: conv('Builder conversation'), reviewerConversation: conv('Reviewer conversation'), header: h };
+  return { state: parseState(headerValue(h, 'State')), level: parseLevel(headerValue(h, 'Level')), owner: headerValue(h, 'Owner'), builderConversation: conv('Builder conversation'), reviewerConversation: conv('Reviewer conversation'), startCommit: headerValue(h, START_COMMIT_KEY), header: h };
 }
 
 /**

@@ -18,6 +18,7 @@ import { INPUT_DIR, OUTPUT_DIR, PROMPTS_DIR, REVIEWER_EXCLUDED, REVIEWER_EXCLUDE
 import { packWords, neverSees, parsePacks } from '../core/packs.js';
 import { headerList, headerValue, readHeader, UNKNOWN } from '../core/record.js';
 import { legalTransitions, parseStatus, type Level, type Purpose, type Role } from '../core/task.js';
+import { resolveStartCommit, startCommitNotACommit } from './candidate.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -141,13 +142,17 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
       }
       case 'report': await addAll(word, [`${taskDir(task)}/build-progress.md`], "no builder report (build-progress.md) yet"); break;
       case 'diff': {
+        // The basis is the task's start commit (LLR-016): the diff holds the task's whole change, committed or not.
+        const start = await resolveStartCommit(root, statusText ?? '');
+        if (start.kind === 'unreadable') { missing.push({ selector: word, note: startCommitNotACommit(start.value) }); break; }
+        const basis = start.kind === 'commit' ? start.id : 'HEAD';
         let text: string | undefined;
         try {
           // The whole tracked diff minus what a reviewer never receives (PROCESS.md §3): an out-of-scope change is
           // the reviewer's business; a changed session summary is not. The tasks' status.md files are left out too:
           // the tools rewrite them after every run (conversation ids, owner), they are never part of a candidate, and
           // a pack that needs one delivers it as a file of its own. In the diff, they would make every run's pack new.
-          const { stdout } = await execFileAsync('git', ['-C', root, '-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', 'HEAD', '--', '.', ...REVIEWER_EXCLUDED_DIRS.map((d) => `:(exclude)${d}`), `:(exclude,glob)${TASKS_DIR}/*/status.md`], { maxBuffer: 64 * 1024 * 1024 });
+          const { stdout } = await execFileAsync('git', ['-C', root, '-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', basis, '--', '.', ...REVIEWER_EXCLUDED_DIRS.map((d) => `:(exclude)${d}`), `:(exclude,glob)${TASKS_DIR}/*/status.md`], { maxBuffer: 64 * 1024 * 1024 });
           const { stdout: untracked } = await execFileAsync('git', ['-C', root, 'ls-files', '-z', '--others', '--exclude-standard']);
           const extra: string[] = [];
           for (const p of untracked.split('\0').filter((p) => p && !REVIEWER_EXCLUDED.test(p) && (scope.length === 0 || scope.some((s) => p === s || p.startsWith(`${s.replace(/\/$/, '')}/`))))) {
@@ -155,7 +160,9 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
           }
           text = stdout + extra.join('\n');
         } catch (cause) { missing.push({ selector: word, note: `git diff failed: ${cause instanceof Error ? cause.message.split('\n')[0] : String(cause)}` }); break; }
-        if (text.trim() === '') missing.push({ selector: word, note: 'the working tree equals HEAD — no candidate' }); else await add(word, '(git diff HEAD + untracked in scope; session summaries, task status files and local state excluded)', text);
+        const against = start.kind === 'commit' ? `the start commit ${start.id}` : 'HEAD';
+        const label = start.kind === 'commit' ? `git diff ${start.id} (the task's start commit)` : 'git diff HEAD (no start commit recorded; against HEAD)';
+        if (text.trim() === '') missing.push({ selector: word, note: `the working tree equals ${against} — no candidate` }); else await add(word, `(${label} + untracked in scope; session summaries, task status files and local state excluded)`, text);
         break;
       }
       case 'impact': await addAll(word, [`${VERIFICATION_DIR}/trace/${task}-impact.md`], 'no impact set yet (tools/impact, T-006)'); break;

@@ -63,8 +63,13 @@ export interface GateFacts {
   readonly unassignedLlrs: readonly RecordText[];
   /** The files `task.md` names in `Tests`: text, or `undefined` when the file does not exist. */
   readonly tests: ReadonlyMap<string, string | undefined>;
-  /** `<baseline>+<content>` of the tree over `Files`; `undefined` when `Files` could not be read. */
+  /**
+   * `<baseline>+<content>` of the tree over `Files`, the baseline being the task's start commit or `HEAD` (LLR-017);
+   * `undefined` when `Files` could not be read or the start commit is not a commit.
+   */
   readonly currentCandidate: string | undefined;
+  /** The `Start commit` value of `status.md` when it is not a commit of the repository (LLR-015); `undefined` otherwise. */
+  readonly unreadableStartCommit: string | undefined;
   /** `reviews/R-<T>-<n>.md` and `reviews/V-trace-<T>-<n>.md`. */
   readonly reviews: readonly RecordText[];
   readonly traceVerifications: readonly RecordText[];
@@ -213,6 +218,8 @@ export function evaluateGate(f: GateFacts): GateResult {
   const head = (r: RecordText): ReturnType<typeof readHeader> => readHeader(r.text);
   const roleOf = (r: RecordText): string | undefined => headerValue(head(r), 'Role')?.toLowerCase();
   if (f.taskRecord && taskHeader && headerValue(taskHeader, 'Files') === undefined) unknown.push({ record: taskPath, key: 'Files' });
+  if (f.unreadableStartCommit !== undefined) unknown.push({ record: f.status.path, key: 'Start commit' });
+  const candidateUnknownWhy = f.unreadableStartCommit !== undefined ? `start commit ${f.unreadableStartCommit} is not a commit in this repository` : 'task.md gives no readable Files';
   const llrsUnknown = f.llrs.length === 0 && f.unassignedLlrs.length > 0;
   // Possible members of the task's LLR set: listed always, whether or not readable members exist (R-T-004-2).
   for (const r of f.unassignedLlrs) unknown.push({ record: r.path, key: 'Task' });
@@ -299,7 +306,7 @@ export function evaluateGate(f: GateFacts): GateResult {
 
   // ---- judging records: of one kind, the newest that names the current candidate decides (correction 1)
   const judged = (records: readonly RecordText[], success: string, known: readonly string[], name: string, target: State): RecordText | undefined => {
-    if (f.currentCandidate === undefined) { check(name, target, 'unknown', 'the current candidate is unknown: task.md gives no readable Files'); return undefined; }
+    if (f.currentCandidate === undefined) { check(name, target, 'unknown', `the current candidate is unknown: ${candidateUnknownWhy}`); return undefined; }
     let decider: { r: RecordText; word: string | undefined } | undefined;
     for (const r of [...records].sort((a, b) => recordNumber(b.path) - recordNumber(a.path))) {
       const h = head(r);
@@ -322,7 +329,7 @@ export function evaluateGate(f: GateFacts): GateResult {
 
   // ---- independence (C+: a separate session) of the review that decides
   if (!C_PLUS) check('independence', 'reviewed', 'not evaluated', 'not required at level D (a sampled note counts)');
-  else if (f.currentCandidate === undefined) check('independence', 'reviewed', 'unknown', 'the current candidate is unknown');
+  else if (f.currentCandidate === undefined) check('independence', 'reviewed', 'unknown', `the current candidate is unknown: ${candidateUnknownWhy}`);
   else if (!approved) check('independence', 'reviewed', 'not evaluated', 'no approved review for the current candidate');
   else {
     const rid = idOf(approved.path);

@@ -8,8 +8,11 @@ import { mkdir, mkdtemp, readFile, rm, stat, unlink, writeFile } from 'node:fs/p
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { candidateOfTree } from './candidate.js';
+import { candidateOfTask, type TaskCandidate } from './candidate.js';
 import { runGate, runTrace } from './gate.js';
+
+/** The candidate of a task that has one (LLR-017); a test that meets an unknown candidate fails here. */
+const known = (c: TaskCandidate): Extract<TaskCandidate, { kind: 'known' }> => { if (c.kind !== 'known') throw new Error(c.reason); return c; };
 
 const execFile = promisify(execFileCallback);
 const T = 'T-9';
@@ -68,7 +71,7 @@ describe('gate (T-004)', () => {
     await write(`${TASK}/build-progress.md`, REPORT);
     await git('2026-11-30T09:00:00Z', 'add', '-A');
     await git('2026-11-30T09:00:00Z', 'commit', '-q', '-m', 'fixture');
-    candidate = (await candidateOfTree(repo, ['src/'])).candidate;
+    candidate = (known(await candidateOfTask(repo, 'T-9', ['src/']))).candidate;
     // the human's decision, written after the fixture's commit: an untracked file under input/ (an addition, never a finding)
     if (opts.decision !== false) await write('process/input/decisions/DEC-001-merge.md', 'Rules: gate T-9 merge approved\n\nThe owner approves the merge of T-9.\n');
     await write(`${TASK}/runs/T-9-builder-1.md`, builderRun());

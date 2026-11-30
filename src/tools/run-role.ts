@@ -7,13 +7,15 @@
  *  1. read the task and its state;
  *  2. read the assignment (provider, model) for the role;
  *  3. for a reviewer or a trace/coverage verifier, compute the candidate from
- *     the working tree; every role works at the repository root (PROCESS.md
- *     §2: one role works in a worktree at a time);
+ *     the working tree and the task's start commit (LLR-017); every role works
+ *     at the repository root (PROCESS.md §2: one role works in a worktree at a
+ *     time);
  *  4. resolve the pack with `orient` (same code, same accounting);
  *  5. decide from the run records whether this is a run in progress, an
  *     interrupted run to repeat, a finished identical run, or a new run;
  *  6. take the run lock (and the working-tree lock for a builder), write the
- *     launch form of the run record, call the provider once;
+ *     task's start commit at its first builder run (LLR-015), write the launch
+ *     form of the run record, call the provider once;
  *  7. store the evidence: the candidate (builder), the role's record
  *     (read-only roles), conversation ids, the finished record.
  *
@@ -31,8 +33,8 @@ import { resolveAssignment, type Assignment } from '../core/assignments.js';
 import { INPUT_DIR, OUTPUT_DIR, REVIEWS_DIR, fileSafe, isPlainName, notPlainName, taskDir, transcriptRelPath } from '../core/layout.js';
 import { headerList, headerValue, readHeader } from '../core/record.js';
 import { accountingInputs, accountingOf, accountingPurpose, newestRunNumber, renderRunRecord, runId as makeRunId, runRecordRelPath, RunStatus, type RunEnd, type RunLaunch } from '../core/run-record.js';
-import { parseStatus, withStatusLine, type Purpose, type Role } from '../core/task.js';
-import { candidateOfTree } from './candidate.js';
+import { parseStatus, START_COMMIT_KEY, withStatusLine, type Purpose, type Role } from '../core/task.js';
+import { candidateOfTask, headCommit } from './candidate.js';
 import { releaseLock, renewLock, takeLock, type TakeResult } from './lock.js';
 import { newest, orient, renderAccounting, renderPackContent } from './orient.js';
 
@@ -176,7 +178,10 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
   let judged: string | undefined;
   let builtDiffers: string | undefined;
   if (JUDGING_ROLES.includes(role)) {
-    judged = (await candidateOfTree(root, scope)).candidate;
+    // An unreadable start commit leaves the candidate unknown (LLR-017): a judging role would name nothing it can be held to.
+    const c = await candidateOfTask(root, task, scope);
+    if (c.kind === 'unknown') return { kind: 'not-launched', reason: `${c.reason} (${taskDir(task)}/status.md): the candidate is unknown, so no ${role} is launched. Correct or remove the Start commit line` };
+    judged = c.candidate;
     const built = await builtCandidate(root, task);
     if (built !== undefined && built.candidate !== judged) builtDiffers = `The newest builder run that recorded a candidate, ${built.runId}, recorded ${built.candidate}; the working tree is now ${judged}.`;
   }
@@ -265,6 +270,12 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
     if (t.kind !== 'taken') return { kind: 'not-launched', reason: `${heldReason('the working tree', t)}. One builder at a time` };
     held.push({ name: 'worktree', token: t.token });
   }
+  // The task's start commit (LLR-015): written once, at the first builder run that is launched, before the provider is
+  // called. A line that is there, readable or not, is never changed here.
+  if (role === 'builder') {
+    const current = await readOpt(statusPath);
+    if (current !== undefined && parseStatus(current).startCommit === undefined) await writeFile(statusPath, withStatusLine(current, START_COMMIT_KEY, await headCommit(root)), 'utf-8');
+  }
   const renewal = setInterval(() => { for (const l of held) void renewLock(root, l.name, l.token, { lengthMs: leaseMs }); }, Math.max(50, Math.floor(leaseMs / 3)));
 
   const launch: RunLaunch = { runId: id, task, role, provider: assignment.provider, model: assignment.model, effort: assignment.effort, purpose: args.purpose, assignmentColumn: assignment.column, started: deps.clock.now(), accounting };
@@ -285,12 +296,17 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
     if (result?.logPath) notes.push(`Raw provider log: ${result.logPath}`);
     notes.push(`Condensed transcript: ${transcript} (temporary; the bookkeeper summarizes it)`);
 
-    // Builder: the candidate identity, from the tree as it is when the run ends (LLR-004).
+    // Builder: the candidate identity, from the tree as it is when the run ends (LLR-004; baseline LLR-017).
     let candidate = judged;
     if (role === 'builder') {
-      const c = await candidateOfTree(root, scope);
-      candidate = c.candidate;
-      notes.push(`The candidate's content digest covers ${c.files} files under ${scope.join(', ') || 'no Files scope'}.`);
+      const c = await candidateOfTask(root, task, scope);
+      if (c.kind === 'known') {
+        candidate = c.candidate;
+        notes.push(`The candidate's content digest covers ${c.files} files under ${scope.join(', ') || 'no Files scope'}; its baseline is ${c.basis === 'start commit' ? "the task's start commit" : 'HEAD (status.md has no Start commit line)'}.`);
+      } else {
+        candidate = undefined;
+        notes.push(`No candidate is recorded: ${c.reason} (${taskDir(task)}/status.md).`);
+      }
     }
 
     // A read-only role cannot write its record: its final message is the record (LLR-006). Never over an existing file.

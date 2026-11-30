@@ -1,0 +1,97 @@
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:98935) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:98933) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:98937) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:98936) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:98934) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:98938) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/core/lexmap/lexmap.test.ts
+(node:98931) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:98930) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:98932) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/tools/lock.test.ts
+PASS src/adapters/activity/ndjson-log.test.ts
+PASS src/core/lexmap/eval.test.ts
+PASS src/adapters/activity/capture.test.ts
+PASS src/core/assignments.test.ts
+PASS src/core/task.test.ts
+PASS src/view/server.test.ts
+PASS src/core/lexmap/diff-view.test.ts
+PASS src/core/activity.test.ts
+PASS src/tools/orientation.test.ts
+PASS src/core/packs.test.ts
+PASS src/core/transcript.test.ts
+PASS src/core/record.test.ts
+PASS src/adapters/providers/antigravity/adapter.test.ts
+PASS src/adapters/lexmap/git-working-tree.test.ts
+PASS src/tools/run-role-restart.test.ts
+FAIL src/tools/run-role.test.ts (5.343 s)
+  ● run-role with a fake provider › LLR-006: the bookkeeper gets the transcript of the run it is given and its message becomes S-<runId>.md
+
+    expect(received).toMatchObject(expected)
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+        "effort": "low",
+    -   "model": "gpt-6.1-luna",
+    +   "model": "gpt-6-luna",
+        "permission": "read-only",
+        "workingDir": "/private/tmp/T-003-run-PHEu3w",
+      }
+
+      282 |     codex.behave = async () => ({ text: 'Task: T-B\n\nThe builder edited src/orders.ts.' });
+      283 |     const out = ran(await runRole({ root: repo, role: 'bookkeeper', task: 'T-B', run: 'T-B-builder-1' }, deps()));
+    > 284 |     expect(codex.calls[0]).toMatchObject({ model: 'gpt-6.1-luna', effort: 'low', permission: 'read-only', workingDir: repo });
+          |                            ^
+      285 |     expect(codex.calls[0]!.mode).toBeUndefined();
+      286 |     expect(stdinOf(codex.calls[0]!)).toContain('- edit `src/orders.ts`');
+      287 |     expect(out.placed).toBe('process/output/sessions/S-T-B-builder-1.md');
+
+      at Object.<anonymous> (src/tools/run-role.test.ts:284:28)
+
+PASS src/tools/start-commit.test.ts (5.657 s)
+PASS src/tools/gate.test.ts (25.567 s)
+
+Test Suites: 1 failed, 19 passed, 20 total
+Tests:       1 failed, 197 passed, 198 total
+Snapshots:   0 total
+Time:        25.922 s
+Ran all test suites.
+npm test exit 1

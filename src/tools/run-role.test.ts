@@ -10,11 +10,14 @@ import { promisify } from 'node:util';
 import type { ProviderRunnerPort, RunRequest, RunResult } from '../application/ports/provider-runner.js';
 import { transcriptRelPath } from '../core/layout.js';
 import { accountingOf, RunStatus } from '../core/run-record.js';
-import { candidateOfTree } from './candidate.js';
+import { candidateOfTask, type TaskCandidate } from './candidate.js';
 import { init } from './init.js';
 import { readLock, releaseLock, takeLock } from './lock.js';
 import { orient, renderAccounting } from './orient.js';
 import { runRole, type RunRoleOutcome } from './run-role.js';
+
+/** The candidate of a task that has one (LLR-017); a test that meets an unknown candidate fails here. */
+const known = (c: TaskCandidate): Extract<TaskCandidate, { kind: 'known' }> => { if (c.kind !== 'known') throw new Error(c.reason); return c; };
 
 const execFile = promisify(execFileCallback);
 const git = (cwd: string, ...args: string[]): Promise<unknown> => execFile('git', ['-C', cwd, ...args]);
@@ -150,33 +153,33 @@ describe('run-role with a fake provider', () => {
 
   it('LLR-004: the candidate moves with the files in scope and with nothing else', async () => {
     const scope = ['src/'];
-    const base = await candidateOfTree(repo, scope);
+    const base = known(await candidateOfTask(repo, 'T-B', scope));
     expect(base.candidate).toBe(`${base.baseline}+${base.content}`);
     await write('process/output/tasks/T-B/status.md', 'State: built\nLevel: C\n');
     await write('process/verification/outputs/T-B/test.txt', 'ok\n');
     await write('lib/a.ts', 'export const a = 2;\n');
     await write('src/process/output/x.md', 'a path that only looks like the records folder\n');
-    const unrelated = await candidateOfTree(repo, scope);
+    const unrelated = known(await candidateOfTask(repo, 'T-B', scope));
     expect(unrelated.files).toBe(base.files + 1);
     await rm(join(repo, 'src/process'), { recursive: true });
-    expect((await candidateOfTree(repo, scope)).candidate).toBe(base.candidate); // status, evidence and out-of-scope edits do not move it
+    expect((known(await candidateOfTask(repo, 'T-B', scope))).candidate).toBe(base.candidate); // status, evidence and out-of-scope edits do not move it
     await write('src/orders.ts', 'export function settleOrder() { return 2; }\n');
-    const edited = await candidateOfTree(repo, scope);
+    const edited = known(await candidateOfTask(repo, 'T-B', scope));
     expect(edited.content).not.toBe(base.content);
     await write('src/extra.ts', 'export const extra = 1;\n');
-    const added = await candidateOfTree(repo, scope);
+    const added = known(await candidateOfTask(repo, 'T-B', scope));
     expect(added.content).not.toBe(edited.content); // an untracked file in scope counts
     await rename(join(repo, 'src/extra.ts'), join(repo, 'src/other.ts'));
-    const renamed = await candidateOfTree(repo, scope);
+    const renamed = known(await candidateOfTask(repo, 'T-B', scope));
     expect(renamed.content).not.toBe(added.content);
     await rm(join(repo, 'src/other.ts'));
-    expect((await candidateOfTree(repo, scope)).content).toBe(edited.content);
+    expect((known(await candidateOfTask(repo, 'T-B', scope))).content).toBe(edited.content);
     await rm(join(repo, 'src/orders.ts'));
-    expect((await candidateOfTree(repo, scope)).content).not.toBe(edited.content); // a deletion counts
-    // two commits with clean trees and the same files differ by their baseline
+    expect((known(await candidateOfTask(repo, 'T-B', scope))).content).not.toBe(edited.content); // a deletion counts
+    // no Start commit in status.md, so the baseline is HEAD (LLR-017): two commits with clean trees and the same files differ by their baseline
     await write('src/orders.ts', 'export function settleOrder() { return 2; }\n');
     await git(repo, 'add', '-A'); await git(repo, 'commit', '-q', '-m', 'second');
-    const committed = await candidateOfTree(repo, scope);
+    const committed = known(await candidateOfTask(repo, 'T-B', scope));
     expect(committed.content).toBe(edited.content);
     expect(committed.candidate).not.toBe(edited.candidate);
   });
@@ -191,7 +194,7 @@ describe('run-role with a fake provider', () => {
     };
     const built = ran(await runRole({ root: repo, role: 'builder', task: 'T-B', purpose: 'implement' }, deps()));
     const candidate = built.candidate!;
-    expect(candidate).toBe((await candidateOfTree(repo, ['src/'])).candidate);
+    expect(candidate).toBe((known(await candidateOfTask(repo, 'T-B', ['src/']))).candidate);
     expect(await read(built.runRecord)).toContain(`Candidate: ${candidate}\n`);
     expect(await read(built.runRecord)).not.toMatch(/patch/);
     await write('process/output/tasks/T-B/status.md', (await read('process/output/tasks/T-B/status.md')).replace('State: specified', 'State: built'));
@@ -229,7 +232,7 @@ describe('run-role with a fake provider', () => {
     // an in-scope edit made since the builder's run: the reviewer is still launched, and its context and run record
     // name both candidates
     await write('src/orders.ts', 'export function settleOrder() { return 3; } // later work\n');
-    const moved = (await candidateOfTree(repo, ['src/'])).candidate;
+    const moved = (known(await candidateOfTask(repo, 'T-B', ['src/']))).candidate;
     expect(moved).not.toBe(candidate);
     codex.behave = async () => ({ text: 'Result: revise\n\n1. The tree moved.\n' });
     const later = ran(await runRole({ root: repo, role: 'reviewer', task: 'T-B' }, deps()));

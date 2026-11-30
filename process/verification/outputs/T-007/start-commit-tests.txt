@@ -1,0 +1,40 @@
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:40036) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/core/task.test.ts
+  task states (PROCESS.md §5)
+    ✓ D skips specified/designed/verified; C skips designed; B and A take every state (3 ms)
+    ✓ reads status.md leniently: unknown state or level is undefined, never an error (2 ms)
+  the start commit line (LLR-015)
+    ✓ reads Start commit leniently; only the full object name of a commit has the form git is given
+    ✓ is added at the end of the header and the log is left as it is
+
+(node:40035) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/tools/start-commit.test.ts
+  a task's start commit (T-007)
+    ✓ exit criterion: after a builder commit, the reviewer's pack holds the whole diff and the earlier review still names the current candidate (782 ms)
+    LLR-015: run-role records it once
+      ✓ the first builder run writes HEAD before the provider is called; a later run, after a commit, leaves it (438 ms)
+      ✓ a line that is there is never changed, readable or not; an unreadable one leaves the builder's candidate unrecorded (176 ms)
+      ✓ a reviewer run writes none; a builder run that is not launched writes none (294 ms)
+    LLR-016: the reviewer's diff is taken from the start commit
+      ✓ holds an uncommitted edit, and the same edit after it is committed (377 ms)
+      ✓ with no Start commit the basis is HEAD and says so; a committed edit is then not in the diff (319 ms)
+      ✓ a clean tree at the start commit is reported as no candidate; an unreadable start commit delivers no diff (291 ms)
+    LLR-017: the candidate's baseline is the start commit
+      ✓ a commit of the work leaves the candidate; an in-scope edit moves it; an out-of-scope commit does not (455 ms)
+      ✓ with no Start commit the baseline is HEAD; with an unreadable one the candidate is unknown (280 ms)
+      ✓ an unreadable start commit: gate lists it unknown, makes no finding of it; run-role launches no reviewer (199 ms)
+
+Test Suites: 2 passed, 2 total
+Tests:       14 passed, 14 total
+Snapshots:   0 total
+Time:        4.074 s, estimated 6 s
+Ran all test suites matching /src\/tools\/start-commit.test.ts|src\/core\/task.test.ts/i.
+exit 0

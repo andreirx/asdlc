@@ -1,0 +1,234 @@
+/**
+ * T-007: the task's start commit (LLR-015), the reviewer's diff from it (LLR-016) and the candidate's baseline
+ * (LLR-017), on temporary repositories with a fake provider behind the provider port. The last case is the task's
+ * exit criterion: after a builder commit, the reviewer's pack holds the task's whole diff, and a review made before
+ * the commit still names the current candidate.
+ */
+import { execFile as execFileCallback } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import type { ProviderRunnerPort, RunRequest, RunResult } from '../application/ports/provider-runner.js';
+import { RunStatus } from '../core/run-record.js';
+import { candidateOfTask, type TaskCandidate } from './candidate.js';
+import { runGate } from './gate.js';
+import { init } from './init.js';
+import { orient } from './orient.js';
+import { runRole, type RunRoleOutcome } from './run-role.js';
+
+const execFile = promisify(execFileCallback);
+
+/** A provider behind the port: records each request, does what the test says a role would do, returns a result. */
+class FakeProvider implements ProviderRunnerPort {
+  readonly sessionSupport = 'explicit-id' as const;
+  readonly calls: RunRequest[] = [];
+  behave: (request: RunRequest) => Promise<string> = async () => 'done';
+  async run(request: RunRequest): Promise<RunResult> {
+    this.calls.push(request);
+    const text = await this.behave(request);
+    return {
+      runId: request.runId, status: RunStatus.COMPLETED, logPath: '', startedAt: '', completedAt: '', deliveryReceipt: { kind: 'legacy-live-inputs' },
+      outputArtifacts: [{ suggestedPath: 'out.md', type: 'provider-output', content: text }],
+    };
+  }
+}
+const stdinOf = (r: RunRequest): string => (r.delivery.kind === 'legacy-live-inputs' ? r.delivery.contextText ?? '' : '');
+const ran = (o: RunRoleOutcome): Extract<RunRoleOutcome, { kind: 'ran' }> => { if (o.kind !== 'ran') throw new Error(`not launched: ${JSON.stringify(o)}`); return o; };
+const known = (c: TaskCandidate): Extract<TaskCandidate, { kind: 'known' }> => { if (c.kind !== 'known') throw new Error(c.reason); return c; };
+
+const STATUS = 'process/output/tasks/T-B/status.md';
+const NOT_A_COMMIT = 'a'.repeat(40); // the form of a commit id, but no commit of the repository
+
+describe('a task\'s start commit (T-007)', () => {
+  let repo = '';
+  let claude: FakeProvider; let codex: FakeProvider;
+  let c0 = '';
+  let tick = 0;
+  const deps = () => ({ providers: { claude, codex }, clock: { now: () => new Date(Date.UTC(2026, 10, 30, 12, 0, tick++)).toISOString() } });
+  const git = async (...args: string[]): Promise<string> => (await execFile('git', ['-C', repo, ...args])).stdout;
+  const read = (rel: string): Promise<string> => readFile(join(repo, rel), 'utf-8');
+  const write = async (rel: string, text: string): Promise<void> => { await mkdir(join(repo, rel, '..'), { recursive: true }); await writeFile(join(repo, rel), text); };
+  const commit = async (message: string): Promise<string> => { await git('add', '-A'); await git('commit', '-q', '-m', message); return (await git('rev-parse', 'HEAD')).trim(); };
+  const setStatus = (extra = ''): Promise<void> => write(STATUS, `State: specified\nLevel: C\nOwner: none\nBuilder conversation: none\nReviewer conversation: none\n${extra}\nLog:\n- proposed\n`);
+  const startLine = async (): Promise<string | undefined> => /^Start commit: (.*)$/m.exec(await read(STATUS))?.[1];
+  const reviewerDiff = async (): Promise<{ path?: string; text?: string; missing?: string }> => {
+    const pack = await orient({ root: repo, role: 'reviewer', task: 'T-B' });
+    const f = pack.files.find((x) => x.selector === 'diff');
+    return { ...(f ? { path: f.path, text: f.text } : {}), ...(pack.missing.find((m) => m.selector === 'diff') ? { missing: pack.missing.find((m) => m.selector === 'diff')!.note } : {}) };
+  };
+
+  beforeEach(async () => {
+    claude = new FakeProvider(); codex = new FakeProvider();
+    repo = await mkdtemp('/private/tmp/T-007-start-');
+    await execFile('git', ['-C', repo, 'init', '-q']);
+    await git('config', 'user.email', 't@example.com'); await git('config', 'user.name', 't');
+    await init(repo); // the template: builder claude, reviewer codex
+    await write('src/orders.ts', 'export function settleOrder() { return 1; }\n');
+    await write('lib/a.ts', 'export const a = 1;\n');
+    await write('process/output/tasks/T-B/task.md', '# T-B\n\nHLR: HLR-000\nFiles: src/\nMust not change: lib/\n\nAcceptance: settleOrder returns 2.\n');
+    await setStatus();
+    c0 = await commit('base');
+  });
+  afterEach(async () => { await rm(repo, { recursive: true, force: true }); });
+
+  describe('LLR-015: run-role records it once', () => {
+    it('the first builder run writes HEAD before the provider is called; a later run, after a commit, leaves it', async () => {
+      let seenByProvider: string | undefined;
+      claude.behave = async () => {
+        seenByProvider = await startLine();
+        await write('src/orders.ts', 'export function settleOrder() { return 2; }\n');
+        await commit('builder: settle returns 2');
+        return 'built';
+      };
+      ran(await runRole({ root: repo, role: 'builder', task: 'T-B', purpose: 'implement' }, deps()));
+      expect(seenByProvider).toBe(c0);
+      expect(await startLine()).toBe(c0);
+      expect((await read(STATUS)).startsWith('State: specified\n')).toBe(true);
+      expect(await read(STATUS)).toContain('\nLog:\n- proposed\n'); // the log is untouched
+      const c1 = (await git('rev-parse', 'HEAD')).trim();
+      expect(c1).not.toBe(c0);
+      claude.behave = async () => 'built again';
+      ran(await runRole({ root: repo, role: 'builder', task: 'T-B', purpose: 'revise' }, deps()));
+      ran(await runRole({ root: repo, role: 'builder', task: 'T-B', purpose: 'revise', again: true, fresh: true }, deps()));
+      expect(await startLine()).toBe(c0);
+    });
+
+    it('a line that is there is never changed, readable or not; an unreadable one leaves the builder\'s candidate unrecorded', async () => {
+      await setStatus('Start commit: zzz\n');
+      const out = ran(await runRole({ root: repo, role: 'builder', task: 'T-B', purpose: 'implement' }, deps()));
+      expect(await startLine()).toBe('zzz');
+      expect(out.candidate).toBeUndefined();
+      const record = await read(out.runRecord);
+      expect(record).not.toMatch(/^Candidate:/m);
+      expect(record).toContain('No candidate is recorded: start commit zzz is not a commit in this repository (process/output/tasks/T-B/status.md).');
+    });
+
+    it('a reviewer run writes none; a builder run that is not launched writes none', async () => {
+      ran(await runRole({ root: repo, role: 'reviewer', task: 'T-B' }, deps()));
+      expect(await startLine()).toBeUndefined();
+      ran(await runRole({ root: repo, role: 'builder', task: 'T-B', purpose: 'implement' }, deps()));
+      expect(await startLine()).toBe(c0);
+      await setStatus(); // the line removed by hand; the same request again is "already completed"
+      const same = await runRole({ root: repo, role: 'builder', task: 'T-B', purpose: 'implement' }, deps());
+      expect(same).toMatchObject({ kind: 'not-launched' });
+      expect(await startLine()).toBeUndefined();
+      expect(await runRole({ root: repo, role: 'builder', task: 'T-B', purpose: 'implement', again: true, dryRun: true }, deps())).toMatchObject({ kind: 'dry-run' });
+      expect(await startLine()).toBeUndefined();
+    });
+  });
+
+  describe('LLR-016: the reviewer\'s diff is taken from the start commit', () => {
+    it('holds an uncommitted edit, and the same edit after it is committed', async () => {
+      await setStatus(`Start commit: ${c0}\n`);
+      await write('src/orders.ts', 'export function settleOrder() { return 2; }\n');
+      const before = await reviewerDiff();
+      expect(before.text).toContain('+export function settleOrder() { return 2; }');
+      expect(before.path).toContain(`git diff ${c0} (the task's start commit)`);
+      await commit('builder: settle returns 2');
+      expect((await git('status', '--porcelain')).trim()).toBe('');
+      const after = await reviewerDiff();
+      expect(after.text).toContain('+export function settleOrder() { return 2; }');
+      expect(after.text).toContain('src/orders.ts');
+    });
+
+    it('with no Start commit the basis is HEAD and says so; a committed edit is then not in the diff', async () => {
+      await write('src/orders.ts', 'export function settleOrder() { return 2; }\n');
+      await commit('builder: settle returns 2');
+      expect((await reviewerDiff()).missing).toBe('the working tree equals HEAD — no candidate');
+      await write('lib/a.ts', 'export const a = 3;\n');
+      const d = await reviewerDiff();
+      expect(d.path).toContain('git diff HEAD (no start commit recorded; against HEAD)');
+      expect(d.text).toContain('lib/a.ts');
+      expect(d.text).not.toContain('settleOrder');
+    });
+
+    it('a clean tree at the start commit is reported as no candidate; an unreadable start commit delivers no diff', async () => {
+      await setStatus(`Start commit: ${c0}\n`);
+      await commit('status only'); // status.md files are never in the diff
+      expect((await reviewerDiff()).missing).toBe(`the working tree equals the start commit ${c0} — no candidate`);
+      for (const bad of ['zzz', NOT_A_COMMIT, '--all']) {
+        await setStatus(`Start commit: ${bad}\n`);
+        await write('src/orders.ts', 'export function settleOrder() { return 2; }\n');
+        const d = await reviewerDiff();
+        expect(d.text).toBeUndefined();
+        expect(d.missing).toBe(`start commit ${bad} is not a commit in this repository`);
+      }
+    });
+  });
+
+  describe('LLR-017: the candidate\'s baseline is the start commit', () => {
+    it('a commit of the work leaves the candidate; an in-scope edit moves it; an out-of-scope commit does not', async () => {
+      await setStatus(`Start commit: ${c0}\n`);
+      await write('src/orders.ts', 'export function settleOrder() { return 2; }\n');
+      const uncommitted = known(await candidateOfTask(repo, 'T-B', ['src/']));
+      expect(uncommitted.candidate.startsWith(`${c0}+`)).toBe(true);
+      expect(uncommitted.basis).toBe('start commit');
+      await commit('builder: settle returns 2');
+      expect(known(await candidateOfTask(repo, 'T-B', ['src/'])).candidate).toBe(uncommitted.candidate);
+      await write('lib/a.ts', 'export const a = 3;\n');
+      await commit('outside Files');
+      expect(known(await candidateOfTask(repo, 'T-B', ['src/'])).candidate).toBe(uncommitted.candidate);
+      await write('src/orders.ts', 'export function settleOrder() { return 3; }\n');
+      expect(known(await candidateOfTask(repo, 'T-B', ['src/'])).candidate).not.toBe(uncommitted.candidate);
+    });
+
+    it('with no Start commit the baseline is HEAD; with an unreadable one the candidate is unknown', async () => {
+      await write('src/orders.ts', 'export function settleOrder() { return 2; }\n');
+      const c1 = await commit('work');
+      const head = known(await candidateOfTask(repo, 'T-B', ['src/']));
+      expect(head.candidate.startsWith(`${c1}+`)).toBe(true);
+      expect(head.basis).toBe('HEAD');
+      await setStatus(`Start commit: ${NOT_A_COMMIT}\n`);
+      expect(await candidateOfTask(repo, 'T-B', ['src/'])).toEqual({ kind: 'unknown', startCommit: NOT_A_COMMIT, reason: `start commit ${NOT_A_COMMIT} is not a commit in this repository` });
+    });
+
+    it('an unreadable start commit: gate lists it unknown, makes no finding of it; run-role launches no reviewer', async () => {
+      await setStatus(`Start commit: zzz\n`);
+      await write(STATUS, (await read(STATUS)).replace('State: specified', 'State: built'));
+      await write('process/verification/reviews/R-T-B-1.md', 'Result: approved\nCandidate: x+y\n\nApproved.\n');
+      const g = await runGate({ root: repo, task: 'T-B', enforce: true, now: () => '2026-11-30T12:00:00.000Z' });
+      expect(g.result?.candidate).toBeUndefined();
+      expect(g.result?.unknown).toContainEqual({ record: STATUS, key: 'Start commit' });
+      expect(g.result?.checks.find((c) => c.name === 'review')).toMatchObject({ result: 'unknown', detail: 'the current candidate is unknown: start commit zzz is not a commit in this repository' });
+      expect(g.result?.findings.some((f) => /Start commit|start commit/.test(f.text))).toBe(false);
+      const r = await runRole({ root: repo, role: 'reviewer', task: 'T-B' }, deps());
+      expect(r).toMatchObject({ kind: 'not-launched' });
+      if (r.kind === 'not-launched') expect(r.reason).toContain('start commit zzz is not a commit in this repository');
+      expect(codex.calls).toHaveLength(0);
+    });
+  });
+
+  it('exit criterion: after a builder commit, the reviewer\'s pack holds the whole diff and the earlier review still names the current candidate', async () => {
+    // Builder round 1: edits, does not commit yet.
+    claude.behave = async () => { await write('src/orders.ts', 'export function settleOrder() { return 2; }\n'); await write('src/extra.ts', 'export const extra = 1;\n'); return 'built'; };
+    const built = ran(await runRole({ root: repo, role: 'builder', task: 'T-B', purpose: 'implement' }, deps()));
+    expect(await startLine()).toBe(c0);
+    await write(STATUS, (await read(STATUS)).replace('State: specified', 'State: built'));
+    // The reviewer judges the uncommitted tree.
+    codex.behave = async () => `Result: approved\nCandidate: ${built.candidate}\n\nApproved.\n`;
+    const reviewed = ran(await runRole({ root: repo, role: 'reviewer', task: 'T-B' }, deps()));
+    expect(reviewed.candidate).toBe(built.candidate);
+    // The builder commits its work.
+    claude.behave = async () => { await commit('T-B implement round 1'); return 'committed'; };
+    const committed = ran(await runRole({ root: repo, role: 'builder', task: 'T-B', purpose: 'implement', again: true }, deps()));
+    expect((await git('status', '--porcelain', '--', 'src/')).trim()).toBe('');
+    expect(committed.candidate).toBe(built.candidate);
+    // The reviewer's pack holds the task's whole diff, and the candidate it is told is the one reviewed.
+    codex.behave = async () => 'Result: approved\n\nStill approved.\n';
+    ran(await runRole({ root: repo, role: 'reviewer', task: 'T-B', again: true }, deps()));
+    const second = stdinOf(codex.calls[1]!);
+    expect(second).toContain('+export function settleOrder() { return 2; }');
+    expect(second).toContain('+export const extra = 1;');
+    expect(second).toContain(`Candidate: ${built.candidate} (computed from the working tree at launch)`);
+    expect(second).not.toContain('The newest builder run that recorded a candidate');
+    // The gate: the review made before the commit is for the current candidate, not stale.
+    const g = await runGate({ root: repo, task: 'T-B', enforce: false, now: () => '2026-11-30T12:00:00.000Z' });
+    expect(g.result?.candidate).toBe(built.candidate);
+    expect(g.result?.stale).toEqual([]);
+    // Contrast: with the line removed, the baseline is HEAD again (the rule before T-007) and that review is stale.
+    await write(STATUS, (await read(STATUS)).replace(/^Start commit: .*\n/m, ''));
+    const old = await runGate({ root: repo, task: 'T-B', enforce: false, now: () => '2026-11-30T12:00:00.000Z' });
+    expect(old.result?.candidate).not.toBe(built.candidate);
+    expect(old.result?.stale).toEqual([`process/verification/reviews/R-T-B-1.md (names ${built.candidate})`]);
+  });
+});

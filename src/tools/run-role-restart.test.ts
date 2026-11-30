@@ -8,8 +8,11 @@ import { execFile as execFileCallback, spawn } from 'node:child_process';
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { candidateOfTree } from './candidate.js';
+import { candidateOfTask, type TaskCandidate } from './candidate.js';
 import { init } from './init.js';
+
+/** The candidate of a task that has one (LLR-017); a test that meets an unknown candidate fails here. */
+const known = (c: TaskCandidate): Extract<TaskCandidate, { kind: 'known' }> => { if (c.kind !== 'known') throw new Error(c.reason); return c; };
 
 const execFile = promisify(execFileCallback);
 const exists = (p: string): Promise<boolean> => stat(p).then(() => true).catch(() => false);
@@ -94,7 +97,7 @@ describe('run-role: interruption and restart with a fake provider process', () =
     expect(await readdir(join(repo, 'process/.local/transcripts'))).toEqual(['T-B-builder-1.md']);
     expect(await readdir(join(repo, 'process/.local/activity'))).toEqual(['T-B-builder-1.ndjson']);
     expect(await exists(join(repo, 'process/.local/candidates'))).toBe(false);
-    expect(candidate).toBe((await candidateOfTree(repo, ['src/'])).candidate); // the tree with src/built.ts, as the run left it
+    expect(candidate).toBe((known(await candidateOfTask(repo, 'T-B', ['src/']))).candidate); // the tree with src/built.ts, as the run left it
     expect(await readFile(join(repo, 'process/output/tasks/T-B/status.md'), 'utf-8')).toContain('Builder conversation: fake-session-1\n');
     // the provider received the pack on standard input and the posture on its command line
     expect(await readFile(join(fake, 'stdin'), 'utf-8')).toMatch(/^=== AGENTS\.md \(sha256:[0-9a-f]{64}\)\n/);

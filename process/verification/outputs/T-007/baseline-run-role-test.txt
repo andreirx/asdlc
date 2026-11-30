@@ -1,0 +1,8 @@
+
+      at Object.<anonymous> (src/tools/run-role.test.ts:281:28)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 8 passed, 9 total
+Snapshots:   0 total
+Time:        3.554 s
+Ran all test suites matching /src\/tools\/run-role.test.ts/i.

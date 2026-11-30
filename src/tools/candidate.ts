@@ -1,7 +1,8 @@
 /**
  * The candidate of a task, computed from a working tree (PROCESS.md §2;
- * LLR-004). Git is called directly, as `orient` does; the rules for what
- * counts are in `core/candidate`. It reads the tree and writes nothing.
+ * LLR-004, LLR-017), and the task's start commit it is based on (LLR-015).
+ * Git is called directly, as `orient` does; the rules for what counts are in
+ * `core/candidate`. It reads the tree and `status.md` and writes nothing.
  *
  * @module tools
  * @maturity PROTOTYPE
@@ -12,6 +13,8 @@ import { lstat, readFile, readlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { candidateId, contentDigest, inCandidateScope, type CandidateFile } from '../core/candidate.js';
+import { taskDir } from '../core/layout.js';
+import { parseStatus, startCommitForm } from '../core/task.js';
 
 const execFileAsync = promisify(execFile);
 const MAX = 256 * 1024 * 1024;
@@ -38,11 +41,47 @@ export async function contentDigestOfTree(treeRoot: string, scope: readonly stri
   return { content: contentDigest(files), files: files.length };
 }
 
-export interface CandidateOfTree { readonly candidate: string; readonly baseline: string; readonly content: string; readonly files: number }
+/** The task's start commit as `status.md` states it (LLR-015). */
+export type StartCommit =
+  /** No `Start commit` line: the baseline is `HEAD`, as before T-007. */
+  | { readonly kind: 'none' }
+  /** A commit git resolves; `id` is its full object name. */
+  | { readonly kind: 'commit'; readonly id: string }
+  /** A line whose value is not a commit of this repository. */
+  | { readonly kind: 'unreadable'; readonly value: string };
 
-/** `<HEAD>+<content>` for the working tree at `root` (LLR-004). */
-export async function candidateOfTree(root: string, scope: readonly string[]): Promise<CandidateOfTree> {
-  const baseline = (await git(root, ['rev-parse', 'HEAD'])).trim();
+/** The reason every tool gives for an unreadable start commit (LLR-016, LLR-017). */
+export const startCommitNotACommit = (value: string): string => `start commit ${value} is not a commit in this repository`;
+
+/** Reads the `Start commit` of a `status.md` text and asks git whether it is a commit. A value of another form is not passed to git. */
+export async function resolveStartCommit(root: string, statusText: string): Promise<StartCommit> {
+  const value = parseStatus(statusText).startCommit;
+  if (value === undefined) return { kind: 'none' };
+  const id = startCommitForm(value);
+  if (id === undefined) return { kind: 'unreadable', value };
+  const resolved = await git(root, ['rev-parse', '--verify', '--quiet', `${id}^{commit}`]).then((o) => o.trim(), () => '');
+  return resolved === '' ? { kind: 'unreadable', value } : { kind: 'commit', id: resolved };
+}
+
+/** The full id of `HEAD` in the tree at `root`. */
+export async function headCommit(root: string): Promise<string> {
+  return (await git(root, ['rev-parse', 'HEAD'])).trim();
+}
+
+export type TaskCandidate =
+  | { readonly kind: 'known'; readonly candidate: string; readonly baseline: string; readonly basis: 'start commit' | 'HEAD'; readonly content: string; readonly files: number }
+  | { readonly kind: 'unknown'; readonly startCommit: string; readonly reason: string };
+
+/**
+ * The candidate of `task` for the working tree at `root` (LLR-017): `<start commit>+<content>` over `scope`, or
+ * `<HEAD>+<content>` when `status.md` has no `Start commit` line; unknown when that line is not a commit. The one
+ * computation `run-role` (builder end, judging launch) and `gate` (current candidate) use.
+ */
+export async function candidateOfTask(root: string, task: string, scope: readonly string[]): Promise<TaskCandidate> {
+  const statusText = await readFile(join(root, taskDir(task), 'status.md'), 'utf-8').catch(() => '');
+  const start = await resolveStartCommit(root, statusText);
+  if (start.kind === 'unreadable') return { kind: 'unknown', startCommit: start.value, reason: startCommitNotACommit(start.value) };
+  const baseline = start.kind === 'commit' ? start.id : await headCommit(root);
   const { content, files } = await contentDigestOfTree(root, scope);
-  return { candidate: candidateId(baseline, content), baseline, content, files };
+  return { kind: 'known', candidate: candidateId(baseline, content), baseline, basis: start.kind === 'commit' ? 'start commit' : 'HEAD', content, files };
 }

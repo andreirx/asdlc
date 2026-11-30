@@ -124,3 +124,21 @@ and what the next session must know.
   for some member is decided by a readable member when one does it. A new check names which kind it is. The report of
   revise round 2 (`tasks/T-004/build-progress.md`) has the table of every such place.
 - `orient` does not follow this rule yet (F-017): its packs drop records whose selecting key cannot be read.
+
+2026-11-30 (T-007, the task's start commit). What the code does not say:
+
+- **One baseline for three tools.** `candidateOfTask` in `tools/candidate` reads `status.md` itself and is the only
+  way `run-role` (builder end, judging launch) and `gate` get a candidate; `orient`'s `diff` uses `resolveStartCommit`
+  from the same module. A new tool that needs the candidate or the diff basis calls these, never `rev-parse HEAD`.
+- **The ledger line above "Reviews before T-007 go stale after a commit" no longer applies** to a task with a
+  `Start commit`. It still applies to a task without one (T-001…T-006): their baseline is `HEAD`, as before.
+- **The line is written at launch, not at the end.** `run-role` writes `Start commit` after the locks are taken and
+  before the run record and the provider call, so a builder that commits during its run does not move it. A dry run,
+  a locked or an "already completed" request writes nothing. The write leaves `status.md` modified in the tree; the
+  manager commits it with its records.
+- **An unreadable value stops only the roles that judge.** `Start commit: zzz` (or a hex id the repository does not
+  have) is never overwritten: a builder still runs and records no `Candidate`; a reviewer or verifier is not launched;
+  `gate` lists `Start commit` unknown; `orient` delivers no diff. A session corrects or removes the line by hand —
+  also the way to restart a task from another commit (after a rebase).
+- **`view` and the lexmap hints still diff against `HEAD`** (F-018). After a builder commit they show less than the
+  reviewer's pack.

@@ -1,4 +1,4 @@
-State: reviewed
+State: verified
 Level: C
 Owner: none
 Builder conversation: b3df0391-fe96-4cdf-823e-7eca0f7c9cdc
@@ -12,3 +12,4 @@ Log:
 - 2026-11-30 built → revise (run T-013-reviewer-1 through run-role, codex/gpt-6.1-sol: R-T-013-1, Result revise, one correction in the class of the task; limit noted in task.md; first cycle)
 - 2026-11-30 revise → built (run T-013-builder-3 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-013-1; builder commit 22ba38c; the reviewer is called for the re-review, codex/gpt-6.1-sol)
 - 2026-11-30 built → reviewed (run T-013-reviewer-2 through run-role, codex/gpt-6.1-sol, continued: R-T-013-2, Result approved for the candidate of builder run T-013-builder-3)
+- 2026-11-30 reviewed → verified (run T-013-trace-verifier-1 through run-role, codex/gpt-6.1-sol: V-trace-T-013-1, Result verified for the current candidate; gate: 0 findings; waits for the owner's merge decision)

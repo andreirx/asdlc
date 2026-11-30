@@ -38,6 +38,14 @@ if (mode === 'denied') {
 } else if (mode === 'error' || mode === 'errorexit1') {
   emit({ event: 'result', result: { conversation_id: cid, status: 'ERROR', response: '', error: 'model generation terminated', duration_seconds: 1, num_turns: 1, usage: {} } });
   if (mode === 'errorexit1') process.exit(1);
+} else if (mode === 'errorgarbage' || mode === 'errorthenswitch') {
+  emit({ event: 'result', result: { conversation_id: cid, status: 'ERROR', response: '', error: 'model generation terminated', duration_seconds: 1, num_turns: 1, usage: {} } });
+  if (mode === 'errorgarbage') process.stdout.write('not json at all\\n');
+  else emit({ event: 'init', conversation_id: 'conv-other-2' });
+  process.exit(1);
+} else if (mode === 'errorswitched') {
+  emit({ event: 'result', result: { conversation_id: 'conv-other-2', status: 'ERROR', response: '', error: 'model generation terminated', duration_seconds: 1, num_turns: 1, usage: {} } });
+  process.exit(1);
 } else {
   emit({ event: 'result', result: { conversation_id: cid, status: 'SUCCESS', response: cfg.response || 'PONG\\n', duration_seconds: 1, num_turns: 1, usage: {} } });
 }
@@ -185,6 +193,14 @@ describe('AntigravityAdapter reviewed delivery', () => {
     expect(failed.status).toBe('failed');
     expect(failed.exitCode).toBe(1);
     expect(failed.error).toBe('model generation terminated');
+  });
+
+  test('R-T-013-1: exit 1, an error result and then a protocol defect: the result\'s error, not "Unknown error"', async () => {
+    for (const mode of ['errorgarbage', 'errorthenswitch', 'errorswitched']) {
+      await fakeBehaviour({ mode });
+      const failed = await adapter().run(reviewedRequest().request);
+      expect({ mode, status: failed.status, error: failed.error, sessionId: failed.providerSessionId }).toEqual({ mode, status: 'failed', error: 'model generation terminated', sessionId: 'conv-fresh-1' });
+    }
   });
 
   test('protocol defects: a non-JSON line, a missing result event', async () => {

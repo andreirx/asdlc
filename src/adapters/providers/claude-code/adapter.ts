@@ -538,7 +538,9 @@ export class ClaudeAdapter implements ProviderRunnerPort {
       const e = ev as { type?: unknown; result?: unknown; message?: unknown; session_id?: unknown; is_error?: unknown };
       if (typeof e.session_id === 'string') {
         if (sessionId !== undefined && sessionId !== e.session_id) {
-          return { finalText: resultText ?? lastAssistantText, sessionId, protocolError: `Claude session output changed session id from '${sessionId}' to '${e.session_id}'.` };
+          // The provider's message is read from the whole stream, so this return keeps it (LLR-019, R-T-013-1).
+          const streamError = claudeProviderError(stdout);
+          return { finalText: resultText ?? lastAssistantText, sessionId, ...(streamError !== undefined ? { providerError: streamError } : {}), protocolError: `Claude session output changed session id from '${sessionId}' to '${e.session_id}'.` };
         }
         sessionId = e.session_id;
       }
@@ -745,4 +747,24 @@ interface ClaudeResponse {
   sessionId?: string;
   providerError?: string;
   protocolError?: string;
+}
+
+/**
+ * Claude's own message for a failure, from every JSON line of the stream: the text of the last `result` event with
+ * `is_error: true` (LLR-019). The same reading as `extractResponse`, for its early return on a changed session id.
+ */
+function claudeProviderError(stdout: string): string | undefined {
+  let providerError: string | undefined;
+  for (const line of stdout.split('\n')) {
+    let ev: unknown;
+    try {
+      ev = JSON.parse(line.trim());
+    } catch {
+      continue;
+    }
+    if (typeof ev !== 'object' || ev === null) continue;
+    const e = ev as { type?: unknown; result?: unknown; is_error?: unknown };
+    if (e.type === 'result' && typeof e.result === 'string' && e.is_error === true) providerError = e.result || 'Claude reported an error result.';
+  }
+  return providerError;
 }

@@ -539,12 +539,10 @@ interface CodexResponse {
 function extractCodexJsonResponse(stdout: string): CodexResponse {
   let sessionId: string | undefined;
   let finalText = '';
-  let turnFailed: string | undefined;
-  let lastError: string | undefined;
-  const found = (): Pick<CodexResponse, 'sessionId' | 'providerError'> => {
-    const providerError = turnFailed ?? lastError;
-    return { ...(sessionId ? { sessionId } : {}), ...(providerError !== undefined ? { providerError } : {}) };
-  };
+  // Read from the whole stream, so a return on a protocol complaint below keeps it (R-T-013-1).
+  const providerError = codexProviderError(stdout);
+  const found = (): Pick<CodexResponse, 'sessionId' | 'providerError'> =>
+    ({ ...(sessionId ? { sessionId } : {}), ...(providerError !== undefined ? { providerError } : {}) });
   for (const line of stdout.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed) continue;
@@ -566,16 +564,36 @@ function extractCodexJsonResponse(stdout: string): CodexResponse {
       const item = event.item as Record<string, unknown>;
       if (item.type === 'agent_message' && typeof item.text === 'string') finalText = item.text;
     }
+  }
+  if (sessionId === undefined) {
+    return { finalText, ...found(), protocolError: 'Codex session output did not identify a thread.' };
+  }
+  return { finalText, ...found() };
+}
+
+/**
+ * Codex's own message for a failure, from every JSON line of the stream (a line that is not JSON is passed over): the
+ * message of the last `turn.failed`, else of the last top-level `error` event (LLR-019).
+ */
+function codexProviderError(stdout: string): string | undefined {
+  let turnFailed: string | undefined;
+  let lastError: string | undefined;
+  for (const line of stdout.split('\n')) {
+    let value: unknown;
+    try {
+      value = JSON.parse(line.trim());
+    } catch {
+      continue;
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+    const event = value as Record<string, unknown>;
     if (event.type === 'error' && typeof event.message === 'string') lastError = codexErrorSentence(event.message);
     if (event.type === 'turn.failed' && event.error && typeof event.error === 'object' && !Array.isArray(event.error)) {
       const message = (event.error as Record<string, unknown>).message;
       if (typeof message === 'string') turnFailed = codexErrorSentence(message);
     }
   }
-  if (sessionId === undefined) {
-    return { finalText, ...found(), protocolError: 'Codex session output did not identify a thread.' };
-  }
-  return { finalText, ...found() };
+  return turnFailed ?? lastError;
 }
 
 /**

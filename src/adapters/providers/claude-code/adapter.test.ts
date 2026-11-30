@@ -65,6 +65,17 @@ describe('LLR-019: a failed Claude Code call carries the provider\'s own error m
     expect(result.providerSessionId).toBe('s-1');
   });
 
+  test('R-T-013-1: an is_error result on a changed session id: the result\'s text, the first session id kept', async () => {
+    await fakeClaude([
+      '{"type":"system","subtype":"init","session_id":"s-1"}',
+      '{"type":"result","subtype":"success","is_error":true,"result":"Credit balance is too low","session_id":"s-2"}',
+    ], 1);
+    const result = await adapter().run(request());
+    expect(result.status).toBe('failed');
+    expect(result.error).toBe('Credit balance is too low');
+    expect(result.providerSessionId).toBe('s-1');
+  });
+
   test('no stated reason and no session id: the protocol complaint (unchanged behaviour)', async () => {
     await fakeClaude([], 1);
     expect((await adapter().run(request())).error).toBe('Claude session output did not identify a session.');

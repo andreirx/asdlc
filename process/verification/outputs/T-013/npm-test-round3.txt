@@ -1,0 +1,45 @@
+$ npm test   (tree: 9ca8d7ce32a8e5a6eee62612501ec4242b8dfda4 + uncommitted T-013 round-3 changes; ts-jest and node warnings filtered from this copy, exit status of npm test itself)
+
+> asdlc@0.1.0 test
+> node --experimental-vm-modules node_modules/jest/bin/jest.js
+
+  
+  
+  
+  
+  
+  
+  
+  
+  
+PASS src/adapters/providers/claude-code/adapter.test.ts
+PASS src/view/server.test.ts
+PASS src/adapters/providers/codex/adapter.test.ts
+PASS src/tools/orientation.test.ts
+PASS src/adapters/providers/antigravity/adapter.test.ts
+PASS src/core/assignments.test.ts
+PASS src/tools/run-role-provider-error.test.ts
+PASS src/tools/lock.test.ts
+PASS src/core/lexmap/eval.test.ts
+PASS src/core/lexmap/lexmap.test.ts
+PASS src/adapters/activity/capture.test.ts
+PASS src/core/packs.test.ts
+PASS src/adapters/activity/ndjson-log.test.ts
+PASS src/core/record.test.ts
+PASS src/core/transcript.test.ts
+PASS src/core/task.test.ts
+PASS src/core/lexmap/diff-view.test.ts
+PASS src/core/activity.test.ts
+PASS src/adapters/lexmap/git-working-tree.test.ts
+PASS src/tools/run-role-restart.test.ts
+PASS src/tools/current-candidate.test.ts
+PASS src/tools/run-role.test.ts
+PASS src/tools/start-commit.test.ts (6.378 s)
+PASS src/tools/gate.test.ts (20.864 s)
+
+Test Suites: 24 passed, 24 total
+Tests:       233 passed, 233 total
+Snapshots:   0 total
+Time:        21.221 s
+Ran all test suites.
+exit: 0

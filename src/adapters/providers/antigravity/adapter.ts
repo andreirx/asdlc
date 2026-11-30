@@ -519,6 +519,28 @@ function reviewedShared(common: readonly RunTextInput[]): RunTextInput {
 }
 
 /** The structured `AGY_ERROR: {...}` line agy prints on stderr for exit 3, if any. */
+/**
+ * Antigravity's own message for a failure, from every JSON line of the stream: the `error` of the last `result` event
+ * that has one (LLR-019). The same reading as `extractAntigravityResponse`, for its early returns.
+ */
+function antigravityResultError(stdout: string): string | undefined {
+  let resultError: string | undefined;
+  for (const line of stdout.split('\n')) {
+    let value: unknown;
+    try {
+      value = JSON.parse(line.trim());
+    } catch {
+      continue;
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
+    const event = value as Record<string, unknown>;
+    if (event.event !== 'result' || !event.result || typeof event.result !== 'object' || Array.isArray(event.result)) continue;
+    const error = (event.result as Record<string, unknown>).error;
+    if (typeof error === 'string' && error) resultError = error;
+  }
+  return resultError;
+}
+
 function agyErrorLine(stderr: string): string | undefined {
   const line = stderr.split('\n').find((item) => item.startsWith('AGY_ERROR:'));
   return line?.trim();
@@ -556,6 +578,11 @@ export function extractAntigravityResponse(stdout: string, expectedSessionId?: s
   let resultError: string | undefined;
   const deniedActions: string[] = [];
   let sawResult = false;
+  // A return on a protocol complaint keeps the provider's message, read from the whole stream (LLR-019, R-T-013-1).
+  const early = (protocolError: string): AntigravityResponse => {
+    const streamError = antigravityResultError(stdout);
+    return { finalText, deniedActions, ...(sessionId ? { sessionId } : {}), ...(streamError !== undefined ? { resultError: streamError } : {}), protocolError };
+  };
 
   const noteSession = (id: unknown): string | undefined => {
     if (typeof id !== 'string' || id.length === 0) return undefined;
@@ -571,17 +598,17 @@ export function extractAntigravityResponse(stdout: string, expectedSessionId?: s
     try {
       value = JSON.parse(trimmed);
     } catch {
-      return { finalText, deniedActions, ...(sessionId ? { sessionId } : {}), protocolError: 'Antigravity stream output contained a non-JSON line.' };
+      return early('Antigravity stream output contained a non-JSON line.');
     }
     if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
     const event = value as Record<string, unknown>;
     if (event.event === 'init') {
       const problem = noteSession(event.conversation_id);
-      if (problem) return { finalText, deniedActions, ...(sessionId ? { sessionId } : {}), protocolError: problem };
+      if (problem) return early(problem);
     } else if (event.event === 'result' && event.result && typeof event.result === 'object' && !Array.isArray(event.result)) {
       const result = event.result as Record<string, unknown>;
       const problem = noteSession(result.conversation_id);
-      if (problem) return { finalText, deniedActions, ...(sessionId ? { sessionId } : {}), protocolError: problem };
+      if (problem) return early(problem);
       sawResult = true;
       if (typeof result.response === 'string') finalText = result.response;
       if (typeof result.status === 'string') resultStatus = result.status;

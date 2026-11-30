@@ -1,0 +1,35 @@
+baseline: 9ca8d7ce32a8e5a6eee62612501ec4242b8dfda4 (src as in round 2, commit 436ce0d); the round-3 adapter tests copied in, adapters unchanged
+    ✓ an is_error result with no session id: the result's text, not "did not identify a session" (113 ms)
+    ✓ an is_error result with a session id: the result's text (unchanged behaviour) (112 ms)
+    ✕ R-T-013-1: an is_error result on a changed session id: the result's text, the first session id kept (120 ms)
+    ✓ no stated reason and no session id: the protocol complaint (unchanged behaviour) (159 ms)
+    Expected: "Credit balance is too low"
+    Received: "Claude session output changed session id from 's-1' to 's-2'."
+    ✓ the recorded model_not_found failure: the error is the provider's sentence, not "Unknown error" (115 ms)
+    ✓ without the turn.failed event: the sentence of the last error event (109 ms)
+    ✓ turn.failed comes before an earlier error event (115 ms)
+    ✓ a turn.failed message that is plain text, not JSON: that text (163 ms)
+    ✓ warning items only, exit 1, empty stderr: the warnings are not used (116 ms)
+    ✓ the provider's message comes before the adapter's protocol complaint (no thread id) (107 ms)
+    ✕ R-T-013-1: a changed thread id before the recorded events: the provider's sentence, the first thread id kept (134 ms)
+    ✕ R-T-013-1: a non-JSON line before the recorded events: the provider's sentence (159 ms)
+    ✓ standard error is still used when the stream states no reason (109 ms)
+    ✓ a successful run with the warning items: completed, no error (108 ms)
+    Expected: "The 'gpt-6.1-luna' model is not supported when using Codex with a ChatGPT account."
+    Received: "Codex session output changed thread id from '01a22cd1-33cf-7822-ae52-a83b648df822' to 'other-thread'."
+    Expected: "The 'gpt-6.1-luna' model is not supported when using Codex with a ChatGPT account."
+    Received: "Codex session output contained a non-JSON event."
+    ✓ one stream-json user turn carries the shared instruction as the first frame; argv maps model, effort, read-only posture (120 ms)
+    ✓ write posture and resume map to --dangerously-skip-permissions and --conversation (113 ms)
+    ✓ a resume answered in a different conversation fails (agy only warns on an unknown id) (115 ms)
+    ✓ a headless permission denial with an empty response is a failed run, not an empty success (164 ms)
+    ✓ exit 3 surfaces the AGY_ERROR line; a non-SUCCESS result surfaces its error (147 ms)
+    ✓ LLR-019: exit 1 after a result event with an error, empty stderr: the result's error, not "Unknown error" (109 ms)
+    ✕ R-T-013-1: exit 1, an error result and then a protocol defect: the result's error, not "Unknown error" (106 ms)
+    ✓ protocol defects: a non-JSON line, a missing result event (182 ms)
+    ✓ shared instruction file is prepended to the pinned prompts inside the one stdin turn (109 ms)
+    ✓ reads the live-probed shape verbatim (1 ms)
+    ✓ a run inside a target with process/ writes run-start and run-end to activity/<runId>.ndjson; without it, nothing (156 ms)
+    - Expected  - 1
+    + Received  + 1
+Tests:       4 failed, 21 passed, 25 total

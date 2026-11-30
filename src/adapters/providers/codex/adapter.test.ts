@@ -85,6 +85,21 @@ describe('LLR-019: a failed Codex call carries the provider\'s own error message
     expect(result.error).toBe(MODEL_NOT_FOUND_SENTENCE);
   });
 
+  test('R-T-013-1: a changed thread id before the recorded events: the provider\'s sentence, the first thread id kept', async () => {
+    await fakeCodex([RECORDED_MODEL_NOT_FOUND[0]!, '{"type":"thread.started","thread_id":"other-thread"}', ...RECORDED_MODEL_NOT_FOUND.slice(1)], 1);
+    const result = await adapter().run(request());
+    expect(result.status).toBe('failed');
+    expect(result.error).toBe(MODEL_NOT_FOUND_SENTENCE);
+    expect(result.providerSessionId).toBe('01a22cd1-33cf-7822-ae52-a83b648df822');
+  });
+
+  test('R-T-013-1: a non-JSON line before the recorded events: the provider\'s sentence', async () => {
+    await fakeCodex([RECORDED_MODEL_NOT_FOUND[0]!, 'not json', ...RECORDED_MODEL_NOT_FOUND.slice(1)], 1);
+    const result = await adapter().run(request());
+    expect(result.status).toBe('failed');
+    expect(result.error).toBe(MODEL_NOT_FOUND_SENTENCE);
+  });
+
   test('standard error is still used when the stream states no reason', async () => {
     await fakeCodex([RECORDED_MODEL_NOT_FOUND[0]!], 2, 'codex: unexpected argument\n');
     expect((await adapter().run(request())).error).toBe('codex: unexpected argument\n');

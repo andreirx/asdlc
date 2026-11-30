@@ -69,3 +69,37 @@ NOT RUN: a live call to a provider. No real Codex, Claude or Antigravity call wa
 stream lines in the tests follow their adapters' parsers and are not recorded failures. Copilot has no test (no
 change). `input/procedure.md` defines no test phase; `npm test` is the suite used. Temporary roots
 (`/private/tmp/T-013-*`, the baseline worktree) are removed.
+
+## 2026-11-30, run T-013-builder-3 (purpose revise, R-T-013-1)
+
+Baseline: `9ca8d7c`; `src/` there is as in round 2 (`436ce0d`). The limit set in task.md is kept: the reviewer's
+smallest correction only, with one test per changed path. No other protocol case was added.
+
+**The rule that closes the class.** Each parser reads the provider's failure message from the whole captured stream.
+It does not take it only from the lines it read before a protocol complaint. A return on a complaint therefore keeps
+the message, and the complaint, the session id first seen, the failed status and the empty output are unchanged.
+
+- `codex/adapter.ts`: `codexProviderError(stdout)` reads every JSON line: the last `turn.failed`, else the last
+  top-level `error`. `extractCodexJsonResponse` uses it for all its returns. The collection inside the loop from round
+  2 is moved into this function.
+- `claude-code/adapter.ts`: `claudeProviderError(stdout)` reads the last `is_error` result. The return on a changed
+  session id now carries it. That is the parser's only early return: a line that is not JSON is passed over there.
+- `antigravity/adapter.ts`: `antigravityResultError(stdout)` reads the last `result` error. The three early returns
+  (a line that is not JSON; a changed id on `init`; a changed id on `result`) go through `early(…)`, which carries it as
+  `resultError`. `buildResult` uses `resultError` only on a non-zero exit (round 2). The zero-exit cases are unchanged:
+  there the protocol complaint is still the error.
+- Tests:
+  - Codex: a changed thread id, and a line that is not JSON, before the recorded events. Each gives the sentence; the
+    first thread id is kept.
+  - Claude: an `is_error` result on a changed session id gives its text; `s-1` is kept.
+  - Antigravity, exit 1, one case per early return: an error result then a line that is not JSON; an error result then
+    an `init` with another id; an error result with another id. Each gives `model generation terminated`; the first
+    id is kept.
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| New tests fail before the correction | jest `--verbose src/adapters/providers` in a temporary worktree at `9ca8d7c` (adapters of round 2), with the round-3 test files | the 4 new tests fail; the other 21 pass | 4 failed (each gets the protocol complaint, or for Antigravity not the result's error), 21 passed | EXECUTED | `process/verification/outputs/T-013/baseline-before-revise.txt` |
+| Typecheck | `npm run typecheck` | exit 0 | exit 0 | EXECUTED | `process/verification/outputs/T-013/typecheck-round3.txt` |
+| Full suite, with the exit-criterion test | `npm test` | all pass | 24 suites, 233 tests passed, exit 0 | EXECUTED | `process/verification/outputs/T-013/npm-test-round3.txt` |
+
+NOT RUN: live provider calls, as in round 2. The temporary worktree `/private/tmp/T-013-baseline-r3` is removed.

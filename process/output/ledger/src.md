@@ -194,3 +194,10 @@ and what the next session must know.
   Their message is often the API's JSON body as text; the sentence is its `error.message`.
 - **`Unknown error` after T-013** means the provider stated nothing on its stream or stderr. The raw log under
   `process/.local/logs/` is then the only place to look.
+
+2026-11-30 (T-013 revise round, R-T-013-1). What the code does not say:
+
+- **The provider's failure message is read from the whole stream, apart from the parse loop.** These functions
+  are `codexProviderError`, `claudeProviderError` and `antigravityResultError`. A parser can stop early on a protocol
+  complaint (a changed id, a line that is not JSON) and still carry the provider's reason. A new early return in a
+  parser keeps that message: in Antigravity it goes through `early(…)`.

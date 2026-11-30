@@ -1,4 +1,4 @@
-State: built
+State: reviewed
 Level: C
 Owner: none
 Builder conversation: 5dd12349-c346-412c-9062-fb06f5de319d
@@ -15,3 +15,4 @@ Log:
 - 2026-11-30 revise → built (run T-004-builder-4 through run-role, purpose revise, builder commits 102d424 and e62a372: the unknown-key class closed with one rule, every gathering place listed in the report; F-017 opened by the builder for orient; the manager re-ran typecheck (0 errors) and the suite (186 tests); bookkeeper runs 2–5 wrote S-T-004-builder-1…4; a reviewer session, purpose re-review, is called)
 - 2026-11-30 stays built (review R-T-004-3, codex/gpt-6.1-sol, separate read-only fresh session: Result escalate — the correction of R-T-004-2 passes; one reporting instance of the unknown-key class remains (an unreadable decision beside a readable approval is not listed); third cycle on the class, so the scope is frozen: follow-up task T-008 proposed, the owner is asked. The review also saw the gate report the manager's commit 32cc0cb of assignments.md as an edit under input/ by bookkeeper run 2: the commit and the run start fall in the same second)
 - 2026-11-30 stays built: the owner deferred the remaining instance of R-T-004-3 to T-008 and adopted waiver W-001 (human-2026-11-30-17-02.txt); the reviewer is called once more for a verdict on that scope
+- 2026-11-30 built → reviewed (review R-T-004-4, codex/gpt-6.1-sol, separate read-only fresh session: Result approved within the owner's narrowed scope; no file under src/ changed since R-T-004-3. Next for this task: trace verification (the verifiers have no model in assignments.md, F-012), then the human gate at merge. The review names baseline 96605f4; later manager commits make it read stale until T-007)

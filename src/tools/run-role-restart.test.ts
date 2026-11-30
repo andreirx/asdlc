@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { candidateOfTask, type TaskCandidate } from './candidate.js';
 import { init } from './init.js';
+import { writeFixtureAssignments } from './test-fixtures.js';
 
 /** The candidate of a task that has one (LLR-017); a test that meets an unknown candidate fails here. */
 const known = (c: TaskCandidate): Extract<TaskCandidate, { kind: 'known' }> => { if (c.kind !== 'known') throw new Error(c.reason); return c; };
@@ -52,6 +53,7 @@ describe('run-role: interruption and restart with a fake provider process', () =
     const git = (...args: string[]): Promise<unknown> => execFile('git', ['-C', repo, ...args]);
     await git('init', '-q'); await git('config', 'user.email', 't@example.com'); await git('config', 'user.name', 't');
     await init(repo);
+    await writeFixtureAssignments(repo); // F-019: the test's own models, not the owner's
     await mkdir(join(repo, 'src')); await writeFile(join(repo, 'src/orders.ts'), 'export const one = 1;\n');
     await mkdir(join(repo, 'process/output/tasks/T-B'), { recursive: true });
     await writeFile(join(repo, 'process/output/tasks/T-B/task.md'), '# T-B\n\nFiles: src/\n\nAcceptance: built exists.\n');

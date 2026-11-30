@@ -13,6 +13,7 @@ import { RunStatus } from '../core/run-record.js';
 import { candidateOfTask, type TaskCandidate } from './candidate.js';
 import { runGate } from './gate.js';
 import { init } from './init.js';
+import { writeFixtureAssignments } from './test-fixtures.js';
 import { orient } from './orient.js';
 import { runRole, type RunRoleOutcome } from './run-role.js';
 
@@ -62,7 +63,8 @@ describe('a task\'s start commit (T-007)', () => {
     repo = await mkdtemp('/private/tmp/T-007-start-');
     await execFile('git', ['-C', repo, 'init', '-q']);
     await git('config', 'user.email', 't@example.com'); await git('config', 'user.name', 't');
-    await init(repo); // the template: builder claude, reviewer codex
+    await init(repo);
+    await writeFixtureAssignments(repo); // F-019: the test's own models (builder claude, reviewer codex), not the owner's
     await write('src/orders.ts', 'export function settleOrder() { return 1; }\n');
     await write('lib/a.ts', 'export const a = 1;\n');
     await write('process/output/tasks/T-B/task.md', '# T-B\n\nHLR: HLR-000\nFiles: src/\nMust not change: lib/\n\nAcceptance: settleOrder returns 2.\n');

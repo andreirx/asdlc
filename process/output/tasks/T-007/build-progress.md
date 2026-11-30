@@ -74,3 +74,64 @@ lose the reason each tool must print.
 - `view` (`/api/diff`) and the lexmap hints still diff against `HEAD` (F-018, not in T-007's exit criterion).
 - A `status.md` whose header is damaged reads as "no Start commit line", so the baseline falls back to `HEAD`.
 - `npm test` is red on one pre-existing assertion (F-019); the gate's "tests pass" claim must cite that.
+
+## 2026-11-30 — round 2 (the two preservation corrections appended to task.md)
+
+Baseline: `HEAD` e2ada1a; the round-1 work (6c1d5f1) is kept as it is. Launched by hand by the manager (run-role
+could not read `assignments.md`), same builder conversation. Pre-existing untracked: `.obsidian/` (not mine, not
+committed).
+
+### Outcome
+
+1. **F-019.** Each test that needs an assignment writes its own table (`writeFixtureAssignments`, in the new
+   `src/tools/test-fixtures.ts`) into its temporary repository after `init`: `run-role.test.ts`,
+   `run-role-restart.test.ts`, `start-commit.test.ts`. No assertion changed; the fixture names the models the
+   assertions already expected. Rule: a test never depends on the models the template's `assignments.md` names.
+   F-019 is closed.
+2. **Table reader.** `tableWithHeader` (`src/core/packs.ts`) finds a table by the cells of its header row (trimmed,
+   inner spaces as one), then takes the `|` lines that follow; separator rows of dashes are dropped at any width. The
+   callers give cells: `['Role']` (assignments), `['Word']`, `['Role', 'D']`, `['Role, purpose']` (packs). Rule: a
+   table is found by its header cells, never by a literal string of the row. The only other reader of a Markdown
+   table in `src/` is the gate's evidence-line reader, which works line by line on labels and paths and does not use
+   a header (`reportEvidencePaths`, inspected).
+
+### Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Types | `npm run typecheck` | exit 0 | exit 0 | EXECUTED | process/verification/outputs/T-007/round2-typecheck.txt |
+| Whole suite | `npm test` | all pass | 201 passed, 20 suites, exit 0 | EXECUTED | process/verification/outputs/T-007/round2-npm-test.txt |
+| Whatever models the template names | `jest` (whole suite) in a temporary worktree at e2ada1a with this round's `src/`, the template's `assignments.md` models renamed to `owner-model-a/b/c` and its cells padded | all pass | 201 passed, exit 0 | EXECUTED | process/verification/outputs/T-007/round2-other-template-models.txt |
+| The new reader tests fail on the old reader | `jest src/core/packs.test.ts src/core/assignments.test.ts` in a temporary worktree at e2ada1a with only the new test files | the 3 new tests fail | 3 failed, 8 passed | EXECUTED | process/verification/outputs/T-007/round2-baseline-table-reader.txt |
+| run-role resolves the builder on this repository | `npm run asdlc -- run-role --role builder --task T-007 --purpose implement --dry-run` | Provider claude, model from the owner's padded file | "Provider claude, model claude-opus-5-5, effort high ("Default" column of assignments.md)", exit 0 | EXECUTED | process/verification/outputs/T-007/round2-run-role-dry-run.txt |
+
+Both temporary worktrees (`/private/tmp/T-007-baseline-*`, `/private/tmp/T-007-models-*`) were removed;
+`git worktree list` shows one.
+
+### Requirements → tests
+
+| Correction | Exit clause | Test | Result |
+|---|---|---|---|
+| F-019 | `npm test` passes whatever models the template names | the suite, with renamed models in the template (row 3 above) | PASS |
+| Table reader | same result for a table and the same table padded, `assignments.md` | `src/core/assignments.test.ts` "a table with its cells padded …" (every role × 4 column words, on the test table, the fixture and the template) | PASS |
+| Table reader | same for `packs.md` | `src/core/packs.test.ts` "packs.md with its cells padded …" (`parsePacks` equal) | PASS |
+| Table reader | whole cells, spacing, separator width, prose ignored | `src/core/packs.test.ts` "matches whole header cells …" | PASS |
+| Table reader | `run-role … --dry-run` on this repository resolves the builder | row 5 above | PASS |
+
+### Files changed and why (round 2)
+
+- `src/core/packs.ts` — `tableWithHeader` by header cells; `rows` over lines; `cellsOf`, `isSeparator`. Correction 2.
+- `src/core/assignments.ts` — the caller passes `['Role']`. Correction 2.
+- `src/tools/test-fixtures.ts` (new) — `FIXTURE_ASSIGNMENTS`, `writeFixtureAssignments`, `padTables`; test use only.
+  One line: users are the three run-role test files (fixture) and two core tests (`padTables`); force: F-019's rule
+  and the padded-table case need one table and one padding rule; three copies of the table were rejected because
+  copies drift apart.
+- `src/tools/run-role.test.ts`, `run-role-restart.test.ts`, `start-commit.test.ts` — write the fixture after
+  `init`. Correction 1.
+- `src/core/packs.test.ts`, `src/core/assignments.test.ts` — the tests above. Correction 2.
+- `process/output/findings/F-019.md` — `Status` closed. `process/output/ledger/src.md` — round-2 entry.
+
+### Not covered
+
+- A table with alignment colons in its separator (`|:---|`) is still read as a row of cells; neither file uses one.
+- Header cells are compared with their case; the files' headers are `Role`, `Word`, `D`.

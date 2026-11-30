@@ -1,0 +1,7 @@
+FAIL src/core/assignments.test.ts
+  ● resolveAssignment › a table with its cells padded, as an editor saves it, resolves every role and column the same (T-007, second correction)
+FAIL src/core/packs.test.ts
+  ● a table is found by the cells of its header row (T-007, second correction) › packs.md with its cells padded, as an editor saves it, reads the same
+  ● a table is found by the cells of its header row (T-007, second correction) › matches whole header cells, whatever the spacing and the separator width; prose around is ignored
+Tests:       3 failed, 8 passed, 11 total
+(run at e2ada1a with only the new test files copied in)

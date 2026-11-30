@@ -12,6 +12,7 @@ import { transcriptRelPath } from '../core/layout.js';
 import { accountingOf, RunStatus } from '../core/run-record.js';
 import { candidateOfTask, type TaskCandidate } from './candidate.js';
 import { init } from './init.js';
+import { writeFixtureAssignments } from './test-fixtures.js';
 import { readLock, releaseLock, takeLock } from './lock.js';
 import { orient, renderAccounting } from './orient.js';
 import { runRole, type RunRoleOutcome } from './run-role.js';
@@ -55,7 +56,8 @@ describe('run-role with a fake provider', () => {
     claude = new FakeProvider(); codex = new FakeProvider();
     repo = await mkdtemp('/private/tmp/T-003-run-');
     await git(repo, 'init', '-q'); await git(repo, 'config', 'user.email', 't@example.com'); await git(repo, 'config', 'user.name', 't');
-    await init(repo); // the template: AGENTS.md, process/, assignments (builder claude, reviewer and bookkeeper codex)
+    await init(repo); // the template: AGENTS.md, process/
+    await writeFixtureAssignments(repo); // F-019: the test's own models (builder claude, reviewer and bookkeeper codex), not the owner's
     await write('src/orders.ts', 'export function settleOrder() { return 1; }\n');
     await write('lib/a.ts', 'export const a = 1;\n');
     await write('process/output/tasks/T-A/task.md', '# T-A\n\nFiles: lib/\n\nAcceptance: a is 2.\n');

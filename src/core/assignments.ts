@@ -25,7 +25,7 @@ const PAIR = /^([a-z][a-z0-9-]*)\s*\/\s*([A-Za-z0-9][A-Za-z0-9._-]*)/;
  * followed to that role's `Default` cell.
  */
 export function resolveAssignment(text: string, role: Role, columnWord?: string): Assignment {
-  const table = tableWithHeader(text, '| Role |');
+  const table = tableWithHeader(text, ['Role']);
   const header = table[0];
   if (!header) return { kind: 'unassigned', reason: 'assignments.md has no role table' };
   const want = (columnWord ?? 'default').toLowerCase();

@@ -142,3 +142,11 @@ and what the next session must know.
   also the way to restart a task from another commit (after a rebase).
 - **`view` and the lexmap hints still diff against `HEAD`** (F-018). After a builder commit they show less than the
   reviewer's pack.
+
+2026-11-30 (T-007 round 2: the table reader, the test fixture). What the code does not say:
+
+- **Tables are found by header cells.** `tableWithHeader(text, ['Role'])` matches the first `|` line whose first
+  cells, trimmed and with inner spaces as one, equal those given; the table is the `|` lines after it. An editor that
+  pads cells or widens the separator changes nothing. A new reader of a table in a human file uses it the same way.
+- **Tests own their assignments.** A test that runs `run-role` writes `FIXTURE_ASSIGNMENTS` (`tools/test-fixtures`)
+  after `init`. The owner's model names, in the template or in `process/input/`, never decide a test.

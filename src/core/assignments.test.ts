@@ -4,7 +4,9 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { TEMPLATE_DIR } from '../tools/init.js';
+import { FIXTURE_ASSIGNMENTS, padTables } from '../tools/test-fixtures.js';
 import { resolveAssignment } from './assignments.js';
+import { ROLES } from './task.js';
 
 const TABLE = `# Assignments
 
@@ -48,4 +50,16 @@ describe('resolveAssignment', () => {
     expect(resolveAssignment(text, 'builder').kind).toBe('assigned');
     expect(resolveAssignment(text, 'reviewer').kind).toBe('assigned');
   });
+  it('a table with its cells padded, as an editor saves it, resolves every role and column the same (T-007, second correction)', async () => {
+    const template = await readFile(join(TEMPLATE_DIR, 'process/input/assignments.md'), 'utf-8');
+    for (const text of [TABLE, FIXTURE_ASSIGNMENTS, template]) {
+      const padded = padTables(text);
+      expect(padded).toMatch(/^\| Role +\| Default +\|/m);
+      for (const role of ROLES) for (const column of [undefined, 'straightforward', 'big', 'cheap']) {
+        expect(resolveAssignment(padded, role, column)).toEqual(resolveAssignment(text, role, column));
+      }
+    }
+    expect(resolveAssignment(padTables(TABLE), 'builder')).toEqual({ kind: 'assigned', provider: 'claude', model: 'claude-opus-5-5', effort: 'high', column: 'Default' });
+  });
 });
+

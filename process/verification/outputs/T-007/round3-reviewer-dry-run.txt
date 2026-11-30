@@ -1,0 +1,23 @@
+Dry run: reviewer on T-007 — nothing is launched and no file is written.
+Provider codex, model gpt-6.1-sol ("Default" column of assignments.md).
+Run id: T-007-reviewer-2. Conversation: continue 01a22d0b-912f-7432-a566-5657ba647eab.
+Candidate: 4ef52f99320d7997dcf7f43942092830961163e5+f64bd08ee2fb09c32440d860c723247ea4c59201649dabe703aa74fcf713a3a1 (the working tree now).
+The newest builder run that recorded a candidate, T-007-builder-2, recorded 6c1d5f14f1b14ed19dae1cf2dfab9162be9a665e+41144ccd25182aedbf2b85fffe717471b195f1cb6ddd55213164d145883a88be; the working tree is now 4ef52f99320d7997dcf7f43942092830961163e5+f64bd08ee2fb09c32440d860c723247ea4c59201649dabe703aa74fcf713a3a1.
+Command (in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc):
+  codex exec --sandbox read-only -C '/Users/apple/Documents/APLICATII BIJUTERIE/asdlc' resume 01a22d0b-912f-7432-a566-5657ba647eab --model gpt-6.1-sol --json -
+Standard input: 242735 bytes (the pack and the task context).
+Pack:
+role,task,purpose,selector,path,bytes,sha256
+reviewer,T-007,,entry,AGENTS.md,4168,b29349cccb6ecc3333105e5adbda7bc26b761d5cbc8a7ea1ff15c8313de8e387
+reviewer,T-007,,rules,process/prompts/system.md,29903,3773a2691071f7bae230acdaec11fc25412943a465ea586e3c2c6af2c75776e3
+reviewer,T-007,,role,process/prompts/roles/reviewer.md,2667,830654976f47739171c08e3443576f924413535564a7ff33605d16a4eba7ed6a
+reviewer,T-007,,diff,"(git diff 4ef52f99320d7997dcf7f43942092830961163e5 (the task's start commit) + untracked in scope; session summaries, task status files and local state excluded)",162232,61a14e5e27dc75fa11f36ccad369aa0ead3c8f52624b3906d965261b14ed268b
+reviewer,T-007,,report,process/output/tasks/T-007/build-progress.md,11441,98289493b48be0528c8759813e83dfcd3299c0658706b9b3ee3e4092cb615b2d
+reviewer,T-007,,task,process/output/tasks/T-007/task.md,3371,a7f6e633876ee6fd233fa5e639db1767f7eb0169e56f8130ebb6e6cd03e96a06
+reviewer,T-007,,task,process/output/tasks/T-007/status.md,2449,4542708e77e823d1e990713bd7994397294aaecf76bd7aba99964c3364fed4fc
+reviewer,T-007,,hlrs,process/input/hlr/HLR-000-asdlc.md,17236,2614fd8d2ed1a8123b70bdad3e06e0a19ca64aa30a137f2ed8baf76895f068b1
+reviewer,T-007,,llrs,process/output/llr/LLR-015.md,3609,0019b6c8fad461a068935b2f8c67a0820b1a3969433fddb5a1bff91c4fb6ab07
+reviewer,T-007,,llrs,process/output/llr/LLR-016.md,1557,1b3f908c637edb5e0af87cad5500b24051323af69db9d37739788b2591c6a419
+reviewer,T-007,,llrs,process/output/llr/LLR-017.md,1948,1398cfbfa98ea97b38a3a587f2ae9c6a119ed737cf7ac08cf2c6ab85660c03d9
+reviewer,T-007,,total,11 files,240581,
+exit 0

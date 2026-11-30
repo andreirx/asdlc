@@ -1,0 +1,22 @@
+    ✓ exit criterion: after a builder commit, the reviewer's pack holds the whole diff and the earlier review still names the current candidate (850 ms)
+      ✓ the first builder run writes HEAD before the provider is called; a later run, after a commit, leaves it (404 ms)
+      ✓ a line that is there is never changed, readable or not; an unreadable one leaves the builder's candidate unrecorded (166 ms)
+      ✓ a reviewer run writes none; a builder run that is not launched writes none (283 ms)
+      ✓ holds an uncommitted edit, and the same edit after it is committed (357 ms)
+      ✓ with no Start commit the basis is HEAD and says so; a committed edit is then not in the diff (305 ms)
+      ✓ a clean tree at the start commit is reported as no candidate; an unreadable start commit delivers no diff (284 ms)
+      ✓ a commit of the work leaves the candidate; an in-scope edit moves it; an out-of-scope commit does not (540 ms)
+      ✓ with no Start commit the baseline is HEAD; with an unreadable one the candidate is unknown (313 ms)
+      ✓ an unreadable start commit: gate lists it unknown, makes no finding of it; run-role launches no reviewer (214 ms)
+      ✕ no space after the colon: run-role fills it and says so in its output and in the run record (229 ms)
+      ✕ no space after the colon: orient and gate fall back to HEAD and say so; a reviewer launched on it is told (238 ms)
+      ✕ spaces after the colon: run-role fills it and says so in its output and in the run record (265 ms)
+      ✕ spaces after the colon: orient and gate fall back to HEAD and say so; a reviewer launched on it is told (212 ms)
+      ✕ an absent line gives no warning from any of the three tools (tasks from before T-007) (258 ms)
+  ● a task's start commit (T-007) › a Start commit line with an empty value: read as not recorded, never silently (the owner's disposition of R-T-007-1) › no space after the colon: run-role fills it and says so in its output and in the run record
+  ● a task's start commit (T-007) › a Start commit line with an empty value: read as not recorded, never silently (the owner's disposition of R-T-007-1) › no space after the colon: orient and gate fall back to HEAD and say so; a reviewer launched on it is told
+  ● a task's start commit (T-007) › a Start commit line with an empty value: read as not recorded, never silently (the owner's disposition of R-T-007-1) › spaces after the colon: run-role fills it and says so in its output and in the run record
+  ● a task's start commit (T-007) › a Start commit line with an empty value: read as not recorded, never silently (the owner's disposition of R-T-007-1) › spaces after the colon: orient and gate fall back to HEAD and say so; a reviewer launched on it is told
+  ● a task's start commit (T-007) › a Start commit line with an empty value: read as not recorded, never silently (the owner's disposition of R-T-007-1) › an absent line gives no warning from any of the three tools (tasks from before T-007)
+Tests:       5 failed, 10 passed, 15 total
+(run at 2cea653 with only the round-3 start-commit.test.ts copied in)

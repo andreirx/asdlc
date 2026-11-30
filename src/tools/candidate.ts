@@ -14,7 +14,9 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { candidateId, contentDigest, inCandidateScope, type CandidateFile } from '../core/candidate.js';
 import { taskDir } from '../core/layout.js';
-import { parseStatus, startCommitForm } from '../core/task.js';
+import { BLANK_START_COMMIT, parseStatus, startCommitForm } from '../core/task.js';
+
+export { BLANK_START_COMMIT };
 
 const execFileAsync = promisify(execFile);
 const MAX = 256 * 1024 * 1024;
@@ -43,8 +45,11 @@ export async function contentDigestOfTree(treeRoot: string, scope: readonly stri
 
 /** The task's start commit as `status.md` states it (LLR-015). */
 export type StartCommit =
-  /** No `Start commit` line: the baseline is `HEAD`, as before T-007. */
-  | { readonly kind: 'none' }
+  /**
+   * No start commit recorded: the baseline is `HEAD`, as before T-007. `blank`: the line is there with an empty value
+   * (every tool that falls back to `HEAD` for it warns, `BLANK_START_COMMIT`); otherwise the line is absent.
+   */
+  | { readonly kind: 'none'; readonly blank: boolean }
   /** A commit git resolves; `id` is its full object name. */
   | { readonly kind: 'commit'; readonly id: string }
   /** A line whose value is not a commit of this repository. */
@@ -55,8 +60,9 @@ export const startCommitNotACommit = (value: string): string => `start commit ${
 
 /** Reads the `Start commit` of a `status.md` text and asks git whether it is a commit. A value of another form is not passed to git. */
 export async function resolveStartCommit(root: string, statusText: string): Promise<StartCommit> {
-  const value = parseStatus(statusText).startCommit;
-  if (value === undefined) return { kind: 'none' };
+  const status = parseStatus(statusText);
+  const value = status.startCommit;
+  if (value === undefined) return { kind: 'none', blank: status.startCommitBlank };
   const id = startCommitForm(value);
   if (id === undefined) return { kind: 'unreadable', value };
   const resolved = await git(root, ['rev-parse', '--verify', '--quiet', `${id}^{commit}`]).then((o) => o.trim(), () => '');
@@ -69,7 +75,9 @@ export async function headCommit(root: string): Promise<string> {
 }
 
 export type TaskCandidate =
-  | { readonly kind: 'known'; readonly candidate: string; readonly baseline: string; readonly basis: 'start commit' | 'HEAD'; readonly content: string; readonly files: number }
+  | { readonly kind: 'known'; readonly candidate: string; readonly baseline: string; readonly basis: 'start commit' | 'HEAD'; readonly content: string; readonly files: number;
+      /** The baseline is `HEAD` because the `Start commit` line has an empty value. */
+      readonly blankStartCommit: boolean }
   | { readonly kind: 'unknown'; readonly startCommit: string; readonly reason: string };
 
 /**
@@ -83,5 +91,5 @@ export async function candidateOfTask(root: string, task: string, scope: readonl
   if (start.kind === 'unreadable') return { kind: 'unknown', startCommit: start.value, reason: startCommitNotACommit(start.value) };
   const baseline = start.kind === 'commit' ? start.id : await headCommit(root);
   const { content, files } = await contentDigestOfTree(root, scope);
-  return { kind: 'known', candidate: candidateId(baseline, content), baseline, basis: start.kind === 'commit' ? 'start commit' : 'HEAD', content, files };
+  return { kind: 'known', candidate: candidateId(baseline, content), baseline, basis: start.kind === 'commit' ? 'start commit' : 'HEAD', content, files, blankStartCommit: start.kind === 'none' && start.blank };
 }

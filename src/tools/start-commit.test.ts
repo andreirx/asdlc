@@ -14,8 +14,8 @@ import { candidateOfTask, type TaskCandidate } from './candidate.js';
 import { runGate } from './gate.js';
 import { init } from './init.js';
 import { writeFixtureAssignments } from './test-fixtures.js';
-import { orient } from './orient.js';
-import { runRole, type RunRoleOutcome } from './run-role.js';
+import { orient, renderOrientation } from './orient.js';
+import { renderRunRole, runRole, type RunRoleOutcome } from './run-role.js';
 
 const execFile = promisify(execFileCallback);
 
@@ -233,4 +233,61 @@ describe('a task\'s start commit (T-007)', () => {
     expect(old.result?.candidate).not.toBe(built.candidate);
     expect(old.result?.stale).toEqual([`process/verification/reviews/R-T-B-1.md (names ${built.candidate})`]);
   });
+
+  describe('a Start commit line with an empty value: read as not recorded, never silently (the owner\'s disposition of R-T-007-1)', () => {
+    const WARNING = 'status.md has a Start commit line with an empty value, read as not recorded';
+    // Both forms an editor leaves: nothing after the colon (not a key line for readHeader), and only spaces after it.
+    for (const [form, line] of [['no space after the colon', 'Start commit:\n'], ['spaces after the colon', 'Start commit:   \n']] as const) {
+      it(`${form}: run-role fills it and says so in its output and in the run record`, async () => {
+        await setStatus(line);
+        const args = { root: repo, role: 'builder' as const, task: 'T-B', purpose: 'implement' as const };
+        const out = ran(await runRole(args, deps()));
+        const status = await read(STATUS);
+        expect(await startLine()).toBe(c0);
+        expect(status.match(/^start commit:/gim)).toHaveLength(1); // filled in place, not added beside it
+        expect(status).toContain('Reviewer conversation: none\nStart commit: ');
+        const said = `${WARNING}: run-role wrote ${c0} (HEAD at launch) into it.`;
+        expect(out.notes).toContain(said);
+        expect(renderRunRole(args, out)).toContain(said);
+        expect(await read(out.runRecord)).toContain(said);
+      });
+
+      it(`${form}: orient and gate fall back to HEAD and say so; a reviewer launched on it is told`, async () => {
+        await setStatus(line);
+        await write('src/orders.ts', 'export function settleOrder() { return 2; }\n');
+        const pack = await orient({ root: repo, role: 'reviewer', task: 'T-B' });
+        expect(pack.missing).toContainEqual({ selector: 'diff', note: `${WARNING}: the diff is taken against HEAD` });
+        expect(renderOrientation({ root: repo, role: 'reviewer', task: 'T-B' }, pack)).toContain(`diff: ${WARNING}: the diff is taken against HEAD`);
+        expect(pack.files.find((f) => f.selector === 'diff')?.path).toContain('git diff HEAD');
+        const g = await runGate({ root: repo, task: 'T-B', enforce: false, now: () => '2026-11-30T12:00:00.000Z' });
+        const gateSays = `${WARNING} (${STATUS}): the current candidate's baseline is HEAD`;
+        expect(g.result?.warnings).toEqual([gateSays]);
+        expect(g.text).toContain(`## Warnings\n\n- ${gateSays}\n`);
+        expect(g.result?.candidate?.startsWith(`${c0}+`)).toBe(true); // HEAD is c0 here
+        ran(await runRole({ root: repo, role: 'reviewer', task: 'T-B' }, deps()));
+        const told = `${WARNING}: the candidate's baseline is HEAD (${c0}). A builder run of this task fills the line.`;
+        expect(stdinOf(codex.calls[0]!)).toContain(told);
+        expect(await read('process/output/tasks/T-B/runs/T-B-reviewer-1.md')).toContain(told);
+        expect(await read(STATUS)).toContain(`Reviewer conversation: none\n${line}`); // a reviewer never fills it: the line is as it was
+      });
+    }
+
+    it('an absent line gives no warning from any of the three tools (tasks from before T-007)', async () => {
+      await write('src/orders.ts', 'export function settleOrder() { return 2; }\n');
+      const pack = await orient({ root: repo, role: 'reviewer', task: 'T-B' });
+      expect(pack.missing.filter((m) => m.note.includes('empty value'))).toEqual([]);
+      const g = await runGate({ root: repo, task: 'T-B', enforce: false, now: () => '2026-11-30T12:00:00.000Z' });
+      expect(g.result?.warnings).toEqual([]);
+      expect(g.text).not.toContain('## Warnings');
+      const reviewed = ran(await runRole({ root: repo, role: 'reviewer', task: 'T-B' }, deps()));
+      expect(stdinOf(codex.calls[0]!)).not.toContain('empty value');
+      expect(reviewed.notes.join('\n')).not.toContain('empty value');
+      const args = { root: repo, role: 'builder' as const, task: 'T-B', purpose: 'implement' as const };
+      const built = ran(await runRole(args, deps()));
+      expect(await startLine()).toBe(c0);
+      expect(renderRunRole(args, built)).not.toContain('empty value');
+      expect(await read(built.runRecord)).not.toContain('empty value');
+    });
+  });
 });
+

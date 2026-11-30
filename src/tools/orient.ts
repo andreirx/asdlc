@@ -18,7 +18,7 @@ import { INPUT_DIR, OUTPUT_DIR, PROMPTS_DIR, REVIEWER_EXCLUDED, REVIEWER_EXCLUDE
 import { packWords, neverSees, parsePacks } from '../core/packs.js';
 import { headerList, headerValue, readHeader, UNKNOWN } from '../core/record.js';
 import { legalTransitions, parseStatus, type Level, type Purpose, type Role } from '../core/task.js';
-import { resolveStartCommit, startCommitNotACommit } from './candidate.js';
+import { BLANK_START_COMMIT, resolveStartCommit, startCommitNotACommit } from './candidate.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -146,6 +146,7 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
         const start = await resolveStartCommit(root, statusText ?? '');
         if (start.kind === 'unreadable') { missing.push({ selector: word, note: startCommitNotACommit(start.value) }); break; }
         const basis = start.kind === 'commit' ? start.id : 'HEAD';
+        if (start.kind === 'none' && start.blank) missing.push({ selector: word, note: `${BLANK_START_COMMIT}: the diff is taken against HEAD` });
         let text: string | undefined;
         try {
           // The whole tracked diff minus what a reviewer never receives (PROCESS.md §3): an out-of-scope change is

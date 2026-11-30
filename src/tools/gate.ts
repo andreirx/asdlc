@@ -106,6 +106,7 @@ export async function gatherFacts(root: string, task: string, now: string): Prom
   const computed = filesKnown ? await candidateOfTask(root, task, headerList(taskHeader, 'Files')).catch(() => undefined) : undefined;
   const currentCandidate = computed?.kind === 'known' ? computed.candidate : undefined;
   const unreadableStartCommit = computed?.kind === 'unknown' ? computed.startCommit : undefined;
+  const blankStartCommit = computed?.kind === 'known' && computed.blankStartCommit;
 
   const t = esc(task);
   const reviews = await records(root, REVIEWS_DIR, (n) => new RegExp(`^R-${t}-\\d+\\.md$`).test(n));
@@ -120,7 +121,7 @@ export async function gatherFacts(root: string, task: string, now: string): Prom
     task,
     status: { path: `${dir}/status.md`, text: statusText },
     taskRecord,
-    llrs, unassignedLlrs, tests, currentCandidate, unreadableStartCommit, reviews, traceVerifications, runs, report, existingEvidence,
+    llrs, unassignedLlrs, tests, currentCandidate, unreadableStartCommit, blankStartCommit, reviews, traceVerifications, runs, report, existingEvidence,
     inputChanges: await inputChanges(root, runs, now),
     decisions: await records(root, `${INPUT_DIR}/decisions`, (n) => n.endsWith('.md') && n !== 'README.md'),
     waivers: await records(root, `${INPUT_DIR}/waivers`, (n) => /^W-.*\.md$/.test(n)),

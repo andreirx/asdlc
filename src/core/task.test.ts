@@ -1,4 +1,4 @@
-import { legalTransitions, parseStatus, startCommitForm, withStatusLine } from './task.js';
+import { hasBlankStartCommitLine, legalTransitions, parseStatus, startCommitForm, withStatusLine } from './task.js';
 
 describe('task states (PROCESS.md §5)', () => {
   it('D skips specified/designed/verified; C skips designed; B and A take every state', () => {
@@ -37,3 +37,22 @@ describe('the start commit line (LLR-015)', () => {
     expect(withStatusLine(text, 'Start commit', 'abc')).toBe('State: specified\nLevel: C\nStart commit: abc\n\nLog:\n- proposed\n');
   });
 });
+
+describe('a Start commit line with an empty value (the owner\'s disposition of R-T-007-1)', () => {
+  it('is told apart from an absent line, in both forms, only in the header', () => {
+    for (const line of ['Start commit:', 'Start commit: ', 'start COMMIT:\t', 'Start commit:\r']) {
+      const text = `State: built\nLevel: C\n${line}\n\nLog:\n- proposed\n`;
+      expect(hasBlankStartCommitLine(text)).toBe(true);
+      expect(parseStatus(text)).toMatchObject({ startCommit: undefined, startCommitBlank: true });
+    }
+    expect(parseStatus('State: built\nStart commit: abc\n\nLog:\n').startCommitBlank).toBe(false);
+    expect(parseStatus('State: built\n\nLog:\n').startCommitBlank).toBe(false);
+    expect(hasBlankStartCommitLine('State: built\n\nLog:\nStart commit:\n')).toBe(false); // below the header: prose
+  });
+
+  it('is filled in place by withStatusLine, in both forms', () => {
+    expect(withStatusLine('State: built\nStart commit:\n\nLog:\n', 'Start commit', 'abc')).toBe('State: built\nStart commit: abc\n\nLog:\n');
+    expect(withStatusLine('State: built\nStart commit:  \n\nLog:\n', 'Start commit', 'abc')).toBe('State: built\nStart commit: abc\n\nLog:\n');
+  });
+});
+

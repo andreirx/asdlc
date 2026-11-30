@@ -34,7 +34,7 @@ import { INPUT_DIR, OUTPUT_DIR, REVIEWS_DIR, fileSafe, isPlainName, notPlainName
 import { headerList, headerValue, readHeader } from '../core/record.js';
 import { accountingInputs, accountingOf, accountingPurpose, newestRunNumber, renderRunRecord, runId as makeRunId, runRecordRelPath, RunStatus, type RunEnd, type RunLaunch } from '../core/run-record.js';
 import { parseStatus, START_COMMIT_KEY, withStatusLine, type Purpose, type Role } from '../core/task.js';
-import { candidateOfTask, headCommit } from './candidate.js';
+import { BLANK_START_COMMIT, candidateOfTask, headCommit } from './candidate.js';
 import { releaseLock, renewLock, takeLock, type TakeResult } from './lock.js';
 import { newest, orient, renderAccounting, renderPackContent } from './orient.js';
 
@@ -177,11 +177,13 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
   // is still launched: the session decides what that means.
   let judged: string | undefined;
   let builtDiffers: string | undefined;
+  let blankStart: string | undefined; // the warning when a Start commit line with an empty value is met
   if (JUDGING_ROLES.includes(role)) {
     // An unreadable start commit leaves the candidate unknown (LLR-017): a judging role would name nothing it can be held to.
     const c = await candidateOfTask(root, task, scope);
     if (c.kind === 'unknown') return { kind: 'not-launched', reason: `${c.reason} (${taskDir(task)}/status.md): the candidate is unknown, so no ${role} is launched. Correct or remove the Start commit line` };
     judged = c.candidate;
+    if (c.blankStartCommit) blankStart = `${BLANK_START_COMMIT}: the candidate's baseline is HEAD (${c.baseline}). A builder run of this task fills the line.`;
     const built = await builtCandidate(root, task);
     if (built !== undefined && built.candidate !== judged) builtDiffers = `The newest builder run that recorded a candidate, ${built.runId}, recorded ${built.candidate}; the working tree is now ${judged}.`;
   }
@@ -229,6 +231,7 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
     `Run ${id} · task ${task} · role ${role}${args.purpose ? ` · purpose ${args.purpose}` : ''}.`,
     ...(judged !== undefined ? [`Candidate: ${judged} (computed from the working tree at launch)`, 'Your working directory is the repository root; the working tree is the candidate. Treat it as read-only.'] : []),
     ...(builtDiffers !== undefined ? [builtDiffers] : []),
+    ...(blankStart !== undefined ? [blankStart] : []),
     ...(placeAt !== undefined ? [`Your final message is the record. The runner writes it, unchanged, to ${placeAt}; do not write that file yourself.`] : []),
     ...(role === 'builder' ? ['Your working directory is the repository root. When you end, the runner computes the candidate identity from the tree and writes it into the run record.'] : []),
   ].join('\n');
@@ -252,6 +255,7 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
       `Run id: ${id}${repeated ? ' (an unfinished run; it would be repeated)' : ''}. Conversation: ${session?.kind === 'resume' ? `continue ${session.sessionId}` : 'fresh'}.`,
       ...(judged !== undefined ? [`Candidate: ${judged} (the working tree now).`] : []),
       ...(builtDiffers !== undefined ? [builtDiffers] : []),
+      ...(blankStart !== undefined ? [blankStart] : []),
       ...(otherProvider !== undefined ? [otherProvider] : []),
       prepared ? `Command (in ${prepared.invocation.cwd}):\n  ${[prepared.invocation.command, ...prepared.invocation.args].map((a) => (/^[A-Za-z0-9_./=:@+-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`)).join(' ')}\nStandard input: ${prepared.stdinBytes.byteLength} bytes (the pack and the task context).` : `The ${assignment.provider} adapter cannot print its command line.`,
       'Pack:', accounting.trimEnd(),
@@ -271,10 +275,16 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
     held.push({ name: 'worktree', token: t.token });
   }
   // The task's start commit (LLR-015): written once, at the first builder run that is launched, before the provider is
-  // called. A line that is there, readable or not, is never changed here.
+  // called. A line with a value, readable or not, is never changed here; a line with an empty value is filled, and said.
   if (role === 'builder') {
     const current = await readOpt(statusPath);
-    if (current !== undefined && parseStatus(current).startCommit === undefined) await writeFile(statusPath, withStatusLine(current, START_COMMIT_KEY, await headCommit(root)), 'utf-8');
+    const read = current === undefined ? undefined : parseStatus(current);
+    if (current !== undefined && read?.startCommit === undefined) {
+      const head = await headCommit(root);
+      await writeFile(statusPath, withStatusLine(current, START_COMMIT_KEY, head), 'utf-8');
+      // An empty value is filled like an absent line (the owner's disposition of R-T-007-1), and never silently.
+      if (read?.startCommitBlank) blankStart = `${BLANK_START_COMMIT}: run-role wrote ${head} (HEAD at launch) into it.`;
+    }
   }
   const renewal = setInterval(() => { for (const l of held) void renewLock(root, l.name, l.token, { lengthMs: leaseMs }); }, Math.max(50, Math.floor(leaseMs / 3)));
 
@@ -292,6 +302,7 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
 
     const transcript = transcriptRelPath(id);
     if (builtDiffers !== undefined) notes.push(builtDiffers);
+    if (blankStart !== undefined) notes.push(blankStart);
     if (otherProvider !== undefined) notes.push(otherProvider);
     if (result?.logPath) notes.push(`Raw provider log: ${result.logPath}`);
     notes.push(`Condensed transcript: ${transcript} (temporary; the bookkeeper summarizes it)`);

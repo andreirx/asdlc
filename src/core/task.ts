@@ -60,11 +60,19 @@ export interface TaskStatus {
   readonly reviewerConversation: string | undefined;
   /** The `Start commit` line as written (LLR-015); `undefined` when there is none. Whether it is a commit is the tool's to find out. */
   readonly startCommit: string | undefined;
+  /**
+   * The header has a `Start commit` line with an empty value (`Start commit:` with or without spaces after it). It is
+   * read as "not recorded yet", and every tool that meets it says so (T-007, the owner's disposition of R-T-007-1).
+   */
+  readonly startCommitBlank: boolean;
   readonly header: RecordHeader;
 }
 
 /** The key of the task's start commit in `status.md` (LLR-015): the baseline of the reviewer's diff and of the candidate. */
 export const START_COMMIT_KEY = 'Start commit';
+
+/** The first words of every tool's warning about a `Start commit` line with an empty value; each tool says what it did. */
+export const BLANK_START_COMMIT = 'status.md has a Start commit line with an empty value, read as not recorded';
 
 /**
  * The form of a start commit: the full object name of a commit, 40 (sha1) or 64 (sha256) hexadecimal digits, case
@@ -74,11 +82,22 @@ export function startCommitForm(value: string): string | undefined {
   return /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(value) ? value.toLowerCase() : undefined;
 }
 
+/**
+ * Is there a `Start commit` line with an empty value among the header lines of `status.md` (the lines before the first
+ * blank line, matched as `withStatusLine` matches the line it replaces)? Read from the raw lines: `Start commit:` with nothing after the colon is
+ * not a key line for `readHeader`, so the header alone cannot tell this line from an absent one.
+ */
+export function hasBlankStartCommitLine(text: string): boolean {
+  const lines = text.split('\n');
+  const end = lines.findIndex((l) => l.trim() === '');
+  return lines.slice(0, end < 0 ? lines.length : end).some((l) => /^start commit:\s*$/i.test(l.replace(/\r$/, '')));
+}
+
 /** `status.md` read leniently: a missing or unreadable key is `undefined` (printed as `unknown`). */
 export function parseStatus(text: string): TaskStatus {
   const h = readHeader(text);
   const conv = (k: string): string | undefined => { const v = headerValue(h, k); return v === undefined || v.toLowerCase() === 'none' ? undefined : v; };
-  return { state: parseState(headerValue(h, 'State')), level: parseLevel(headerValue(h, 'Level')), owner: headerValue(h, 'Owner'), builderConversation: conv('Builder conversation'), reviewerConversation: conv('Reviewer conversation'), startCommit: headerValue(h, START_COMMIT_KEY), header: h };
+  return { state: parseState(headerValue(h, 'State')), level: parseLevel(headerValue(h, 'Level')), owner: headerValue(h, 'Owner'), builderConversation: conv('Builder conversation'), reviewerConversation: conv('Reviewer conversation'), startCommit: headerValue(h, START_COMMIT_KEY), startCommitBlank: hasBlankStartCommitLine(text), header: h };
 }
 
 /**

@@ -150,3 +150,14 @@ and what the next session must know.
   pads cells or widens the separator changes nothing. A new reader of a table in a human file uses it the same way.
 - **Tests own their assignments.** A test that runs `run-role` writes `FIXTURE_ASSIGNMENTS` (`tools/test-fixtures`)
   after `init`. The owner's model names, in the template or in `process/input/`, never decide a test.
+
+2026-11-30 (T-007 revise round 1: the empty Start commit line). What the code does not say:
+
+- **`Start commit:` with nothing after the colon is not a header key.** `readHeader` (`core/record`) needs a space or a
+  tab after the colon; without it the header ends at that line. `hasBlankStartCommitLine` (`core/task`) therefore reads
+  the raw header lines. A new check on an empty value of any other key meets the same thing: `headerValue` cannot tell
+  an empty line from an absent one.
+- **An empty line is filled and said.** Every tool that falls back to `HEAD` for it begins its words with
+  `BLANK_START_COMMIT`; a session that sees them knows the start commit was blanked, by hand or by an editor, and that
+  the baseline is `HEAD` until the next builder run fills the line. The gate puts it under "## Warnings", which is
+  neither a finding nor an unknown key.

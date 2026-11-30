@@ -22,7 +22,7 @@
  */
 
 import { headerList, headerValue, readHeader } from './record.js';
-import { legalTransitions, TRANSITIONS, type Level, type State } from './task.js';
+import { BLANK_START_COMMIT, legalTransitions, TRANSITIONS, type Level, type State } from './task.js';
 
 export type CheckResult = 'pass' | 'finding' | 'unknown' | 'pending' | 'not evaluated';
 export type Severity = 'blocking' | 'open';
@@ -70,6 +70,8 @@ export interface GateFacts {
   readonly currentCandidate: string | undefined;
   /** The `Start commit` value of `status.md` when it is not a commit of the repository (LLR-015); `undefined` otherwise. */
   readonly unreadableStartCommit: string | undefined;
+  /** The current candidate's baseline is `HEAD` because `status.md` has a `Start commit` line with an empty value. */
+  readonly blankStartCommit: boolean;
   /** `reviews/R-<T>-<n>.md` and `reviews/V-trace-<T>-<n>.md`. */
   readonly reviews: readonly RecordText[];
   readonly traceVerifications: readonly RecordText[];
@@ -96,6 +98,8 @@ export interface GateResult {
   readonly unknown: readonly UnknownKey[];
   readonly stale: readonly string[];
   readonly next: readonly string[];
+  /** What a session must see although it is neither a finding nor an unknown key (a blank `Start commit` line). */
+  readonly warnings: readonly string[];
 }
 
 // ---------------------------------------------------------------- the path of states at a level
@@ -196,6 +200,7 @@ export function evaluateGate(f: GateFacts): GateResult {
   const raw: Omit<Finding, 'waivedBy'>[] = [];
   const unknown: UnknownKey[] = [];
   const stale: string[] = [];
+  const warnings: string[] = f.blankStartCommit ? [`${BLANK_START_COMMIT} (${f.status.path}): the current candidate's baseline is HEAD`] : [];
   const status = readHeader(f.status.text);
   const state = (headerValue(status, 'State') ?? '').toLowerCase() as State;
   const level = (headerValue(status, 'Level') ?? '').toUpperCase() as Level;
@@ -204,7 +209,7 @@ export function evaluateGate(f: GateFacts): GateResult {
   if (!validState) unknown.push({ record: f.status.path, key: 'State' });
   if (!validLevel) unknown.push({ record: f.status.path, key: 'Level' });
   if (!validState || !validLevel) {
-    return { task: T, state: validState ? state : undefined, level: validLevel ? level : undefined, candidate: f.currentCandidate, checks: [{ name: 'all', criterionOf: 'any', result: 'unknown', detail: 'State or Level could not be read: nothing is evaluated' }], findings: [], unknown, stale, next: [] };
+    return { task: T, state: validState ? state : undefined, level: validLevel ? level : undefined, candidate: f.currentCandidate, checks: [{ name: 'all', criterionOf: 'any', result: 'unknown', detail: 'State or Level could not be read: nothing is evaluated' }], findings: [], unknown, stale, next: [], warnings };
   }
 
   const has = (target: State): boolean => reached(state, target, level);
@@ -391,7 +396,7 @@ export function evaluateGate(f: GateFacts): GateResult {
   const unknownOnce = unknown.filter((u) => { const k = `${u.record}\u0000${u.key}`; if (seenUnknown.has(k)) return false; seenUnknown.add(k); return true; });
 
   const next = legalTransitions(state, level).map((t) => `${t.from} → ${t.to}: ${t.exit}`);
-  return { task: T, state, level, candidate: f.currentCandidate, checks, findings, unknown: unknownOnce, stale, next };
+  return { task: T, state, level, candidate: f.currentCandidate, checks, findings, unknown: unknownOnce, stale, next, warnings };
 }
 
 /** A finding `--enforce` counts: not waived, and not named by a waiver that could not be read. */
@@ -450,6 +455,7 @@ export function renderGate(r: GateResult, evaluated: string): string {
     '',
     ...(r.findings.length === 0 ? ['None.'] : r.findings.map((x) => `- \`${x.id}\` — ${x.severity}${x.waivedBy ? ` — waived by ${x.waivedBy}` : ''}${x.waiverUnknown ? ` — waiver unknown (${x.waiverUnknown} names it; its Finding could not be read)` : ''} — ${x.text}`)),
   ];
+  if (r.warnings.length > 0) out.push('', '## Warnings', '', ...r.warnings.map((w) => `- ${w}`));
   if (r.unknown.length > 0) out.push('', '## Unknown → bookkeeper', '', ...r.unknown.map((u) => `- ${u.record}: ${u.key}`));
   if (r.stale.length > 0) out.push('', '## Stale records (another candidate)', '', ...r.stale.map((s) => `- ${s}`));
   if (r.next.length > 0) out.push('', '## Next', '', ...r.next.map((n) => `- ${n}`));

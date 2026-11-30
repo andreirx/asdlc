@@ -1,0 +1,19 @@
+## check 1: draft files: name HLR-###-<slug>.md; line 1 is the title; no Key: value line opens the file; Acceptance and Sources sections exist
+drafts: 30; bad: 0
+## check 2: every human file, decision and waiver is named in COVERAGE.md
+human files: 28; missing: 0
+## check 3: every section (1-16) and numbered item (4.1-9 as a group, 6.1-13, 13.1-5, 14.1-8) of HLR-000 has a row in COVERAGE.md
+missing: 0
+## check 4: every HLR id used in the drafts folder is a draft; every draft is named in COVERAGE.md sections 1-2
+ids: 30; bad: 0
+## check 5: bare numbers in COVERAGE tables (', 006,' style) resolve to drafts
+UNKNOWN NUMBER 000
+done
+## check 6: nothing changed under the must-not-change list (process/input/, src/, template/, process/PROCESS.md, process/prompts/)
+changed paths there: 0
+## git status --short (whole tree)
+ M process/output/tasks/T-012/status.md
+?? process/output/tasks/T-012/build-progress.md
+?? process/output/tasks/T-012/drafts/
+?? process/output/tasks/T-012/runs/
+?? process/verification/outputs/T-012/

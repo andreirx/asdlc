@@ -9,7 +9,7 @@ AGENTS.md                       entry point, at most 120 lines, routes by role
 docs/VISION.md                  why this exists
 process/
   PROCESS.md                    phases, transitions, level table, header keys
-  VERSION                       template version and prompt digests
+  VERSION                       template version and prompt digests, plain text
   input/                        what the human said (HLR-003)
     hlr/HLR-###.md              high-level requirements
     decisions/DEC-###.md        human decisions, with date and reason
@@ -20,9 +20,9 @@ process/
     failure-modes/<module>.md   failure modes (HLR-015)
     waivers/W-###.md            waivers of gate findings (HLR-011)
   output/                       what agents derive
-    tasks/T-###/task.md         the task record
-    tasks/T-###/status.md       the task's state (HLR-022)
-    llr/LLR-###.md              low-level requirements
+    tasks/T-###/task.md         acceptance criteria, must-not-change list, level
+    tasks/T-###/status.md       state, lock, conversation ids, timestamps
+    llr/LLR-###.md              low-level requirements (HLR-025)
     design/DDD-###.md           design notes
     sessions/S-<runId>.md       run summaries (HLR-014)
     findings/F-###.md           findings (HLR-035)
@@ -37,13 +37,15 @@ process/
     coverage/                   coverage reports
     gate/T-###.md               gate results (HLR-011)
   tools/                        the tools (HLR-020)
-  .local/                       gitignored: raw run material (HLR-036)
+  .local/                       gitignored: raw provider logs, transcripts, activity
 ```
 
 Only `process/.local/` is gitignored.
 
-This requirement is where each thing is. Where a line names another requirement, what the file must hold and who
-may write it is stated there and not here.
+This requirement is where each thing is and, in a few words, what it holds. Where a line names another
+requirement, the rule for that file is stated there and not here. The rules for the state, the lock and the
+conversation ids in `status.md` are HLR-022, HLR-037 and HLR-018; how long the raw material in `.local/` is kept is
+HLR-036.
 
 The deliverables that carry it are `template/`, which is this tree; `init` and `doctor`; `PROCESS.md` and
 `AGENTS.md`; and a README that covers install, both modes and the stated limits.

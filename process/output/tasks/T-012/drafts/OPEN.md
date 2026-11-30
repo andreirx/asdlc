@@ -29,7 +29,7 @@ to 20 are new in round 2.
    `PROCESS.md`: 20 minutes, and 120. `process/input/assignments.md` says 30 minutes per run, and 120 for tasks with
    long proofs; the owner confirms the 30 (`human-2026-11-30-17-44.txt`). `process/input/levels.md` names 20 and
    120. The sources agree on 120 for the long limit and differ on the ordinary one and on the file. HLR-030 says
-   only that there are two limits and that they are parameters. Which value is the ordinary limit, and which file
+   that there are two limits, that they are parameters, and that the longer one is 120 minutes. Which value is the ordinary limit, and which file
    holds the limits?
 
 6. **"Keep the watchdog."** `human-2026-11-30-17-48.txt` keeps a watchdog that no source in `process/input/`
@@ -67,7 +67,7 @@ to 20 are new in round 2.
 
 13. **Drafts with no stated need.** §1 says every rule must name the failure it prevents, and the folder's README
     asks each HLR for the need it serves. The sources state a need for HLR-001, 002, 003, 004, 005, 014, 018 and
-    027. For the others the sources give the rule and not, in their own words, the failure it prevents; no need was
+    027; the need in HLR-038 is from finding F-016, which the owner's statement refers to. For the others the sources give the rule and not, in their own words, the failure it prevents; no need was
     invented. The owner adds one or accepts the draft without.
 
 14. **Acceptance written for this split.** The brief gives acceptance only in §14 and in the planted suite. The

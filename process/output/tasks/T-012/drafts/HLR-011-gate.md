@@ -3,7 +3,7 @@
 The requirement. `gate` evaluates a task against its level (the table in HLR-006 and the exit criteria of HLR-022)
 and reports findings with severity. Its result for a task is `process/verification/gate/T-###.md`. A waiver, signed
 by a human in `process/input/waivers/W-###.md`, clears a finding. `--enforce` gives CI a failing exit code for real
-findings at the task's level, never for format.
+findings at the task's level; what a tool does with a format problem is HLR-005.
 
 The gate is trusted through a planted-defect suite. The gate must report each of these; the rule that each one
 breaks belongs to the requirement named beside it:
@@ -24,8 +24,7 @@ The suite has a second half, the cases that the gate must not fail; those are th
 ## Acceptance
 
 The gate reports every planted defect of the list. With a waiver for a reported finding in place, the gate shows
-that finding as cleared. `gate --enforce` exits with a failure for a real finding at the task's level and does not
-for a format case.
+that finding as cleared. `gate --enforce` exits with a failure for a real finding at the task's level.
 
 ## Sources
 

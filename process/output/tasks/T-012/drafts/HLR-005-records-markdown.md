@@ -33,7 +33,7 @@ No JSON or YAML file exists under `process/` or `template/`, apart from what a p
 
 ## Sources
 
-HLR-000 §3 (no structured-data format for records); §4 (all nine rules); §5 (`VERSION` is plain text; `PROCESS.md`
-holds the header keys); §6 invariant 13; §7 (the bookkeeper fills header lines and never changes prose or a
+HLR-000 §3 (no structured-data format for records); §4 (all nine rules); §5 (`PROCESS.md` holds the header
+keys); §6 invariant 13; §7 (the bookkeeper fills header lines and never changes prose or a
 verdict); §12 (each tool follows section 4; the format cases); §14 criterion 4 (the format cases) and criterion 8;
 §16 (records are Markdown, JSON is dropped, the bookkeeper is kept). `human-2026-11-29-21-08.txt` (F-003).

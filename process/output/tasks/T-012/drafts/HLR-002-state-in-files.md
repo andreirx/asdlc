@@ -5,7 +5,7 @@ The need. In agent-manager the state lived partly in a long conversation, and it
 The requirement. The state of the work is held in files in the repository, not in a conversation and not in a
 database. Every role session begins by running `orient`. Any session can be replaced by a fresh one that reads the
 files. Everything pauses and resumes: every tool is idempotent, and a stopped run restarts from the files with no
-repair step. `run-role --fresh` starts from the files alone and must always work.
+repair step. `run-role --fresh` ignores any stored conversation, starts from the files alone and must always work.
 
 A task is the natural pause point: the human may pause the process at the end of any task. Between tasks, sessions
 start fresh.

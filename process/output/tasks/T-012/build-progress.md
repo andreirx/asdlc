@@ -108,3 +108,72 @@ no rule has two owners, is by my reading of all 37 drafts (INFERRED) until the r
 
 NOT RUN: the test phase of `process/input/procedure.md` (skeleton, no command); `npm test` (no file under `src/`
 changed). No ledger entry (no code module touched). No temporary root was created.
+
+## Run T-012-builder-3, purpose revise, 2026-11-30 — corrections for review R-T-012-2
+
+In the tree before this run and not mine: `runs/T-012-builder-3.md` (written by `run-role`). No new file under
+`process/input/` since round 2. The drafts are now thirty-eight, `HLR-001` to `HLR-038`.
+
+The three required corrections:
+
+1. New HLR-038: when a Codex call fails and the provider gives a reason, the run record and the output of `run-role`
+   show that reason, not only "Unknown error" (`human-2026-11-30-19-16.txt`; finding F-016 item 2 identifies the
+   fix). No rule for a provider that gives no reason. T-013 is not changed.
+2. Settled details restored, each once: `VERSION` is plain text, `task.md` holds acceptance criteria, must-not-change
+   list and level, `status.md` holds state, lock, conversation ids and timestamps, `.local/` holds raw provider
+   logs, transcripts and activity (all in the tree of HLR-021, which owns what a file holds); `lexmap` ships in
+   version one (HLR-012, requirement and acceptance); the long-proof limit is 120 minutes (HLR-030). The COVERAGE
+   row for the timeouts now says what is carried (120) and what is open (20 against 30, and the file).
+3. HLR-020 no longer lists the tools and no longer asks for any command to exist; its acceptance is for "each tool
+   that the adopted requirements ask for". The sentence after the pack table of HLR-004 is removed.
+
+The two class rules of the manager's note, and what was checked.
+
+**Class "carried": every row of COVERAGE.md sections 1 and 2 was read against the requirement and acceptance text of
+the draft it names (all 97 rows of section 1 and all 60 rows of section 2), and every item in the Sources section of
+each of the 38 drafts was read against that draft's own text.** Rule: a row or a citation may name a draft only for
+what that draft's requirement or acceptance says. Instances found beyond the reviewer's, and corrected:
+
+- §12 "`--fresh` ignores any stored conversation" was only implied: now in HLR-002.
+- §5 `task.md` "acceptance criteria, must-not-change list, level": the tree of HLR-021 said only "the task record".
+- HLR-005 cited "`VERSION` is plain text" and did not say it: the citation is removed (HLR-021 says it).
+- HLR-022 cited "`PROCESS.md` holds the transitions" and did not say it: the citation is removed (the tree of
+  HLR-021 says it).
+- The row for §12's list of tools named HLR-020 for the tools' existence: the row now names the owner of each tool.
+
+Rows read and found carried, by source section: the opening paragraph (1 row), §1 (4), §2 (2), §3 (5), §4 (2), §5 (4), §6.1–6.13 (13), §7 (5),
+§8 (4), §9 (5), §10 (4), §11 (3), §12 (17), §13 (6), §14 (10), §15 (1), §16 (11); the human files, decisions and
+waivers row by row. Rows that say "not carried" were checked for a statement that changes later work (the rule of
+round 2): only the "Unknown error" row did, and it is now HLR-038.
+
+**Class "one owner": the acceptance section and the requirement text of each of the 38 drafts were read for an
+obligation that another draft owns.** Rule: a draft points to another by id and topic and does not say the content
+of the other's rule; an acceptance asks only for what its own requirement states. Instances found beyond the
+reviewer's, and corrected:
+
+- HLR-015's acceptance asked that `level` use the failure-mode severity: that is HLR-006's rule; removed.
+- HLR-018's acceptance asked what a `--fresh` run does: that is HLR-002's; removed.
+- HLR-011 said "never for format" in its requirement and tested it in its acceptance: that is rule 5 of HLR-005;
+  HLR-011 now points to HLR-005.
+- HLR-013 restated rule 9 of HLR-005 (JSON stays in the adapter) and `--fresh`; the sentence is removed.
+- HLR-018 restated "the files are always sufficient" (HLR-002); it now points to HLR-002.
+
+Read and found to hold only their own obligations: the acceptance sections of HLR-001 to 010, 012, 014, 016, 017,
+019, 021 to 038. COVERAGE.md section 4 is updated to this state.
+
+Checks. `bash process/verification/outputs/T-012/revise1-checks.sh` (the script of round 2, unchanged), run from the
+repository root; stored output `process/verification/outputs/T-012/revise2-checks.txt`.
+
+| Check | Expected | Actual | Label |
+|---|---|---|---|
+| 1. draft names, title line, no header key, both sections | bad: 0 | drafts: 38; bad: 0 | EXECUTED |
+| 2. every human file (29), decision (4), waiver (4) named in COVERAGE.md | missing: 0 | 37; missing: 0 | EXECUTED |
+| 3. every section and numbered item of HLR-000 has a row | missing: 0 | missing: 0 | EXECUTED |
+| 4. every HLR id used is a draft; every draft is in COVERAGE.md | bad: 0 | ids: 38; bad: 0 | EXECUTED |
+| 5. bare numbers resolve to drafts | only `000` | UNKNOWN NUMBER 000 | EXECUTED |
+| 6. nothing changed under the must-not-change list | 0 | 0 | EXECUTED |
+| 7. no planted case in an acceptance outside HLR-011; no reference to OPEN.md; no rule text in the tree | bad: 0 | bad: 0 | EXECUTED |
+
+The two class audits above are reading, not a script (INFERRED until the reviewer reads the drafts). NOT RUN: the
+test phase of `process/input/procedure.md` (skeleton, no command); `npm test` (no file under `src/` changed). No
+ledger entry (no code module touched). No temporary root was created.

@@ -17,9 +17,6 @@ The requirement. The process has nine roles. Each has a pack: what it reads, wha
 | Rebutter | design note and the challenge | rebuttal record | nothing further |
 | Bookkeeper | one run's transcript; records with `unknown` keys | session summary; missing header lines | nothing further |
 
-That no reviewing or verifying role receives the builder's transcript or reasoning is the rule of HLR-007; this
-table does not state it a second time.
-
 `process/prompts/packs.md` gives, as tables, the files to load for each role at each level. `process/prompts/` holds
 one prompt for each of the nine roles and `system.md`, the shared rules for every role.
 

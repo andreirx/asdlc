@@ -20,9 +20,7 @@ of a role.
 
 ## Acceptance
 
-For a module with a failure-modes file, the module's level is the worst severity in that file, and `level` shows
-that it used this severity when it proposes a level for a change that touches the module (the proposal itself also
-follows the other rules of HLR-006). A failure mode with no detection is recorded as a finding. Each detection in
+For a module with a failure-modes file, the module's level is the worst severity in that file. A failure mode with no detection is recorded as a finding. Each detection in
 the file names a test that the trace shows. Each planted defect of the gate suite names the failure mode of a role
 it corresponds to.
 

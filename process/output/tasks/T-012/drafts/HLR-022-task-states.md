@@ -13,5 +13,5 @@ One level-C task runs end to end on the sample repository, with every artifact i
 
 ## Sources
 
-HLR-000 §5 (`status.md`; `PROCESS.md` holds the transitions); §11 (first paragraph); §14 criterion 3; §16 (challenge
+HLR-000 §5 (`status.md`); §11 (first paragraph); §14 criterion 3; §16 (challenge
 and rebuttal are an exit criterion of `designed`, F-002).

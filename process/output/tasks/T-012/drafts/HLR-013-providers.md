@@ -9,8 +9,8 @@ That a provider's JSON stays inside its adapter is rule 9 of HLR-005. The `--fre
 
 ## Acceptance
 
-The same role on the same task can be launched through each carried-over provider by changing only
-`assignments.md`.
+A role can be launched through each of the carried-over providers. The provider and the model that a run uses are
+the ones `assignments.md` names for the role.
 
 ## Sources
 

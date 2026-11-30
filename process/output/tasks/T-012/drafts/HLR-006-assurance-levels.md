@@ -13,7 +13,7 @@ The level sets the activities of the task:
 | Link to an HLR | optional | yes | yes | yes |
 | LLRs | no | brief | full | full, human-approved |
 | Design note | no | no | yes | yes, with rejected alternatives, human-approved |
-| Challenge and rebuttal of design decisions | no | no | yes, when the note lists decisions | yes |
+| Challenge and rebuttal of design decisions | no | no | yes, at the least when the note lists decisions | yes |
 | Must-not-change list | no | yes | yes | yes |
 | Review | sampled | one reviewer, separate session | reviewer on a different model, or a human | independent reviewer and a human owner |
 | Requirements verification | no | no | yes | yes, independent |
@@ -28,8 +28,7 @@ the trace to HLR-025, config parity to HLR-026, the states that a level skips to
 ## Acceptance
 
 `level` prints a proposed level for a change and the reasons. A task whose level was lowered names the decision
-that lowered it. A task accepted at a level shows the activities of that level's column. The planted case that shows
-the gate reports a level too low for a change that crosses a module boundary is listed in HLR-011.
+that lowered it. A task accepted at a level shows the activities of that level's column.
 
 ## Sources
 

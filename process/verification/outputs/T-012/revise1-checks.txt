@@ -1,0 +1,49 @@
+## check 1: draft files: name HLR-###-<slug>.md; line 1 is the title; no Key: value line opens the file; Acceptance and Sources sections exist
+drafts: 37; bad: 0
+## check 2: every human file, decision and waiver is named in COVERAGE.md
+human files, decisions and waivers: 37; missing: 0
+## check 3: every section (1-16) and numbered item (4.1-9 as a group, 6.1-13, 13.1-5, 14.1-8) of HLR-000 has a row in COVERAGE.md
+missing: 0
+## check 4: every HLR id used in the drafts folder is a draft; every draft is named in COVERAGE.md sections 1-2
+ids: 37; bad: 0
+## check 5: bare numbers in COVERAGE tables (', 006,' style) resolve to drafts
+UNKNOWN NUMBER 000
+done
+## check 7 (round 2, R-T-012-1 items 3 and 5): no draft but HLR-011 speaks of a planted case in its Acceptance; no draft refers to OPEN.md; the tree in HLR-021 does not repeat 'Agents read, never write' or 'no model calls'
+bad: 0 (HLR-005 owns the format cases of the suite; HLR-015 owns 'each planted defect corresponds to a failure mode of a role')
+## check 6: nothing changed under the must-not-change list (process/input/, src/, template/, process/PROCESS.md, process/prompts/)
+changed paths there: 0
+## git status --short (whole tree)
+ M process/output/tasks/T-012/drafts/COVERAGE.md
+ M process/output/tasks/T-012/drafts/HLR-003-human-input.md
+ M process/output/tasks/T-012/drafts/HLR-006-assurance-levels.md
+ M process/output/tasks/T-012/drafts/HLR-007-independence.md
+ M process/output/tasks/T-012/drafts/HLR-008-claims-need-evidence.md
+ M process/output/tasks/T-012/drafts/HLR-009-process-never-halts.md
+ M process/output/tasks/T-012/drafts/HLR-010-tools-do-not-sequence.md
+ M process/output/tasks/T-012/drafts/HLR-012-impact-facts-and-hints.md
+ M process/output/tasks/T-012/drafts/HLR-013-providers.md
+RM process/output/tasks/T-012/drafts/HLR-014-run-summaries-and-retention.md -> process/output/tasks/T-012/drafts/HLR-014-run-summaries.md
+ M process/output/tasks/T-012/drafts/HLR-015-failure-modes.md
+ M process/output/tasks/T-012/drafts/HLR-017-self-hosting.md
+ M process/output/tasks/T-012/drafts/HLR-018-conversation-continuation.md
+ M process/output/tasks/T-012/drafts/HLR-020-toolset.md
+ M process/output/tasks/T-012/drafts/HLR-021-layout-and-install.md
+ M process/output/tasks/T-012/drafts/HLR-022-task-states.md
+RM process/output/tasks/T-012/drafts/HLR-023-pull-and-directed-modes.md -> process/output/tasks/T-012/drafts/HLR-023-directed-mode.md
+RM process/output/tasks/T-012/drafts/HLR-024-worktrees-and-commits.md -> process/output/tasks/T-012/drafts/HLR-024-one-role-per-worktree.md
+ M process/output/tasks/T-012/drafts/HLR-025-traceability.md
+ M process/output/tasks/T-012/drafts/HLR-026-config-parity.md
+ M process/output/tasks/T-012/drafts/HLR-028-scope-rule.md
+ M process/output/tasks/T-012/drafts/HLR-030-run-time-limit.md
+ M process/output/tasks/T-012/drafts/OPEN.md
+?? process/output/tasks/T-012/drafts/HLR-031-start-commit-and-candidate.md
+?? process/output/tasks/T-012/drafts/HLR-032-viewer.md
+?? process/output/tasks/T-012/drafts/HLR-033-builder-commits.md
+?? process/output/tasks/T-012/drafts/HLR-034-every-rule-names-its-failure.md
+?? process/output/tasks/T-012/drafts/HLR-035-decline-with-a-path.md
+?? process/output/tasks/T-012/drafts/HLR-036-raw-material-retention.md
+?? process/output/tasks/T-012/drafts/HLR-037-pull-mode.md
+?? process/output/tasks/T-012/runs/T-012-builder-2.md
+?? process/verification/outputs/T-012/revise1-checks.sh
+?? process/verification/outputs/T-012/revise1-checks.txt

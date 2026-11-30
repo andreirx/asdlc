@@ -8,9 +8,8 @@ HLR-006.
 ## Acceptance
 
 For a task, `trace` prints the requirement, code and test links, and a test or code with no requirement is listed
-as derived. The planted cases that show the gate reports a requirement with no test, and a test with no requirement
-that is not flagged as derived, are listed in HLR-011.
+as derived.
 
 ## Sources
 
-HLR-000 §5 (`llr/`: each linked to an HLR; `verification/trace/`); §12 (`trace`; the first two planted defects).
+HLR-000 §5 (`llr/`: each linked to an HLR; `verification/trace/`); §12 (`trace`).

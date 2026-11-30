@@ -1,20 +1,22 @@
 # HLR-030 — A run's time limit is a point to check progress, not a kill
 
-The requirement. Role timeouts are parameters. Their current provisional values are 20 and 120 minutes in the
-brief; the owner has set 30 minutes in `process/input/assignments.md`.
+The requirement. A role run has a time limit. The limits are parameters: one for an ordinary run, and a longer one
+for a task with long proofs.
 
-When a builder has not finished at its time limit, it is not killed outright. Progress is checked, and the decision
-is taken then: increase the timeout, or treat the run as blocked.
+Passing the time limit does not by itself kill the builder. At the limit, progress is checked and a decision is
+taken: increase the timeout, or treat the run as blocked.
 
 The watchdog is kept.
 
 ## Acceptance
 
-A builder run that passes its time limit is still running after it. Its progress can be read at that point, and the
-session that checks it can extend the time or stop the run.
+When a builder run passes its time limit, the passing of the limit alone does not end the run. From then on, a
+session can see that the run is past its limit, can read its progress, and can let it go on with more time or stop
+it.
 
 ## Sources
 
-HLR-000 §9 (role timeouts are parameters listed in `PROCESS.md`; 20 and 120 minutes). `human-2026-11-30-17-44.txt`
-(the 30-minute timeout in assignments does not mean we kill the builder outright; we check progress and decide).
+HLR-000 §9 (role timeouts are parameters). `process/input/assignments.md` (a limit per run, and one for tasks with
+long proofs). `human-2026-11-30-17-44.txt` (the timeout in assignments does not mean we kill the builder outright;
+we check progress and decide whether to increase the timeout or whether it was blocked).
 `human-2026-11-30-17-48.txt` (keep the watchdog).

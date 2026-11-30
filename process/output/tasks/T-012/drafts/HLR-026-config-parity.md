@@ -7,8 +7,8 @@ parity").
 ## Acceptance
 
 For a repository with two products where one flag is defined for only one of them, `config-parity` prints that
-difference. The planted case that shows the gate reports a flag undefined for one product is listed in HLR-011.
+difference.
 
 ## Sources
 
-HLR-000 §12 (`config-parity`; the planted defect "a flag undefined for one product").
+HLR-000 §12 (`config-parity`).

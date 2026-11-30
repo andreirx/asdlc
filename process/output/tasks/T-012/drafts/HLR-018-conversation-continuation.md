@@ -6,13 +6,14 @@ The requirement. Within a task, a role may continue its provider conversation. C
 task's `status.md`. Continuation is an optimization: the files are always sufficient (HLR-002).
 
 A conversation id is valid with one provider. When the provider of a role changes, the stored id is removed and a
-new conversation starts; this does not fail the run.
+new conversation starts; the change does not fail the run.
 
 ## Acceptance
 
-A second run of the same role on the same task continues the conversation whose id `status.md` holds. After the
-provider assigned to that role is changed, the next run starts a new conversation and completes, and `status.md` no
-longer holds the old id.
+After a run of a role on a task, `status.md` holds the conversation id. A later run of the same role on the same
+task that is asked to continue uses that conversation; a run that is asked to start fresh does not. After the
+provider assigned to the role is changed, the next run does not use the old id and starts a new conversation, and it
+does not fail because of the old id.
 
 ## Sources
 

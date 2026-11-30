@@ -11,8 +11,7 @@ is the reviewer's impact set. The review record addresses every item of the impa
 ## Acceptance
 
 The output of `impact` for a change shows facts and hints in separate parts, and no `lexmap` result is in a fact
-list. A review record names each item of the impact set it was given. The planted case that shows the gate reports
-a review record that skips an impact-set item is listed in HLR-011.
+list. For each item of the impact set it was given, the review record states what the review checked for that item.
 
 ## Sources
 

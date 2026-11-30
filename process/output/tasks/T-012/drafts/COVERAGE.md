@@ -1,11 +1,13 @@
 # T-012 — coverage of the sources by the drafts
 
-Thirty drafts, `HLR-001` to `HLR-030`. Each line below is one section, invariant, rule or statement of the sources
+Thirty-seven drafts, `HLR-001` to `HLR-037` (thirty after round 1; round 2, after review R-T-012-1, split six of
+them and added one: see the end of section 3). Each line below is one section, invariant, rule or statement of the sources
 and the draft that carries it. "Owns" in the text of a draft means: the rule is stated there once; another draft
 that touches it names that draft and does not state the rule again.
 
-Sources read: `process/input/hlr/HLR-000-asdlc.md` (sha256 2614fd8d…), every `process/input/human-*.txt` (28
-files), `process/input/decisions/DEC-001…003`, `process/input/waivers/W-001.md`, and finding F-004 for the seventeen
+Sources read: `process/input/hlr/HLR-000-asdlc.md` (sha256 2614fd8d…), every `process/input/human-*.txt` (29
+files), `process/input/decisions/DEC-001…004`, `process/input/waivers/W-001…004`, `process/input/assignments.md`
+(for the two time limits), and finding F-004 for the seventeen
 earlier drafts. Not used as a source of requirements: `PROCESS.md`, the prompts, other findings, task records (they
 were read only to learn what question a short answer of the owner replied to).
 
@@ -16,7 +18,7 @@ were read only to learn what question a short answer of the owner replied to).
 | Opening paragraph (instructions to the manager session for revision 2) | not carried: an instruction for the S1r session, not a behaviour of the product |
 | §1 first paragraph (what asdlc gives a repository) | HLR-021 (AGENTS.md plus `process/`); the parts it lists: roles and what each reads and writes HLR-004, how much process per level HLR-006 |
 | §1 "the right context for the right task" | HLR-004 |
-| §1 "every rule, file and check must name the failure it prevents, or it is removed" | HLR-028 |
+| §1 "every rule, file and check must name the failure it prevents, or it is removed" | HLR-034 |
 | §2 two roots; the manager lost track; roles drifted | HLR-001 (the need), HLR-004 (the need) |
 | §2 state lived in a long conversation; one root and state in files; any session replaced by a fresh one | HLR-001 (one root), HLR-002 (state in files) |
 | §3 no orchestrator, daemon, queue or scheduler | HLR-010 |
@@ -26,7 +28,7 @@ were read only to learn what question a short answer of the owner replied to).
 | §3 no structured-data format for records | HLR-005 |
 | §4 opening paragraph (why JSON was a mistake) | HLR-005 (the need) |
 | §4 rules 1 to 9 | HLR-005, each rule in the brief's words |
-| §5 the tree; "only `process/.local/` is gitignored" | HLR-021 |
+| §5 the tree; "only `process/.local/` is gitignored" | HLR-021 (the paths). A comment line of the tree that states a rule is carried by the draft that owns the rule, which the tree in HLR-021 names |
 | §5 `AGENTS.md` at most 120 lines, routes by role | HLR-021 |
 | §5 `docs/VISION.md` | HLR-021 (the place); its content: not carried, the brief says only "why this exists" |
 | §5 `conception.md`, `procedure.md`, `ledger/`, `verification/reviews/`, `verification/coverage/` | HLR-021 (the place); the brief gives each only its one layout line (see OPEN 9 for `procedure.md`) |
@@ -35,11 +37,11 @@ were read only to learn what question a short answer of the owner replied to).
 | §6.3 Human-written and derived are separate; an agent change under `input/` is a gate finding | HLR-003 |
 | §6.4 Facts and hints are labeled | HLR-012 |
 | §6.5 Tools do not sequence | HLR-010 |
-| §6.6 Independence | HLR-007 |
+| §6.6 Independence | the builder's transcript and reasoning are never received: HLR-007. "Receives the diff, the requirements and the test report": for the reviewer, the Reviewer row of HLR-004; for the verifiers §6.6 and §7 differ and no draft decides it (see OPEN 18) |
 | §6.7 Claims need evidence | HLR-008 |
 | §6.8 Records are append-only | HLR-019 (see OPEN 2) |
 | §6.9 "Context has a budget. each role pack reports its size." | the size report: HLR-004. The budget: superseded by `human-2026-11-29-21-27.txt` (no context budget) (see OPEN 1) |
-| §6.10 Decline with a path | HLR-009 |
+| §6.10 Decline with a path | HLR-035 |
 | §6.11 The process never halts | HLR-009 |
 | §6.12 Everything pauses and resumes; every tool is idempotent | HLR-002 (see OPEN 3) |
 | §6.13 Format never fails work | HLR-005 |
@@ -53,17 +55,17 @@ were read only to learn what question a short answer of the owner replied to).
 | §8 continuation is an optimization | HLR-018; `--fresh` must always work, and the resume test with `--fresh`: HLR-002 |
 | §8 between tasks, sessions start fresh | HLR-002 |
 | §9 the summary of each run is committed and kept as task evidence | HLR-014 |
-| §9 raw logs and transcripts stay in `.local/`; `clean`; the manager runs it; nothing deletes by itself | HLR-014 |
-| §9 parameters in `PROCESS.md`: retention 24 hours | HLR-014 |
-| §9 parameters: lock expiry 3 hours | HLR-023 |
-| §9 parameters: role timeouts 20 and 120 minutes | HLR-030 (see OPEN 5) |
+| §9 raw logs and transcripts stay in `.local/`; `clean`; the manager runs it; nothing deletes by itself | HLR-036 |
+| §9 parameters in `PROCESS.md`: retention 24 hours | HLR-036 |
+| §9 parameters: lock expiry 3 hours | HLR-037 |
+| §9 parameters: role timeouts 20 and 120 minutes | that they are parameters: HLR-030. The values: not carried, the sources differ (see OPEN 5) |
 | §10 level by consequence of failure; `level`; raise freely, lower by decision; highest level governs | HLR-006 |
 | §10 the activity table | HLR-006 (whole, unchanged) |
-| §10 "findings are recorded at every level" | HLR-009 |
+| §10 "findings are recorded at every level" | HLR-035 |
 | §10 "Failure modes" (whole subsection) | HLR-015 |
 | §11 the states; lower levels skip; each transition has an exit criterion the gate evaluates | HLR-022 |
 | §11 a task that cannot advance stays where it is; nothing else stops | HLR-009 |
-| §11 pull and directed modes | HLR-023 |
+| §11 pull and directed modes | HLR-023 (directed), HLR-037 (pull) |
 | §12 TypeScript on Node 20 or later; unit tests | HLR-020 |
 | §12 "each follows section 4" | HLR-005 |
 | §12 `orient` | HLR-004 |
@@ -74,8 +76,8 @@ were read only to learn what question a short answer of the owner replied to).
 | §12 `config-parity` | HLR-026 |
 | §12 `gate`, waivers, `--enforce` | HLR-011; "whether the review record addresses every impact-set item": the rule in HLR-012, the check in HLR-011 |
 | §12 `run-role` | HLR-013; `--fresh`: HLR-002 |
-| §12 `clean` | HLR-014 |
-| §12 `view` | HLR-020 (see OPEN 10) |
+| §12 `clean` | HLR-036 |
+| §12 `view` | HLR-032 (see OPEN 10) |
 | §12 `init`, `doctor` | HLR-021 |
 | §12 the ten planted defects | HLR-011 (the list; each names the draft that owns the broken rule) |
 | §12 the four cases the gate must not fail | HLR-005 |
@@ -100,15 +102,15 @@ were read only to learn what question a short answer of the owner replied to).
 | §16 personal repository, its address, the Apache license | not carried: facts about the repository, with nothing to accept at the system boundary |
 | §16 levels are named A to D | HLR-006 |
 | §16 all providers of agent-manager are carried over | HLR-013 |
-| §16 `lexmap` and the viewer ship in version one | HLR-012 (`lexmap`), HLR-020 (the viewer) |
+| §16 `lexmap` and the viewer ship in version one | HLR-012 (`lexmap`), HLR-032 (the viewer) |
 | §16 the process never blocks or fails; everything pauses and resumes | HLR-009; HLR-002 |
 | §16 conversation continuation, files always sufficient (F-001) | HLR-018 |
-| §16 challenge and rebuttal are an exit criterion of `designed` at B and A (F-002) | HLR-022 (the exit criterion), HLR-006 (the levels, in the table) |
+| §16 challenge and rebuttal are an exit criterion of `designed` at B and A (F-002) | HLR-022 (the exit criterion), HLR-006 (the levels, in the table); whether level B has a condition is not decided by a draft (see OPEN 17) |
 | §16 records are Markdown; JSON is dropped; the bookkeeper is kept (F-003) | HLR-005 |
 | §16 HLRs are drafted from the brief for the human to adopt (F-004) | HLR-003 |
 | §16 `input/assignments.md` holds role assignments (F-005) | HLR-013 |
 | §16 all tooling is TypeScript (F-006) | HLR-020 |
-| §16 run summaries are task evidence; raw transcripts are temporary | HLR-014 |
+| §16 run summaries are task evidence; raw transcripts are temporary | HLR-014; HLR-036 |
 
 ## 2. The human statements, decisions and waivers
 
@@ -116,7 +118,8 @@ were read only to learn what question a short answer of the owner replied to).
 |---|---|---|
 | `human-2026-11-29-20-52.txt` | start the work from the brief | not carried: the instruction that started the work |
 | same | the summaries can be kept as task evidence | HLR-014 |
-| `human-2026-11-29-21-08.txt` | the whole run record is waste; a cheap model summarizes; transcripts for 24 hours | HLR-014 |
+| `human-2026-11-29-21-08.txt` | the whole run record is waste; a cheap model summarizes | HLR-014 |
+| same | transcripts for 24 hours | HLR-036 |
 | same | F-001 keep continuation; pause at the end of a slice; resume from files | HLR-018; HLR-002 |
 | same | F002 - b | HLR-006 (table), HLR-022 |
 | same | F-003 drop JSON, keep Markdown, keep the bookkeeper | HLR-005 |
@@ -139,31 +142,40 @@ were read only to learn what question a short answer of the owner replied to).
 | same | item 7 is just ceremony | HLR-028 (as a source of the rule) |
 | same | item 9: a session id is valid with a provider | HLR-018 |
 | same | item 10: agents are not deterministic | HLR-029 (as a source) |
-| `human-2026-11-30-15-40.txt` | the lock race is not realistic | HLR-023 |
+| `human-2026-11-30-15-40.txt` | the lock race is not realistic | HLR-037 |
 | same | never several agents on one worktree; a swarm gets one worktree each; one role at a time | HLR-024 |
 | same | item 4 (why would a reviewer and a verifier run at once; "rebuilding a folder") | answered by the one-at-a-time rule, HLR-024 |
 | `human-2026-11-30-15-41.txt` | a changed provider must not fail; remove the session id and start new | HLR-018 |
-| `human-2026-11-30-15-42.txt` | remove the snapshot | HLR-024 (no candidate snapshot) |
-| `human-2026-11-30-16-11.txt` | the builder commits its own work, corrections included; `main`, or a branch and a pull request in a swarm | HLR-024 |
+| `human-2026-11-30-15-42.txt` | remove the snapshot | HLR-024 (no snapshot) |
+| `human-2026-11-30-16-11.txt` | the builder commits its own work, corrections included; `main`, or a branch and a pull request in a swarm | HLR-033 |
 | same | the process is not supposed to block, it is supposed to guide | HLR-009 |
 | same | "so yes we start T-004" | not carried: a go-ahead for one task |
-| `human-2026-11-30-16-30.txt` | the bookkeeper's model is gpt-6-luna | not carried as a requirement: a value in `assignments.md`; it is the instance of a stated correction in HLR-003 |
+| `human-2026-11-30-16-30.txt` | the bookkeeper's model is gpt-6-luna | not carried: a value in `assignments.md` |
 | `human-2026-11-30-16-42.txt` | "yes" | not carried: an answer to a session question, with no product statement of its own |
 | `human-2026-11-30-17-02.txt` | "defer and adopt" | not carried: the owner's disposition of review R-T-004-3 (and the adoption of W-001) |
 | `human-2026-11-30-17-21.txt` | "gpt is codex of course" | not carried: a value for `assignments.md` |
-| `human-2026-11-30-17-39.txt` | not required, but warn so it is no loophole; ignore `.obsidian` | not carried: the owner's disposition of review R-T-007-1 on one header key (see OPEN 11) |
+| `human-2026-11-30-17-39.txt` | not required, but warn so it is no loophole (the answer on a `Start commit` line that is present but blank) | HLR-031 |
+| same | ignore `.obsidian` | not carried: a separate instruction about a folder of the owner's editor in this repository (it is in `.gitignore`); not a behaviour of the product |
 | `human-2026-11-30-17-44.txt` | the time limit does not kill the builder; check progress and decide | HLR-030 |
 | `human-2026-11-30-17-48.txt` | keep the watchdog | HLR-030 (see OPEN 6) |
-| same | take the task identity from the newest builder run record | not carried: the owner's choice among the options of finding F-020, built as T-010; no draft has a candidate identity (see OPEN 7) |
+| same | take the task identity from the newest builder run record | HLR-031 (see OPEN 7 for what stays unstated) |
 | `human-2026-11-30-17-49.txt` | approve T-007 | not carried: a merge decision (DEC-001) |
-| `human-2026-11-30-17-52.txt` | the manager should take a trivial decision itself | HLR-023 (see OPEN 4) |
+| `human-2026-11-30-17-52.txt` | the manager should take a trivial decision itself | not carried by a draft: how far it reaches into the human gate at merge (HLR-006) is for the owner to say (see OPEN 4) |
 | `human-2026-11-30-17-56.txt` | asdlc is at level B | HLR-017 |
 | `human-2026-11-30-18-16.txt` | "1" | HLR-017 through DEC-002 |
 | `human-2026-11-30-18-27.txt` | approve T-010 | not carried: a merge decision (DEC-003) |
 | `human-2026-11-30-18-38.txt` | split HLR-0 into orthogonal, independent requirements | not carried: it is the instruction this task carries out |
-| `DEC-001`, `DEC-003` | merge approvals of T-007 and T-010 | not carried: decisions on single tasks; they are instances of the human gate at merge of HLR-006 |
-| `DEC-002` | asdlc's tasks run at level C until T-006; then level B | HLR-017 |
-| `W-001` | the correction the owner stated, made by the manager, is not an edit by a role | HLR-003; as an instance of a waiver, HLR-011 |
+| `human-2026-11-30-19-16.txt` | leave gpt-6-luna | not carried: a value in `assignments.md` |
+| same | agrees on the fix for the "Unknown error" message | not carried: a go-ahead for one fix task (finding F-016, item 2) |
+| same | approve T-004; adopt the waivers for T-003 | not carried: a merge decision (DEC-004) and the adoption of W-002 to W-004 |
+| `DEC-001` | the merge approval of T-007 | not carried: a decision on one task, an instance of the human gate at merge of HLR-006 |
+| same | what T-007 is: a task's start commit for the reviewer's diff and the candidate baseline | HLR-031 |
+| `DEC-002` | asdlc's tasks run at level C, with the owner's merge gate, until T-006; T-006 and later tasks are level B; T-006 re-verifies `run-role`, the gate and the trace tool at level B before asdlc is installed anywhere else | HLR-017 (whole) |
+| `DEC-003` | the merge approval of T-010 | not carried: a decision on one task |
+| same | what T-010 is: a task's candidate is the one its newest builder run recorded | HLR-031 |
+| `DEC-004` | the merge approval of T-004 | not carried: a decision on one task |
+| `W-001` | clears the finding `T-004:input:process/input/assignments.md` for commit 32cc0cb, the correction the owner stated and the manager made | not carried as a rule: it clears one finding on one commit. It is an instance of a waiver (HLR-011). Whether such corrections are outside the gate finding by rule is OPEN 8 |
+| `W-002`, `W-003`, `W-004` | each clears one gate finding of T-003 | not carried: instances of a waiver (HLR-011) |
 
 ## 3. The seventeen drafts of finding F-004
 
@@ -171,43 +183,59 @@ were read only to learn what question a short answer of the owner replied to).
 |---|---|---|
 | HLR-001 One root | kept as HLR-001 | — |
 | HLR-002 State is in files; sessions are replaceable | split: HLR-002 and HLR-018 | continuation is an optimization the owner can change or drop without touching the guarantee that files suffice; HLR-002 also takes §6.12 from the old HLR-010 |
-| HLR-003 Human-written and derived are separate | kept as HLR-003, changed | "written by humans only" is superseded by `human-2026-11-30-09-25.txt` and `-09-40.txt`: the manager stores the human's words; W-001 for stated corrections |
+| HLR-003 Human-written and derived are separate | kept as HLR-003, changed | "written by humans only" is superseded by `human-2026-11-30-09-25.txt` and `-09-40.txt`: the manager stores the human's words |
 | HLR-004 Roles with context packs | kept as HLR-004 | the `AGENTS.md` line limit moved to HLR-021; the transcript rule is named, not restated (HLR-007) |
 | HLR-005 Records are Markdown; format never fails work | kept as HLR-005 | the nine rules are now in the brief's words |
 | HLR-006 Assurance level by consequence of failure | kept as HLR-006 | the table is now inside the draft, since the draft must stand without HLR-000 |
 | HLR-007 Independence | kept as HLR-007 | the per-level wording is no longer repeated; it names the Review row of HLR-006 |
 | HLR-008 Claims need evidence; records are append-only | split: HLR-008 and HLR-019 | two invariants, two concerns; "the task status snapshot excepted" was dropped because no source says it (OPEN 2) |
-| HLR-009 The process never halts | kept as HLR-009 | the demo case in its acceptance was dropped: not in the sources |
+| HLR-009 The process never halts | split: HLR-009 and HLR-035 | "decline with a path" (findings) is its own invariant and can be kept without the other; the demo case in the acceptance was dropped: not in the sources |
 | HLR-010 Tools do not sequence and resume from files | split: HLR-010 (no sequencing), HLR-020 (how tools are made); resume moved into HLR-002 | three concerns; the definition "the same arguments yield the same files" was dropped because no source says it (OPEN 3) |
 | HLR-011 The gate is trusted through planted defects | kept as HLR-011 | it now owns the list of ten and names the owner of each broken rule |
 | HLR-012 Impact for the reviewer, facts and hints apart | kept as HLR-012 | — |
 | HLR-013 Providers are replaceable; deploy is safe | split: HLR-013 keeps providers; the deploy half is dropped | read-only postures, the `DECISION_REQUIRED` block, `--dry-run` and who runs the procedure are not in the sources (OPEN 9); "an irreversible action waits for a human" is in HLR-009 |
-| HLR-014 Run summaries are evidence; raw material is temporary | kept as HLR-014 | "a run record and a condensed transcript" was dropped: not in the sources; the header fill is owned by HLR-005 |
+| HLR-014 Run summaries are evidence; raw material is temporary | split: HLR-014 (summaries) and HLR-036 (retention of raw material) | "a run record and a condensed transcript" was dropped: not in the sources; the header fill is owned by HLR-005 |
 | HLR-015 Failure modes drive the level at B and A | kept as HLR-015 | — |
 | HLR-016 Role prompts are trusted through scenarios | kept as HLR-016 | "at least one scenario per role" was dropped: not in the sources |
 | HLR-017 Self-hosting | kept as HLR-017, changed | level B and DEC-002 added (`human-2026-11-30-17-56.txt`); the bootstrap sentence was dropped: it comes from finding F-008, not from the owner |
 
-New drafts, which no F-004 draft had: HLR-021 (layout and install: §5 had no draft), HLR-022 (task states) and
-HLR-023 (the two modes: §11 had no draft), HLR-024 (worktrees and commits), HLR-025 (traceability) and HLR-026
-(config parity: the tools of §12 that had no home), HLR-027 (context accounting), HLR-028 (the scope rule), HLR-029
-(agents decide), HLR-030 (the run time limit).
+New drafts, which no F-004 draft had: HLR-021 (layout and install: §5 had no draft), HLR-022 (task states), HLR-023
+(directed mode) and HLR-037 (pull mode: §11 had no draft), HLR-024 (one role at a time in a worktree), HLR-033 (the
+builder commits), HLR-025 (traceability) and HLR-026 (config parity: tools of §12 that had no home), HLR-027 (context
+accounting), HLR-028 (the scope rule), HLR-029 (agents decide), HLR-030 (the run time limit), HLR-031 (start commit
+and candidate), HLR-032 (the viewer), HLR-034 (every rule names its failure).
+
+Round 2 (after review R-T-012-1). The rule applied to every draft: a draft whose parts the owner could keep one
+without the other is split. Splits: HLR-020 → HLR-020 (how tools are made) and HLR-032 (the viewer); HLR-024 →
+HLR-024 (one role per worktree) and HLR-033 (builder commits); HLR-009 → HLR-009 and HLR-035; HLR-014 → HLR-014 and
+HLR-036; HLR-023 → HLR-023 (directed) and HLR-037 (pull); HLR-028 → HLR-028 (the owner's scope rule) and HLR-034
+(§1's rule). Added: HLR-031. Drafts that still hold more than one sentence of rule, and why they stay whole: HLR-003
+(the manager's storing of the human's words is the qualification of "agents do not change input"; apart, the first
+would read as forbidding the second); HLR-021 (`init` installs exactly this tree); HLR-030 (the watchdog sentence is
+the owner's ruling on the same question, what ends a run); HLR-031 (the candidate's baseline is the start commit).
 
 ## 4. Where two drafts touch, and which one owns the rule
 
+A draft that names another draft's rule gives only the id. No draft's acceptance repeats a planted case: the list
+is in HLR-011 alone.
+
 | Rule | Owner | Named by |
 |---|---|---|
-| no reviewing role gets the builder's transcript | HLR-007 | HLR-004 |
+| what each role reads and writes (the pack table) | HLR-004 | HLR-007 |
+| no reviewer, verifier or challenger gets the builder's transcript or reasoning | HLR-007 | HLR-004 (the "see HLR-007" cells) |
 | who must review at each level (the Review row) | HLR-006 | HLR-007 |
 | the files are always enough; `--fresh` | HLR-002 | HLR-018, HLR-013 |
-| the list of planted defects the gate must report | HLR-011 | HLR-003, 006, 007, 008, 012, 015, 022, 025, 026 (each owns the rule that its planted case breaks) |
+| the list of planted defects the gate must report | HLR-011 | no other draft; HLR-011 names, for each case, the draft whose rule the case breaks |
 | the format cases the gate must not fail; "never for format" | HLR-005 | HLR-011 |
 | the bookkeeper fills header lines | HLR-005 | HLR-004 (the pack table) |
-| the bookkeeper's run summary | HLR-014 | HLR-004 (the pack table), HLR-027 |
+| the bookkeeper's run summary | HLR-014 | HLR-004 (the pack table), HLR-021 (the path) |
 | a task that cannot advance stays where it is | HLR-009 | HLR-022 |
-| the states a level skips; the level of challenge and rebuttal | HLR-006 | HLR-022 |
-| a session, not a tool, takes the step to the next role | HLR-023 | HLR-010 |
+| findings | HLR-035 | HLR-009, HLR-021 (the path) |
+| the states a level skips; where challenge and rebuttal are asked | HLR-006 | HLR-022 |
+| the transitions | HLR-022 | HLR-023, HLR-037 |
 | provider JSON stays in the adapter | HLR-005 | HLR-013 |
-| who may write under `process/input/` | HLR-003 | HLR-021 (the tree's comment line) |
-| the review record addresses every impact-set item | HLR-012 | HLR-011 |
-| a tool launches one role | HLR-010 | HLR-013 (`run-role`) |
-| a rare situation is left to a session to decide | HLR-029 | HLR-030 (the time limit is one such case, with its own ruling) |
+| who may write under `process/input/` | HLR-003 | HLR-021 (the path) |
+| what the files of `tools/`, `prompts/`, `failure-modes/`, `waivers/`, `trace/`, `gate/`, `.local/` hold | HLR-020, 004, 015, 011, 025, 011, 036 | HLR-021 (the paths) |
+| the review record addresses every impact-set item | HLR-012 | HLR-011 (planted case 10) |
+| the other rules of a level proposal | HLR-006 | HLR-015 |
+| raw run material | HLR-036 | HLR-014 |

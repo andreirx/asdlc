@@ -9,46 +9,44 @@ AGENTS.md                       entry point, at most 120 lines, routes by role
 docs/VISION.md                  why this exists
 process/
   PROCESS.md                    phases, transitions, level table, header keys
-  VERSION                       template version and prompt digests, plain text
-  input/                        HUMAN-WRITTEN. Agents read, never write.
+  VERSION                       template version and prompt digests
+  input/                        what the human said (HLR-003)
     hlr/HLR-###.md              high-level requirements
     decisions/DEC-###.md        human decisions, with date and reason
     conception.md               what the system's parts are and why
-    levels.md                   path-to-level rules and human overrides
-    assignments.md              which provider and model plays each role
+    levels.md                   path-to-level rules and human overrides (HLR-006)
+    assignments.md              provider and model for each role (HLR-013)
     procedure.md                test / install / cleanup commands, deploy class
-    failure-modes/<module>.md   failure modes, effects, detection (levels B, A)
-    waivers/W-###.md            human-signed waivers of gate findings
-  output/                       DERIVED. Agents write.
-    tasks/T-###/task.md         acceptance criteria, must-not-change list, level
-    tasks/T-###/status.md       state, lock, conversation ids, timestamps
-    llr/LLR-###.md              low-level requirements, each linked to an HLR
+    failure-modes/<module>.md   failure modes (HLR-015)
+    waivers/W-###.md            waivers of gate findings (HLR-011)
+  output/                       what agents derive
+    tasks/T-###/task.md         the task record
+    tasks/T-###/status.md       the task's state (HLR-022)
+    llr/LLR-###.md              low-level requirements
     design/DDD-###.md           design notes
-    sessions/S-<runId>.md       bookkeeper's summary of one run: task evidence
-    findings/F-###.md           derived requirements, discoveries, questions
+    sessions/S-<runId>.md       run summaries (HLR-014)
+    findings/F-###.md           findings (HLR-035)
     ledger/<module>.md          per-module notes that outlive a session
   prompts/
     system.md                   shared rules for every role
-    roles/*.md                  manager, builder, reviewer, req-verifier,
-                                trace-verifier, coverage-verifier, bookkeeper,
-                                challenger, rebutter
-    packs.md                    role x level -> files to load, as tables
+    roles/*.md                  one prompt for each role (HLR-004)
+    packs.md                    the packs (HLR-004)
   verification/
     reviews/                    review records
-    trace/                      generated trace matrix
+    trace/                      the trace matrix (HLR-025)
     coverage/                   coverage reports
-    gate/T-###.md               gate results
-  tools/                        deterministic, tested, no model calls
-  .local/                       gitignored: raw provider logs, transcripts, activity
+    gate/T-###.md               gate results (HLR-011)
+  tools/                        the tools (HLR-020)
+  .local/                       gitignored: raw run material (HLR-036)
 ```
 
 Only `process/.local/` is gitignored.
 
-This requirement is where each thing is. What a file must hold, and who may write it, belongs to the requirement
-of its concern (for `input/`, HLR-003).
+This requirement is where each thing is. Where a line names another requirement, what the file must hold and who
+may write it is stated there and not here.
 
-The deliverables that carry it: `template/`, which is this tree; `init` and `doctor`; `PROCESS.md` and `AGENTS.md`;
-and a README that covers install, both modes (HLR-023) and the stated limits.
+The deliverables that carry it are `template/`, which is this tree; `init` and `doctor`; `PROCESS.md` and
+`AGENTS.md`; and a README that covers install, both modes and the stated limits.
 
 ## Acceptance
 
@@ -58,5 +56,6 @@ stated limits.
 
 ## Sources
 
-HLR-000 §1 (first paragraph); §5; §12 (`init`, `doctor`); §13 items 1, 2 (`init`, `doctor`), 3 (`PROCESS.md`,
-`AGENTS.md`) and 5; §14 criteria 1 and 7 (`AGENTS.md` is at most 120 lines).
+HLR-000 §1 (first paragraph); §5 (the paths; the lines for files that no other requirement owns); §12 (`init`,
+`doctor`); §13 items 1, 2 (`init`, `doctor`), 3 (`PROCESS.md`, `AGENTS.md`) and 5; §14 criteria 1 and 7 (`AGENTS.md`
+is at most 120 lines).

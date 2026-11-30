@@ -1,4 +1,4 @@
-State: reviewed
+State: verified
 Level: C
 Owner: none
 Builder conversation: 0a1c7f43-c95f-45c4-a40c-a362a6fdcfe7
@@ -16,3 +16,4 @@ Log:
 - 2026-11-30 built → revise, scope frozen (run T-009-reviewer-3 through run-role, codex/gpt-6.2-astra: R-T-009-3, Result escalate — both corrections of R-T-009-2 confirmed; one finding of the same class; third review: the manager's disposition in task.md limits the last round to the reviewer's option 1)
 - 2026-11-30 revise → built (run T-009-builder-5 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-009-3 and the frozen scope; builder commit 6bfe720; bookkeeper, then the review of this last round)
 - 2026-11-30 built → reviewed (run T-009-reviewer-4 through run-role, codex/gpt-6.2-astra: R-T-009-4, Result approved for the candidate of builder run T-009-builder-5; one non-blocking follow-up, the usage text of `asdlc stop`, appended to F-023; Tests line added by the manager; bookkeeper, trace, then the trace-verifier)
+- 2026-11-30 reviewed → verified (run T-009-trace-verifier-1 through run-role, codex/gpt-6.1-sol: V-trace-T-009-1, Result verified for the current candidate; waits for the owner's merge decision)

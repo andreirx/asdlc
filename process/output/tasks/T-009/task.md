@@ -14,3 +14,8 @@ the coordinating session can look and decide: let it go on, or stop it. Stopping
 that says what it stops. Exit: a test with a fake provider that runs past a short limit ends as completed, and the
 run record shows the notice. For the specify step to settle with the owner: the adapters also kill a provider that
 printed nothing for 15 minutes (the stall watchdog); the same rule would make that a notice as well.
+
+## 2026-11-30 — the owner's ruling on the stall watchdog (appended by the manager)
+
+`process/input/human-2026-11-30-17-48.txt`: "keep the watchdog". The adapters' kill of a provider that printed nothing for 15
+minutes stays as it is. T-009 changes only the run time limit: it becomes a point to check progress.

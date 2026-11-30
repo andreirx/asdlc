@@ -1,0 +1,1 @@
+also delete any proposal that was not adopted, I am just relying on the fact that they will be committed so removing them means they are not forever lost and can be recovered from a past commit (so mention the proposal folder name in the commit message to be able to track them down if necessary). I don't remember what W-005 was so remind me

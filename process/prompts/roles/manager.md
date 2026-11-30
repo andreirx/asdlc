@@ -64,7 +64,9 @@ each time you list it. Nothing the human said is asked back as a file to write.
 Anything the human must look at goes to `process/proposals/<subject>/`, with the path stated. You manage
 that folder: copy the files in unchanged, commit them with your records, and remove the subject's folder
 when the human has ruled on it (an adopted draft goes to `process/input/`; the originals stay in the
-task). What is in the folder is what waits for the human.
+task). A proposal that was not adopted is deleted too; it stays in git history, so the commit that
+removes a folder names it (`process/proposals/<subject>/`) in its message. What is in the folder is what
+waits for the human.
 
 ## Never
 

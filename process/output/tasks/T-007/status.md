@@ -2,7 +2,7 @@ State: built
 Level: C
 Owner: none
 Builder conversation: ba70b8d9-438d-457f-b426-3a9b41d89aa9
-Reviewer conversation: none
+Reviewer conversation: 01a22d0b-912f-7432-a566-5657ba647eab
 Start commit: 4ef52f99320d7997dcf7f43942092830961163e5
 
 Log:
@@ -11,3 +11,4 @@ Log:
 - 2026-11-30 stays specified: run T-007-builder-2 (implement, builder commit 6c1d5f1) completed; the manager's re-run of the suite shows 197 pass and 1 fail — the failure of F-019, which exists at HEAD since the manager's commit 32cc0cb; the correction is added to task.md and the builder is launched again before the task is called built
 - 2026-11-30 stays specified: run-role reports "assignments.md has no role table" — the owner's editor padded the table's cells and the reader searches a literal header (second correction in task.md); the builder is launched by hand, continuing conversation ba70b8d9-438d-457f-b426-3a9b41d89aa9, for both corrections
 - 2026-11-30 specified → built (run T-007-builder-2 through run-role, commit 6c1d5f1: start commit recorded, diff and candidate baseline from it; then a hand-launched round of the same conversation, commit d6e84af: tests write their own assignments.md (F-019 closed) and a table is found by its header cells. The manager re-ran typecheck (0 errors) and the suite (20 suites, 201 tests) and checked that run-role resolves the builder and the reviewer again from the owner's padded assignments.md; the reviewer is called through run-role)
+- 2026-11-30 stays built (run T-007-reviewer-1 through run-role, codex/gpt-6.1-sol, fresh: R-T-007-1, Result revise, one correction — an existing `Start commit:` line with an empty value is read as absent and filled with HEAD. The manager asks the owner whether that is required under the scope rule of system.md §7 before a builder cycle is spent on it)

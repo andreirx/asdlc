@@ -1,4 +1,4 @@
-State: built
+State: revise
 Level: C
 Owner: none
 Builder conversation: 0a1c7f43-c95f-45c4-a40c-a362a6fdcfe7
@@ -13,3 +13,4 @@ Log:
 - 2026-11-30 revise → built (run T-009-builder-3 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-009-1 and the manager's disposition; builder commit 53c357c; bookkeeper, then the re-review)
 - 2026-11-30 built → revise (run T-009-reviewer-2 through run-role, codex/gpt-6.2-astra, continued: R-T-009-2, Result revise — the items of the disposition are confirmed except two corrections of the same classes; second cycle, noted in task.md with the freeze rule for a third)
 - 2026-11-30 revise → built (run T-009-builder-4 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-009-2; builder commit f411c9e; bookkeeper, then the third review)
+- 2026-11-30 built → revise, scope frozen (run T-009-reviewer-3 through run-role, codex/gpt-6.2-astra: R-T-009-3, Result escalate — both corrections of R-T-009-2 confirmed; one finding of the same class; third review: the manager's disposition in task.md limits the last round to the reviewer's option 1)

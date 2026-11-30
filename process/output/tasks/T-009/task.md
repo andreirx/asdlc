@@ -49,3 +49,13 @@ states them, and no more: (1) `stop` does not throw when the process is gone at 
 the record's path and what the record shows, and words each case by what is known; (2) the renewal warning states
 the lock, the time, the reason and that the run goes on, points to `lock status`, and predicts no takeover. A third
 review that finds another instance of these classes freezes the scope.
+
+## 2026-11-30 — disposition by the manager after R-T-009-3 (appended)
+
+R-T-009-3: escalate, third review, one finding of the same class: for a recorded outcome other than `cancelled`,
+`stop` prints "nothing was stopped", and for `failed` that can be untrue. The scope is frozen here: the builder
+makes the reviewer's option 1 and nothing else — `stop` prints the record's path and the recorded outcome and
+infers nothing about what the signal did; exit codes and process control stay; the two assertions follow and
+`Outcome: failed` gets one. The manager took this without asking the owner: it removes a statement the tool cannot
+know, it is one sentence, and it is reversible. Whatever a further review finds in this class is filed as a
+follow-up finding; no further builder round is run on this task for it.

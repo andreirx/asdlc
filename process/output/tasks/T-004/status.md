@@ -1,4 +1,4 @@
-State: reviewed
+State: verified
 Level: C
 Owner: none
 Builder conversation: 5dd12349-c346-412c-9062-fb06f5de319d
@@ -18,3 +18,4 @@ Log:
 - 2026-11-30 built → reviewed (review R-T-004-4, codex/gpt-6.1-sol, separate read-only fresh session: Result approved within the owner's narrowed scope; no file under src/ changed since R-T-004-3. Next for this task: trace verification (the verifiers have no model in assignments.md, F-012), then the human gate at merge. The review names baseline 96605f4; later manager commits make it read stale until T-007)
 - 2026-11-30 stays reviewed: after T-010 the gate reads this task's candidate from run T-004-builder-4 and R-T-004-4 names another baseline (F-021); a reviewer is called through run-role for a verdict on the recorded candidate (task.md)
 - 2026-11-30 stays reviewed, now with a current review (run T-004-reviewer-1 through run-role, codex/gpt-6.1-sol, fresh: R-T-004-5, Result approved for the candidate run T-004-builder-4 recorded; the reviewer recomputed the digest from commit e62a372 and found the source identical to what R-T-004-4 approved); the trace-verifier is called
+- 2026-11-30 reviewed → verified (run T-004-trace-verifier-1 through run-role, codex/gpt-6.1-sol, fresh: V-trace-T-004-1, Result verified for the current candidate. Next: the owner's merge decision, DEC-002)

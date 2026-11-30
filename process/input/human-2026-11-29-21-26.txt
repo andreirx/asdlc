@@ -1,0 +1,64 @@
+The human, in the agent-manager session that bootstrapped asdlc, 2026-11-29 21:26 — a gpt-6.1-sol review the human relayed into the session, verbatim as pasted:
+
+<pasted_content id="51c1">
+1. **P1 — Requirements and design review are not established before implementation.**  
+   PROCESS.md[PROCESS.md:85–89](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/PROCESS.md>) requires LLRs to exist, then schedules requirements verification after the implementation review. There is no explicit HLR review, and challenge/rebuttal assesses design decisions rather than the complete DDD. At C, requirements verification is absent entirely. This falls short of your instruction that HLR, LLR and DDD each receive review. Define who authors each artifact and which review must pass before dependent work starts.
+
+2. **P1 — Level B’s human design gate is missing from its transition.**  
+   PROCESS.md[PROCESS.md:75,86](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/PROCESS.md>) says B requires human approval at design and merge, but `specified → designed` requires human approval only at A. Following the transition table would permit B implementation before design approval. Both tables must specify the same requirement.
+
+3. **P1 — Reviews and verification are insufficiently bound to the work they approve.**  
+   reviewer.md[reviewer.md:37](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/prompts/roles/reviewer.md>) accepts `git describe / diff digest` as the candidate identity. `git describe` does not identify the uncommitted changes the reviewer examines. Verification headers also lack candidate and requirements identities. Consequently, the gate contract cannot reliably distinguish current evidence from evidence for an earlier candidate. Require exact candidate/input identities and explicit invalidation when they change. Transitions should require successful verdicts, not merely record existence.
+
+4. **P1 — Pull-mode locking does not prevent concurrent ownership.**  
+   PROCESS.md[PROCESS.md:101–105](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/PROCESS.md>) says agents acquire a lock by writing two header fields. Two agents can both observe readiness and overwrite ownership. Different task locks also permit builders to modify the same working tree concurrently; the manager prompt’s prohibition covers directed operation only. Specify atomic acquisition, ownership checks, expiry/takeover behavior, and working-tree exclusion or isolation.
+
+5. **P1 — Cleanup can delete the evidence supporting acceptance.**  
+   PROCESS.md[PROCESS.md:117–125](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/PROCESS.md>) allows claims to cite `.local/`, then permits deletion of raw logs and transcripts there. A test claim can therefore pass its gate and later lose its cited evidence. A bookkeeper summary preserves what the agent reported; it does not preserve the command output. Retain cited verification evidence durably before deleting its source logs, and require successful summary capture before transcript deletion.
+
+6. **P2 — The context packs are sketches, not deterministic file selections.**  
+   packs.yaml[packs.yaml](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/prompts/packs.yaml>) contains selectors such as `same as C`, `linked LLRs`, and `newest review record`, without defined resolution rules. It says links come from `status.md`, whose documented header lacks LLR, design-note and test-report links. Its common pack also delivers repository files to the bookkeeper despite that role’s explicit exclusion. Define the small selector vocabulary, required links, inheritance and role exceptions before implementing `orient`.
+
+7. **P2 — Append-only records conflict with authoritative mutable state.**  
+   AGENTS.md[AGENTS.md:42](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/AGENTS.md>) makes records append-only, while README.md[tasks/README.md:5–18](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/output/tasks/README.md>) makes the initial `State:` header authoritative and appends transitions below it. Appending a transition leaves the authoritative state stale; updating the header violates the blanket rule. Explicitly distinguish mutable status snapshots from immutable published evidence and append-only history.
+
+8. **P2 — Pull mode does not identify who carries the task through review rounds.**  
+   PROCESS.md[PROCESS.md:99–105](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/PROCESS.md>) explains pickup, while only directed mode names an actor that launches roles and decides transitions. The builder prompt implements and reports; it does not arrange independent review, verification, bookkeeping or acceptance. Specify the coordinating agent’s responsibility in pull mode. This can remain agent-directed without restoring the chained script.
+
+9. **P2 — Self-hosting is declared but has not started.**  
+   F-004-proposed-hlrs.md[HLR-015](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/output/findings/F-004-proposed-hlrs.md>) requires every slice from S1 onward to have a task and the required artifacts. `process/output/tasks/` contains only a README: S1 has no task, status, level or linked evidence. The referenced `HLR-000-asdlc.md` is also missing. Record the bootstrap task and its actual position; identify any bootstrap exception explicitly.
+
+10. **P2 — The proposed universal idempotence requirement is unsatisfiable.**  
+    F-004-proposed-hlrs.md[HLR-009:69–72](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/output/findings/F-004-proposed-hlrs.md>) requires running *any* tool twice to yield identical files. Two intentional `run-role` invocations produce distinct runs, timestamps and potentially different changes. Distinguish retrying the same operation from requesting a new run; apply idempotence where it has a defined meaning.
+
+The installed process matches the template, so these findings apply to both. The ignore rules correctly retain summaries and run records while excluding `.local/`. Markdown records, continuation, assignments, TypeScript tooling and challenge/rebuttal are all represented.
+</pasted_content id="51c1">
+
+ 
+
+<pasted_content id="51c1">
+Read HLR-000-asdlc.md[HLR-000-asdlc.md](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/input/hlr/HLR-000-asdlc.md>). **This is revision 2**, which explicitly marks S1 complete and assigns reconciliation to S1r.
+
+It changes my earlier review:
+
+- **Finding 1 was overstated:** the brief explicitly omits requirements verification at C. Universal HLR/LLR/DDD review cannot be imposed against that table. B/A review timing still needs clarification.
+- **Finding 9 narrows:** the missing brief is resolved. Revision 2 requires eventual self-hosting but no longer says every slice must follow it from S1 onward.
+- **Finding 10 originates in the brief:** universal idempotence is a requirement ambiguity, not an independent S1 deviation. Retrying one run and intentionally launching another need distinct meanings.
+
+Revision 2 adds these definite S1r corrections:
+
+| Required correction | Current S1 mismatch |
+|---|---|
+| Replace `packs.yaml` with Markdown tables | YAML exists in both installed process and template; references also need updating |
+| Make headers optional and parsing lenient | `PROCESS.md`, `AGENTS.md` and role prompts prescribe mandatory headers |
+| Document each necessary key and its consuming tool | No key-to-tool registry exists; several headers repeat filenames |
+| Route unknown facts through the bookkeeper | Missing keys are handled only partially; damaged headers and verdict preservation lack explicit rules |
+| Remove the `blocked` state | S1 introduces it; revision 2 says a task stays in its current state with findings |
+| State an actual context budget | S1 promises size reporting but specifies no maximum |
+| Start fresh between tasks | S1 discusses continuation within tasks but does not explicitly prohibit cross-task reuse |
+| Re-derive HLR-001–015 | Existing drafts retain superseded format requirements and omit the new format-tolerance and prompt-scenario obligations |
+
+The earlier findings about **B’s missing design approval, candidate-bound evidence, atomic locking, evidence retention, deterministic pack selection, and mutable status versus append-only records** remain valid.
+
+The brief also leaves two issues unresolved: who coordinates review rounds in pull mode, and who authors requirements/design artifacts before the builder receives them. Those need explicit responsibility assignments without introducing a role-chaining script.
+</pasted_content id="51c1">

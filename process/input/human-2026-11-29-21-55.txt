@@ -1,0 +1,3 @@
+The human, in the agent-manager session that bootstrapped asdlc, 2026-11-29 21:55 — verbatim:
+
+when can you start running asdlc on itself? the review passes I gave so far were from gpt-6.1-sol and we kept on advancing so I think we can start using it on itself from now on right?

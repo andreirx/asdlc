@@ -1,0 +1,63 @@
+The human, in the agent-manager session that bootstrapped asdlc, 2026-11-29 21:39 — a gpt-6.1-sol review the human relayed into the session, verbatim as pasted:
+
+<pasted_content id="51c1">
+**S1r addresses most earlier findings, but candidate identity and locking are not resolved yet.** Fix those contracts before implementing them. Continue S2 through small, executable tasks rather than treating the entire toolset as T-001.
+
+The removal of the token cap is reflected correctly: packs report their size without enforcing a maximum.
+
+The remaining findings, in priority order:
+
+1. **P1 — Candidate identity invalidates itself.**  
+   PROCESS.md[PROCESS.md:69](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/PROCESS.md>) hashes `git diff HEAD`, which includes changes to tracked task status and process records. Advancing a task to `reviewed` therefore changes its candidate identity. Conversely, different committed implementations with clean working trees produce the same empty diff. I reproduced both cases.
+
+   Bind evidence to a baseline revision and the relevant file contents. Exclude execution bookkeeping. Requirements verification should identify the requirements it assessed; implementing code should not invalidate an unchanged requirements review.
+
+2. **P1 — Working-tree exclusivity ends too early.**  
+   PROCESS.md[PROCESS.md:163–165](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/PROCESS.md>) releases the working-tree lock when the builder finishes. Another task can then modify that tree while the first task’s reviewer or verifier examines it. One builder at a time does not guarantee a stable review candidate.
+
+   Either retain exclusivity through review and verification, or review an immutable snapshot of the candidate.
+
+3. **P1 — Expired-lock takeover still races.**  
+   The same PROCESS.md[lock specification](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/PROCESS.md>) permits takeover by renaming an expired lock. Two contenders can observe the old lock; the second can subsequently rename away the first contender’s newly acquired lock. An expired owner may also still be running.
+
+   Specify serialized takeover with revalidation, ownership tokens, and protection against an old owner releasing a replacement lock. Expiry alone must not authorize overlapping writers.
+
+4. **P1 — The new ignore rule hides durable coverage evidence.**  
+   .gitignore[.gitignore:3](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/.gitignore>) contains `coverage/`, which matches directories at every depth. `git check-ignore` confirms that it hides `process/verification/coverage/T-001/summary.md`.
+
+   Anchor the generated root coverage directory as `/coverage/`.
+
+5. **P2 — Packs still omit inputs needed for specific runs.**  
+   packs.md[packs.md:37–41](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/prompts/packs.md>) gives the builder neither `hlrs` for authoring LLRs nor current review/findings for revision runs. Coverage verification requires inspecting tests, but its pack contains no test selection. Define these selections by the run’s purpose: specification, design, implementation or revision. The existing role vocabulary can remain unchanged.
+
+6. **P2 — Level-C session independence lacks durable evidence.**  
+   The PROCESS.md[run-record registry](<sandbox:/Users/apple/Documents/APLICATII BIJUTERIE/asdlc/process/PROCESS.md>) records role, provider and model, but no conversation identity or fresh-session provenance. Different run IDs can represent the same continued conversation. `independence` needs runner-recorded session provenance to establish the separate-session requirement.
+
+7. **P2 — The S2 plan risks restoring role chaining.**  
+   The proposed “run-role … bookkeeper invocation” needs a precise boundary. `run-role` must launch one role. The coordinating agent should separately launch the bookkeeper. Also define bookkeeping runs as terminal: summarizing every bookkeeper run through another bookkeeper would recurse indefinitely.
+
+I checked the current S2 scaffold:
+
+| Check | Result |
+|---|---|
+| Typecheck | Exactly the four reported missing-module errors |
+| Tests | 68 passed |
+| Viewer tests | Seven failed at socket binding with `EPERM`; unverified here |
+| Installed process versus template | Matches apart from repository-specific inputs and records |
+| JSON/YAML files under `process/` and `template/` | None found |
+
+The four import errors are only the first migration seams. The carried filesystem adapter still writes JSON status/run records, and viewer/transcript paths still point into `.agent-manager/`. Those are expected unfinished adaptations, but “typecheck passes” will not establish that the migration works.
+
+I would continue in this order:
+
+| Step | Deliverable and exit check |
+|---|---|
+| 1. Finish the migration foundation | Replace the old slice/storage contracts with Markdown task/run records; adapt paths and remove obsolete interfaces. Typecheck passes; carried tests pass in a socket-capable environment. |
+| 2. Deliver orientation | Implement `init`, a minimal `doctor`, record reading and `orient`. Install into a temporary repository and resolve real packs, including specification and revision runs. |
+| 3. Deliver one-role execution | Implement `run-role`, session provenance, continuation, evidence capture and corrected locking. Exercise interruption/restart with a fake provider before live runs. |
+| 4. Deliver the minimum C-level gate | Check candidate identity, independent review, task-to-test trace, durable outputs and human acceptance. Exercise both defect and format-tolerance cases. |
+| 5. Perform one complete self-hosted task | Use the tools to build, review, verify and accept a small actual change. Run the fresh-session resume test here. |
+| 6. Expand assurance support | Add dependency analysis, B/A checks, config parity, failure modes, cleanup and viewer integration as bounded tasks. |
+
+**End the bootstrap exception after a complete task passes through orientation, execution and the applicable gate.** Having `run-role` alone is insufficient.
+</pasted_content id="51c1">

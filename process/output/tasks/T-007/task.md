@@ -17,3 +17,14 @@ model in the template's `assignments.md` on the owner's word. The test reads the
 model name. The builder of T-007 corrects it in this task, because the whole suite is this task's check: a test that
 needs an assignment writes its own `assignments.md` into its temporary repository and does not depend on which
 models the owner names. Exit: `npm test` passes whatever models the template names.
+
+## 2026-11-30 — a second preservation correction added by the manager (appended)
+
+`run-role` launches nothing since commit 38396c6: "assignments.md has no role table". The owner's editor saved
+`process/input/assignments.md` with its table columns padded with spaces (`| Role                | Default  …`), and
+`tableWithHeader` in `src/core/packs.ts` finds a table by the literal text `| Role |`. That is a format problem
+failing work (brief §4: reading is lenient). The same literal search finds the three tables of `packs.md`.
+The builder of T-007 corrects it with one rule: a table is found by the cells of its header row, whatever the
+spacing inside the cells and the width of the separator row. Exit: the reader gives the same result for a table and
+for the same table with padded cells, for `assignments.md` and for `packs.md`; `asdlc run-role … --dry-run` on this
+repository resolves the builder again. Until then the manager launches the builder by hand with its pack.

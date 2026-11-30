@@ -115,3 +115,12 @@ and what the next session must know.
   path to it.
 - **A file under `input/` that a fixture commits and a test then rewrites is an edit under `input/`.** The gate
   reports it. Fixtures write human files (decisions, waivers) untracked, after the commit.
+
+2026-11-30 (T-004 revise round 2, after R-T-004-2). What the code does not say:
+
+- **A set gathered by a key has possible members.** In `core/gate`, a record whose selecting key cannot be read (an LLR
+  with no readable `Task`, a run with no readable `Role`, a decision with no readable `Rules` that names the task) is
+  listed `unknown` always. A check over every member is then `unknown` unless readable facts give a finding. A check
+  for some member is decided by a readable member when one does it. A new check names which kind it is. The report of
+  revise round 2 (`tasks/T-004/build-progress.md`) has the table of every such place.
+- `orient` does not follow this rule yet (F-017): its packs drop records whose selecting key cannot be read.

@@ -435,4 +435,38 @@ describe('gate (T-004)', () => {
       } else expect(o.result?.unknown.length).toBeGreaterThan(0);
     });
   });
+
+  describe('R-T-004-2: a set gathered by a key, with a member whose key cannot be read (LLR-011)', () => {
+    const LLR_902 = 'process/output/llr/LLR-902.md';
+    it('one linked LLR and one with no readable Task → trace unknown (not pass), the Task listed, no finding; spec still passes on the readable one', async () => {
+      await passingTask();
+      await write(LLR_902, 'Parent: HLR-000\n\n# LLR-902 — b returns 3\n');
+      const o = await gate();
+      expect(o.result?.findings).toEqual([]);
+      expect(o.code).toBe(0);
+      expect(o.result?.checks.find((c) => c.name === 'trace')?.result).toBe('unknown');
+      expect(o.result?.checks.find((c) => c.name === 'spec')?.result).toBe('pass'); // "an LLR exists" is shown by LLR-901
+      expect(o.result?.unknown).toEqual([{ record: LLR_902, key: 'Task' }]);
+    });
+
+    it('the same uncertainty beside a readable untested LLR: that finding stays', async () => {
+      await passingTask();
+      await write(LLR_902, 'Parent: HLR-000\n\n# LLR-902 — b returns 3\n');
+      await write('process/output/llr/LLR-903.md', `Parent: HLR-000\nTask: ${T}\n\n# LLR-903 — c returns 4\n`);
+      const r = await ids();
+      expect(r.ids).toEqual([`${T}:trace:LLR-903`]);
+      expect(r.code).toBe(1);
+      expect((await gate()).result?.unknown).toEqual([{ record: LLR_902, key: 'Task' }]);
+    });
+
+    it('the trace output keeps the known links and carries the unreadable association', async () => {
+      await passingTask();
+      await write(LLR_902, 'Parent: HLR-000\n\n# LLR-902 — b returns 3\n');
+      await runTrace({ root: repo, task: T });
+      const trace = await read(`process/verification/trace/${T}.md`);
+      expect(trace).toMatch(/\| LLR-901 \| src\/a\.test\.ts \| linked \|/);
+      expect(trace).toMatch(/\| LLR-902 \(Task could not be read; may be this task's\) \| none \| unknown \|/);
+      expect(trace).toMatch(/The requirement set is incomplete: process\/output\/llr\/LLR-902\.md give no readable Task/);
+    });
+  });
 });

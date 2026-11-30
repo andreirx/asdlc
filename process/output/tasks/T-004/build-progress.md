@@ -87,3 +87,46 @@ New tests in `src/tools/gate.test.ts`: "R-T-004-1 correction 1" (3), "R-T-004-1 
 cases on every record the gate reads" (32 = 8 records × 4 cases). One test fixture change: the merge decision is
 written after the fixture's commit, as an untracked human file. Varying a committed decision is an edit under
 `process/input/`, and the gate rightly reported it.
+
+## 2026-11-30 — revise round 2 (run T-004-builder-4, after R-T-004-2)
+
+Baseline `3a2fd38` (state revise; R-T-004-2 and the class note in task.md committed by the manager). Pre-existing in
+the tree and not mine: `process/input/human-2026-11-30-16-42.txt` and the run record `runs/T-004-builder-4.md`
+(both untracked). The round's outputs are stored as `revise-2-*.txt`.
+
+**The rule (task.md, class note).** Where the gate or the trace gathers a set of records by a key, a record whose key
+cannot be read is a possible member. It is always listed `unknown`. A check over every member is `unknown` unless
+readable facts already give a finding. A check for some member is decided by a readable member when one does it, and
+is `unknown` otherwise. Decisions and waivers count as possible members only when their text names the task or the
+finding. LLR-009 and LLR-011 carry it as dated corrections.
+
+**Every place checked.** Each place the gate (`src/core/gate.ts`, `src/tools/gate.ts`) or the trace gathers a set by
+a key, from a search of every `headerValue` / `headerList` / `roleOf` call in the two files:
+
+| Set, by key | Check | Kind | Before this round | Now |
+|---|---|---|---|---|
+| LLRs, by `Task` | trace: each LLR has a test | every | `pass` when readable LLRs remained (R-T-004-2) | `unknown` unless a finding; the Task listed always |
+| LLRs, by `Task` | spec: an LLR exists | some | `pass` on a readable LLR; `unknown` with none | unchanged; the Task listed always (it was listed only with none) |
+| LLRs, by `Task` | `asdlc trace` output | every | the file was dropped | a row marked `unknown`, and a line saying the set is incomplete |
+| run records, by `Role` → builder runs | a run recorded a candidate | some | `unknown` when none found and a run has no readable `Role`, or a finished builder run no `Candidate` | unchanged: already the rule |
+| run records, by `Role` / builder `Conversation` | no builder conversation is the reviewer's | every | `unknown` unless a finding (the `unclear` runs) | unchanged: already the rule |
+| run records, by `Role` / `Ended` | a run placed the review | some | readable placer decides; else an unfinished reviewer run, or one with no readable `Role`, gives `unknown` | unchanged: already the rule |
+| run records, by `Started` | no run window holds an edit under `input/` | every | `unknown` unless a finding | unchanged: already the rule |
+| reviews, trace verifications (by file name), partitioned by `Candidate` | the newest for the current candidate decides | newest | an unreadable `Candidate` or `Result` on the deciding record gives `unknown`; older records are superseded | unchanged |
+| decisions, by `Rules` | a decision approves the merge | some | readable approval decides; else one naming the task with no readable `Rules` gives `unknown` | unchanged: already the rule |
+| waivers, by `Finding` | a waiver clears this finding | some | readable waiver decides; else one naming the finding gives "waiver unknown" | unchanged: already the rule |
+| test files, by `Tests` of task.md | listed tests | one key | `unknown` when `Tests` cannot be read | unchanged |
+| `status.md` `Builder conversation` | one more source of builder ids | one key | not read: the builder run records carry the same ids | unchanged |
+
+Outside the gate and the trace, with the same pattern: `orient`'s `llrs` selector (also `findings`, `design`,
+`summary`) leaves out of a pack a record whose selecting key cannot be read. This is outside this task's scope as the
+note in task.md defines it, so it is filed as `process/output/findings/F-017.md` and not changed here.
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Types | `npm run typecheck` | 0 errors | 0 errors, exit 0 | EXECUTED | `revise-2-typecheck.txt` |
+| Whole suite | `npm test` | all pass | 19 suites, 186 tests pass, exit 0 | EXECUTED | `revise-2-test.txt` |
+| T-004 cases by name | `npm test -- src/tools/gate.test.ts --verbose` | 65 pass (62 before, 3 new) | 65 pass, exit 0 | EXECUTED | `revise-2-test-T-004-cases.txt` |
+| The new tests can fail | round 1's narrower rule put back in two places, and the trace row removed, each in turn; the file restored and compared | the new tests fail | each fails its test; file restored identical | EXECUTED | `revise-2-mutations.txt` |
+| Trace on this repository | `npm run asdlc -- trace --task T-004` | all six LLRs linked, no unreadable row | as expected, exit 0 | EXECUTED | `revise-2-trace-T-004.txt` |
+| Gate on this repository after the commit | `npm run asdlc -- gate --task T-004 --enforce` | no finding from a format problem | see the output | EXECUTED | `revise-2-gate-T-004.txt` |

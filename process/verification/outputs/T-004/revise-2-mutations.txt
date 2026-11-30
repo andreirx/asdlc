@@ -1,0 +1,11 @@
+Mutation: round-1 rule back: unreadable LLRs make trace unknown only when the task has no readable LLR
+  exit 1; failing tests:
+    ✕ one linked LLR and one with no readable Task → trace unknown (not pass), the Task listed, no finding; spec still passes on the readable one (231 ms)
+Mutation: round-1 rule back: unreadable LLRs listed only when the task has no readable LLR
+  exit 1; failing tests:
+    ✕ one linked LLR and one with no readable Task → trace unknown (not pass), the Task listed, no finding; spec still passes on the readable one (233 ms)
+    ✕ the same uncertainty beside a readable untested LLR: that finding stays (317 ms)
+Mutation: trace output drops the unreadable association
+  exit 1; failing tests:
+    ✕ the trace output keeps the known links and carries the unreadable association (156 ms)
+restored

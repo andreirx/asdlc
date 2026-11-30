@@ -9,7 +9,12 @@
  *
  * One rule closes the format class (R-T-004-1, correction 2): a check whose prerequisite key or record cannot be read
  * is `unknown`. An unreadable prerequisite is never taken as proof of absence (a finding) or of success (a pass);
- * findings that follow from readable facts stay findings. And one rule closes the judgment class (correction 1): of a
+ * findings that follow from readable facts stay findings. Applied to sets (R-T-004-2): where the gate or the trace
+ * gathers a set of records by a key, a record whose key cannot be read is a possible member and is always listed
+ * `unknown`. A check over every member (each LLR has a test; no builder conversation is the reviewer's; no run window
+ * holds an input edit) is then `unknown` unless readable facts already give a finding. A check for some member (an LLR
+ * exists; a decision approves; a waiver clears; a run recorded a candidate; a run placed the review) is decided by a
+ * readable member when one does it, and is `unknown` otherwise. And one rule closes the judgment class (correction 1): of a
  * task's judging records of one kind, the newest (highest number) that names the current candidate decides.
  *
  * @module core
@@ -209,7 +214,8 @@ export function evaluateGate(f: GateFacts): GateResult {
   const roleOf = (r: RecordText): string | undefined => headerValue(head(r), 'Role')?.toLowerCase();
   if (f.taskRecord && taskHeader && headerValue(taskHeader, 'Files') === undefined) unknown.push({ record: taskPath, key: 'Files' });
   const llrsUnknown = f.llrs.length === 0 && f.unassignedLlrs.length > 0;
-  if (llrsUnknown) for (const r of f.unassignedLlrs) unknown.push({ record: r.path, key: 'Task' });
+  // Possible members of the task's LLR set: listed always, whether or not readable members exist (R-T-004-2).
+  for (const r of f.unassignedLlrs) unknown.push({ record: r.path, key: 'Task' });
 
   // ---- proposed → specified (C, B, A): acceptance criteria, an HLR link, LLRs
   if (C_PLUS) {
@@ -286,7 +292,8 @@ export function evaluateGate(f: GateFacts): GateResult {
     if (tl.tests.length - tl.missingTests.length === 0) find('trace:task', 'verified', 'Tests names no test file that exists: the task has no test');
     for (const l of tl.llrs) if (l.tests.length === 0) find(`trace:${l.id}`, 'verified', `${l.id} is named by no test file listed in Tests`);
     if (raw.length > before) check('trace', 'verified', 'finding', tl.llrs.map((l) => `${l.id} → ${l.tests.join(', ') || 'none'}`).join('; ') || 'no LLR');
-    else if (llrsUnknown) check('trace', 'verified', 'unknown', 'the task\'s LLRs could not be read (LLR files without a readable Task)');
+    // "every LLR has a test" over a set with possible members it could not read: unknown, never a pass
+    else if (tl.unassigned.length > 0) check('trace', 'verified', 'unknown', `the LLR set is incomplete: ${tl.unassigned.map((u) => u.id).join(', ')} give no readable Task and may be this task's`);
     else check('trace', 'verified', 'pass', tl.llrs.map((l) => `${l.id} → ${l.tests.join(', ')}`).join('; ') || 'no LLR');
   }
 
@@ -397,20 +404,22 @@ export interface TraceLinks {
   readonly tests: readonly string[] | undefined;
   readonly missingTests: readonly string[];
   readonly llrs: readonly { readonly id: string; readonly path: string; readonly tests: readonly string[] }[];
+  /** LLR files whose `Task` could not be read: possible members of the task's set, with the listed tests naming them. */
+  readonly unassigned: readonly { readonly id: string; readonly path: string; readonly tests: readonly string[] }[];
 }
 
 /** The declared links: an LLR is linked to a listed test file that names its id. */
-export function traceLinks(f: Pick<GateFacts, 'taskRecord' | 'llrs' | 'tests'>): TraceLinks {
+export function traceLinks(f: Pick<GateFacts, 'taskRecord' | 'llrs' | 'unassignedLlrs' | 'tests'>): TraceLinks {
   const h = f.taskRecord ? readHeader(f.taskRecord.text) : undefined;
   const tests = h && headerValue(h, 'Tests') !== undefined ? headerList(h, 'Tests') : undefined;
   const present = (tests ?? []).filter((p) => f.tests.get(p) !== undefined);
   const missingTests = (tests ?? []).filter((p) => f.tests.get(p) === undefined);
-  const llrs = f.llrs.map((r) => {
+  const link = (records: readonly RecordText[]) => records.map((r) => {
     const id = llrIdOf(r.path);
     const re = new RegExp(`\\b${id}\\b`);
     return { id, path: r.path, tests: present.filter((p) => re.test(f.tests.get(p) ?? '')) };
   }).sort((a, b) => a.id.localeCompare(b.id));
-  return { tests, missingTests, llrs };
+  return { tests, missingTests, llrs: link(f.llrs), unassigned: link(f.unassignedLlrs) };
 }
 
 // ---------------------------------------------------------------- rendering
@@ -444,6 +453,7 @@ export function renderTrace(task: string, t: TraceLinks): string {
   const rows = [
     `| ${task} (the task) | ${t.tests === undefined ? 'unknown (Tests could not be read)' : cell(t.tests.filter((p) => !t.missingTests.includes(p)).join(', ') || 'none')} | ${t.tests === undefined ? 'unknown' : t.tests.length - t.missingTests.length > 0 ? 'linked' : 'unlinked'} |`,
     ...t.llrs.map((l) => (t.tests === undefined ? `| ${l.id} | unknown (Tests could not be read) | unknown |` : `| ${l.id} | ${cell(l.tests.join(', ') || 'none')} | ${l.tests.length > 0 ? 'linked' : 'unlinked'} |`)),
+    ...t.unassigned.map((l) => `| ${l.id} (Task could not be read; may be this task's) | ${t.tests === undefined ? 'unknown (Tests could not be read)' : cell(l.tests.join(', ') || 'none')} | unknown |`),
   ];
   return [
     `# Trace — ${task} (level C: task → test)`,
@@ -455,6 +465,7 @@ export function renderTrace(task: string, t: TraceLinks): string {
     '|---|---|---|',
     ...rows,
     ...(t.missingTests.length > 0 ? ['', `Listed in Tests and missing: ${t.missingTests.join(', ')}`] : []),
+    ...(t.unassigned.length > 0 ? ['', `The requirement set is incomplete: ${t.unassigned.map((u) => u.path).join(', ')} give no readable Task (→ bookkeeper).`] : []),
     '',
   ].join('\n');
 }

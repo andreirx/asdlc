@@ -1,0 +1,3 @@
+Rules: gate T-001 merge approved
+
+2026-11-30. Question: is T-001 (the migration foundation), built in the bootstrap before `run-role` existed, accepted on main? Considered: accept as a bootstrap task; leave it built until T-006. Ruling: accepted (the owner, human-2026-11-30-21-34.txt: what was built before the builder existed is accepted if it works). Reason: review R-T-001-2 found no code defect and the corrections of R-T-001-1 present; it withheld approval only because the impact set does not exist before T-006 and the task has no start commit; the gate findings that come from the bootstrap are waived (W-007 and following); level C under DEC-002, T-006 re-verifies at level B; maturity stays PROTOTYPE. Transcribed by the manager in the form of DEC-001.

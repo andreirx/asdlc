@@ -16,3 +16,12 @@ class. The builder closes it with one rule for every place the gate or the trace
 (a member whose key cannot be read is reported and makes the result `unknown`, unless readable facts already give a
 finding), and lists in its report every such place it checked. A third review that finds another instance of this
 class freezes the scope: the rest goes to a follow-up task and the owner is asked.
+
+## 2026-11-30 — the owner's disposition of R-T-004-3 (appended by the manager)
+
+Source: `process/input/human-2026-11-30-17-02.txt` ("defer and adopt"), answering the two questions of R-T-004-3.
+
+- **Deferred to T-008:** an unreadable decision beside a readable approval is not listed as `unknown`. T-004's
+  acceptance does not include it. T-004 goes on with the candidate R-T-004-3 judged.
+- **Waiver adopted:** `process/input/waivers/W-001.md` clears `T-004:input:process/input/assignments.md` (the
+  owner-stated correction of assignments.md, commit 32cc0cb).

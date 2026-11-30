@@ -1,8 +1,11 @@
-State: proposed
+State: built
 Level: C
 Owner: none
-Builder conversation: none
+Builder conversation: 5dd12349-c346-412c-9062-fb06f5de319d
 Reviewer conversation: none
 
 Log:
 - 2026-11-29 proposed (manager session; S2 cut into tasks after the third external review, F-011)
+- 2026-11-30 proposed → specified (run T-004-builder-1 through run-role, claude/claude-opus-5-5, purpose specify: LLR-009…LLR-014, committed by the builder as 4a40431; task start commit 83b0f9c; T-003 is reviewed, not accepted — the owner ruled that the process guides and does not block, human-2026-11-30-16-11.txt)
+- 2026-11-30 run T-004-bookkeeper-1 failed: the bookkeeper's model is not available to this Codex account (F-016); no session summary for T-004-builder-1; the task goes on
+- 2026-11-30 specified → built (run T-004-builder-2 through run-role, claude/claude-opus-5-5, continued 5dd12349-c346-412c-9062-fb06f5de319d, purpose implement: asdlc gate and asdlc trace with the planted-defect suite; committed by the builder as bbc3840 and 0457112; report build-progress.md; the manager re-ran typecheck (0 errors) and the suite (143 tests) and added the Tests line to task.md; a reviewer session is called with the diff from the task's start commit 83b0f9c, F-015)

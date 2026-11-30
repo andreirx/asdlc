@@ -5,6 +5,7 @@
  */
 import { execFile as execFileCallback, spawn } from 'node:child_process';
 import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { init } from './init.js';
@@ -82,11 +83,11 @@ describe('asdlc stop', () => {
     expect(bad.exit).toBe(2);
     expect(bad.text).toMatch(/^Nothing stopped: .*not a plain name/);
 
-    // a record that already has Ended, its lock still held by a live run-role (it is releasing): nothing is sent
+    // a record that already has Ended, its lock still held by a live run-role: nothing is sent, and only what was read is said
     await writeFile(join(repo, 'process/output/tasks/T-B/runs/T-B-builder-2.md'), 'Role: builder\nStarted: s\nEnded: e\nOutcome: completed\n\n# Run T-B-builder-2\n');
     await takeLock(repo, 'T-B-builder-2', { owner: 'run-role T-B-builder-2', pid: 4242 });
     const ended = await stopRun(repo, 'T-B-builder-2', say, { terminate, isAlive: () => true });
-    expect(ended).toEqual({ exit: 1, text: 'Nothing stopped: run T-B-builder-2 has ended (its record process/output/tasks/T-B/runs/T-B-builder-2.md has Ended line, Outcome completed); its lock is still held by run-role (process 4242), which is releasing it. Nothing was sent.\n' });
+    expect(ended).toEqual({ exit: 1, text: 'Nothing stopped: run T-B-builder-2 has ended: its record process/output/tasks/T-B/runs/T-B-builder-2.md has Ended line, Outcome completed. Its lock is still held by run-role (process 4242). Nothing was sent.\n' });
 
     expect(sent).toEqual([]);
     expect(said).toEqual([]);
@@ -122,7 +123,51 @@ describe('asdlc stop', () => {
       await releaseLock(repo, 'T-B-builder-3', again.token);
     };
     const natural = await stopRun(repo, 'T-B-builder-3', () => undefined, { isAlive: () => true, terminate: () => { void finishes(); }, pollMs: 10 });
-    expect(natural).toEqual({ exit: 1, text: 'Run record: process/output/tasks/T-B/runs/T-B-builder-3.md\nOutcome: completed — the run ended by itself before the stop took effect; nothing was stopped.\n' });
+    expect(natural).toEqual({ exit: 1, text: 'Run record: process/output/tasks/T-B/runs/T-B-builder-3.md\nOutcome: completed — the record does not read cancelled: the run ended with its own outcome before the stop reached the provider; nothing was stopped.\n' });
+
+    // the process is gone at the moment of the signal (ESRCH) and the record has no Ended line: stop does not throw;
+    // it says the signal was not sent and what the record shows, and sends nothing more (R-T-009-2 item 1)
+    await writeFile(path, 'Role: builder\nProvider: codex\nModel: gpt-6.1-sol\nStarted: 2026-11-30T20:04:10Z\n\n# Run T-B-builder-3\n');
+    const gone = await takeLock(repo, 'T-B-builder-3', { owner: 'run-role T-B-builder-3', pid: 4242 });
+    if (gone.kind !== 'taken') throw new Error(gone.kind);
+    let signals = 0;
+    const exitedFirst = await stopRun(repo, 'T-B-builder-3', () => undefined, { isAlive: () => true, terminate: () => {
+      signals += 1;
+      throw Object.assign(new Error('kill ESRCH'), { code: 'ESRCH' });
+    } });
+    expect(signals).toBe(1);
+    expect(exitedFirst.exit).toBe(1);
+    expect(exitedFirst.text).toBe('SIGTERM was not sent: process 4242 no longer exists (ESRCH).\nRun record: process/output/tasks/T-B/runs/T-B-builder-3.md\nOutcome: not recorded — the record has no Ended line. The provider may still run: look for it with ps (ledger src.md, T-003 correction 2).\n');
+    await releaseLock(repo, 'T-B-builder-3', gone.token);
+    // the reviewer's case: the run publishes Ended and Outcome completed and releases its lock, then the signal finds
+    // no process (done synchronously inside the fake signal, which runs between the liveness check and the result)
+    const regained = await takeLock(repo, 'T-B-builder-3', { owner: 'run-role T-B-builder-3', pid: 4242 });
+    if (regained.kind !== 'taken') throw new Error(regained.kind);
+    const publishedFirst = await stopRun(repo, 'T-B-builder-3', () => undefined, { isAlive: () => true, terminate: () => {
+      writeFileSync(path, 'Role: builder\nStarted: s\nEnded: e\nOutcome: completed\n\n# Run T-B-builder-3\n');
+      rmSync(join(repo, 'process/.local/locks/T-B-builder-3'), { recursive: true });
+      throw Object.assign(new Error('kill ESRCH'), { code: 'ESRCH' });
+    } });
+    expect(publishedFirst).toEqual({ exit: 1, text: 'SIGTERM was not sent: process 4242 no longer exists (ESRCH).\nRun record: process/output/tasks/T-B/runs/T-B-builder-3.md\nOutcome: completed — the record does not read cancelled: the run ended with its own outcome before the stop reached the provider; nothing was stopped.\n' });
+
+    // a signal the system refuses for another reason
+    await writeFile(path, 'Role: builder\nStarted: s\n\n# Run T-B-builder-3\n');
+    const held2 = await takeLock(repo, 'T-B-builder-3', { owner: 'run-role T-B-builder-3', pid: 4242 });
+    if (held2.kind !== 'taken') throw new Error(held2.kind);
+    const refused = await stopRun(repo, 'T-B-builder-3', () => undefined, { isAlive: () => true, terminate: () => { throw Object.assign(new Error('kill EPERM'), { code: 'EPERM' }); } });
+    expect(refused.exit).toBe(1);
+    expect(refused.text).toMatch(/^SIGTERM was not sent: the system refused it \(EPERM\)\.\nRun record: /);
+    await releaseLock(repo, 'T-B-builder-3', held2.token);
+
+    // the record has Ended but no readable Outcome after the release: only the end is known
+    const noOutcome = await takeLock(repo, 'T-B-builder-3', { owner: 'run-role T-B-builder-3', pid: 4242 });
+    if (noOutcome.kind !== 'taken') throw new Error(noOutcome.kind);
+    const endsWithoutOutcome = async (): Promise<void> => {
+      await writeFile(path, 'Role: builder\nStarted: s\nEnded: e\n\n# Run T-B-builder-3\n');
+      await releaseLock(repo, 'T-B-builder-3', noOutcome.token);
+    };
+    const unknownOutcome = await stopRun(repo, 'T-B-builder-3', () => undefined, { isAlive: () => true, terminate: () => { void endsWithoutOutcome(); }, pollMs: 10 });
+    expect(unknownOutcome).toEqual({ exit: 1, text: 'Run record: process/output/tasks/T-B/runs/T-B-builder-3.md\nOutcome: not recorded — the record has an Ended line and no readable Outcome; whether the stop ended the run is not known.\n' });
 
     // a run-role that does not release its lock: stop says so after the wait, and sends nothing more
     await writeFile(path, 'Role: builder\nProvider: codex\nModel: gpt-6.1-sol\nStarted: 2026-11-30T20:04:10Z\n\n# Run T-B-builder-3\n');

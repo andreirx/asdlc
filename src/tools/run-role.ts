@@ -341,7 +341,7 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
   const renewals = new Set<Promise<void>>();
   const renewalFailures: string[] = [];
   const renewalFailed = (name: string, why: string): void => {
-    const line = `Lock renewal of ${name} failed at ${deps.clock.now()} (${why}); the run goes on. Unless a later renewal succeeds, the lock lapses one lease (${leaseMs / 1000} s) after its last renewal, and another run-role may then take it.`;
+    const line = `Lock renewal of ${name} failed at ${deps.clock.now()} (${why}); the run goes on. See asdlc lock status ${name}.`;
     renewalFailures.push(line);
     deps.warn?.(line);
   };

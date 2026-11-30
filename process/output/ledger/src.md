@@ -262,3 +262,14 @@ and what the next session must know.
   provider had already returned: the run's own outcome stands.
 - **The notice refresh writes `<runId>.md.new` beside the record and renames it.** A `.md.new` file left in `runs/`
   means run-role died between the two steps; it can be deleted.
+
+2026-11-30 (T-009 revise round 2, after R-T-009-2). Corrections to the lines of revise round 1 above:
+
+- **A failed renewal predicts no takeover.** The line above "after one lease without a renewal, another run-role may take
+  the lock while this run still goes on" no longer applies: `takeLock` does not take an expired lock whose holder's
+  process is alive (`expired-but-running`). The warning reads "Lock renewal of <name> failed at <time> (<reason>); the
+  run goes on. See asdlc lock status <name>." The session reads `lock status` and decides.
+- **`stop` words only what it read.** The phrase "the run ended by itself before the stop took effect" above is now
+  "the record does not read cancelled: the run ended with its own outcome before the stop reached the provider". "SIGTERM
+  was not sent: process N no longer exists (ESRCH)" means the run-role process ended between the check and the signal;
+  the record lines after it say how far the run got.

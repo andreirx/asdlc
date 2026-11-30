@@ -250,7 +250,7 @@ describe('run-role: the time limit (T-009)', () => {
     const out = ran(await runRole({ ...args, root: repo }, { providers: { claude }, clock, timeLimitMs: 10_000, leaseMs: 150, warn: (l) => warned.push(l) }));
     expect(out.status).toBe(RunStatus.COMPLETED);
     expect(warned.length).toBeGreaterThan(0);
-    expect(warned[0]).toMatch(/^Lock renewal of worktree failed at \S+ \(.*EACCES.*\); the run goes on\. Unless a later renewal succeeds, the lock lapses one lease \(0\.15 s\) after its last renewal, and another run-role may then take it\.$/);
+    expect(warned[0]).toMatch(/^Lock renewal of worktree failed at \S+ \(.*EACCES.*\); the run goes on\. See asdlc lock status worktree\.$/);
     expect(await read(out.runRecord)).toContain(`\n${warned[0]}\n`);
     expect(await readLock(repo, 'worktree')).toBeUndefined();
   });

@@ -131,3 +131,28 @@ Limits of these checks: the refresh test reads while renames happen; it cannot s
 write would have happened on this machine (the old code was not run against it). The twelve-run test shows no failure
 at the end of a run; it cannot force a renewal to be exactly in flight at the release. The 30-s wait of `stop` and a
 run of more than 5 min stay as in the implement round (not tested at their real length).
+
+## 2026-11-30 — run T-009-builder-4, purpose revise (round 2, after R-T-009-2)
+
+Baseline: `43fc062` (HEAD at launch). Pre-existing tree change, not mine: `process/output/tasks/T-009/runs/T-009-builder-4.md`.
+The two corrections of R-T-009-2, as the manager's note in task.md states them, and no more.
+
+| Correction | Change | Rule that closes the class |
+|---|---|---|
+| 1 | `src/tools/stop.ts`: the signal call is caught. ESRCH → "SIGTERM was not sent: process <pid> no longer exists (ESRCH)."; any other refusal → "… the system refused it (<code>)."; then the record's path and what it shows; exit 1; nothing more is sent. One function, `recordReport`, words every outcome after the signal: `cancelled` (exit 0); another outcome "the record does not read cancelled: the run ended with its own outcome before the stop reached the provider; nothing was stopped"; `Ended` without a readable `Outcome` "not recorded … whether the stop ended the run is not known"; no `Ended` "not recorded — the record has no Ended line"; no record "not known". The ended-record refusal before the signal now says what was read (the record has Ended, its Outcome, the lock still held by run-role, process N) and no longer "which is releasing it". | Every sentence of `stop` after "Stopping run …" states what it read (the lock, the record) or what the signal call returned; what it cannot tell is said as not known. |
+| 2 | `src/tools/run-role.ts`: the renewal warning reads "Lock renewal of <name> failed at <time> (<reason>); the run goes on. See asdlc lock status <name>." — no takeover prediction. Ledger: a dated correction. | A warning states the lock, the time, the reason and that the run goes on; it predicts nothing a later tool decides. |
+
+Checks (all on the working tree of this run):
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Full suite | `npm test` | all pass | 27 suites, 282 tests pass (new cases added inside existing tests) | EXECUTED | `process/verification/outputs/T-009/revise2-npm-test.txt` |
+| Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | EXECUTED | `…/revise2-typecheck-build.txt` |
+| Timing-sensitive suites, five repeats | jest on `run-role-time-limit`, `stop`, adapters `stop` | 27 pass each time | 27 pass, five times | EXECUTED | `…/revise2-repeat-timing.txt` |
+| End to end (the implement round's script, unchanged) | `zsh …/implement-e2e-stop.sh <checkout>` | paragraph first, then `Outcome: cancelled`; stop exit 0; provider gone | as expected | EXECUTED | `…/revise2-e2e-stop.txt` |
+
+New assertions (`src/tools/stop.test.ts`, the unit case): the reviewer's case — inside the signal call the run publishes
+`Ended` and `Outcome: completed`, its lock is removed, and the call fails with ESRCH → exit 1, the exact text with
+"SIGTERM was not sent: process 4242 no longer exists (ESRCH)." and the completed outcome, one signal attempt; ESRCH with a
+record that has no `Ended`; EPERM; a release with `Ended` and no `Outcome`; the ended-record refusal's new words.
+`src/tools/run-role-time-limit.test.ts`: the warning matches the new sentence exactly.

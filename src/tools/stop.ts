@@ -5,6 +5,9 @@
  * waits for that release and reports the `Outcome` the record then shows: `cancelled`, or the outcome of a run that
  * ended by itself first. A run whose record already has `Ended` is sent nothing.
  *
+ * Every sentence after "Stopping run …" states what `stop` read (the lock, the record) or what the signal call
+ * returned; what it cannot tell is said as not known (R-T-009-2).
+ *
  * It never signals a provider itself and never removes a lock. It acts only on a run lock held by `run-role <runId>`.
  *
  * @module tools
@@ -26,8 +29,8 @@ export interface StopOptions {
 
 /**
  * The second message (the first, what is stopped, goes through `say` before the signal). `exit`: 0 the record reads
- * `cancelled`; 1 nothing was stopped, the run ended by itself first, its outcome is unknown, or the lock is still held
- * after the wait; 2 a bad run id.
+ * `cancelled`; 1 nothing was stopped, the signal could not be sent, the run ended by itself first, its outcome is not
+ * recorded, or the lock is still held after the wait; 2 a bad run id.
  */
 export interface StopOutcome { readonly text: string; readonly exit: 0 | 1 | 2 }
 
@@ -50,12 +53,19 @@ export async function stopRun(root: string, runId: string, say: (text: string) =
     return { text: `Nothing stopped: the run-role process ${holder.pid} of run ${runId} is gone; ${recordWords}. The provider may still run: look for it with ps (ledger src.md, T-003 correction 2).\n`, exit: 1 };
   }
   if (ended) {
-    const outcome = headerValue(readHeader(record.text), 'Outcome') ?? 'unknown';
-    return { text: `Nothing stopped: run ${runId} has ended (${recordWords}, Outcome ${outcome}); its lock is still held by run-role (process ${holder.pid}), which is releasing it. Nothing was sent.\n`, exit: 1 };
+    const outcome = headerValue(readHeader(record.text), 'Outcome');
+    return { text: `Nothing stopped: run ${runId} has ended: ${recordWords}, ${outcome === undefined ? 'and no readable Outcome' : `Outcome ${outcome}`}. Its lock is still held by run-role (process ${holder.pid}). Nothing was sent.\n`, exit: 1 };
   }
 
   say(`${whatIsStopped(runId, holder, record)}\n`);
-  (opts.terminate ?? ((pid: number) => process.kill(pid, 'SIGTERM')))(holder.pid);
+  try {
+    (opts.terminate ?? ((pid: number) => process.kill(pid, 'SIGTERM')))(holder.pid);
+  } catch (cause) {
+    // The process can end between the liveness check and the signal (ESRCH); the record then says how the run ended.
+    const code = (cause as NodeJS.ErrnoException).code;
+    const why = code === 'ESRCH' ? `process ${holder.pid} no longer exists (ESRCH)` : `the system refused it (${code ?? (cause instanceof Error ? cause.message : String(cause))})`;
+    return { text: `SIGTERM was not sent: ${why}.\n${recordReport(await findRunRecord(root, runId)).lines.join('\n')}\n`, exit: 1 };
+  }
   const lines: string[] = [];
 
   const waitMs = opts.waitMs ?? DEFAULT_WAIT_MS;
@@ -68,18 +78,27 @@ export async function stopRun(root: string, runId: string, say: (text: string) =
     }
     await sleep(opts.pollMs ?? 100);
   }
-  const after = await findRunRecord(root, runId);
-  const h = readHeader(after?.text ?? '');
-  const outcome = headerValue(h, 'Ended') === undefined ? undefined : headerValue(h, 'Outcome') ?? 'unknown';
-  lines.push(`Run record: ${after?.path ?? 'none found'}`);
-  if (outcome === 'cancelled') {
+  const report = recordReport(await findRunRecord(root, runId));
+  lines.push(...report.lines);
+  return { text: `${lines.join('\n')}\n`, exit: report.cancelled ? 0 : 1 };
+}
+
+/** What the run record says of how the run ended, in words that claim no more than the record holds. */
+function recordReport(record: { readonly path: string; readonly text: string } | undefined): { lines: string[]; cancelled: boolean } {
+  if (record === undefined) return { lines: ['Run record: none found', 'Outcome: not known — no run record has that name.'], cancelled: false };
+  const h = readHeader(record.text);
+  const outcome = headerValue(h, 'Outcome');
+  const lines = [`Run record: ${record.path}`];
+  if (headerValue(h, 'Ended') === undefined) {
+    lines.push('Outcome: not recorded — the record has no Ended line. The provider may still run: look for it with ps (ledger src.md, T-003 correction 2).');
+  } else if (outcome === undefined) {
+    lines.push('Outcome: not recorded — the record has an Ended line and no readable Outcome; whether the stop ended the run is not known.');
+  } else if (outcome === 'cancelled') {
     lines.push('Outcome: cancelled');
-    return { text: `${lines.join('\n')}\n`, exit: 0 };
+  } else {
+    lines.push(`Outcome: ${outcome} — the record does not read cancelled: the run ended with its own outcome before the stop reached the provider; nothing was stopped.`);
   }
-  lines.push(outcome === undefined
-    ? 'Outcome: unknown — the lock is free but the record has no Ended line: run-role ended without finishing it. Look for the provider with ps (ledger src.md, T-003 correction 2).'
-    : `Outcome: ${outcome} — the run ended by itself before the stop took effect; nothing was stopped.`);
-  return { text: `${lines.join('\n')}\n`, exit: 1 };
+  return { lines, cancelled: outcome === 'cancelled' && headerValue(h, 'Ended') !== undefined };
 }
 
 /** The paragraph `stop` prints before it sends anything (LLR-024, step 3). */

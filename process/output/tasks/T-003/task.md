@@ -3,6 +3,7 @@
 HLR: HLR-000
 Depends on: T-002
 Files: src/
+Tests: src/tools/run-role.test.ts src/tools/run-role-restart.test.ts src/tools/lock.test.ts src/core/assignments.test.ts
 Must not change: process/input/
 
 run-role with the adapters, session provenance, continuation, candidate identity and snapshot, evidence capture, lock tool with the takeover protocol. Exit: interruption and restart exercised with a fake provider before any live run.

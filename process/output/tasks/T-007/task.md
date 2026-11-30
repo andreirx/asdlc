@@ -3,6 +3,7 @@
 HLR: HLR-000
 Depends on: T-003
 Files: src/
+Tests: src/tools/start-commit.test.ts src/core/task.test.ts
 Must not change: process/input/
 
 The builder commits its work (roles/builder.md; F-015). `run-role` records the task's start commit in `status.md`

@@ -25,3 +25,14 @@ Source: `process/input/human-2026-11-30-17-02.txt` ("defer and adopt"), answerin
   acceptance does not include it. T-004 goes on with the candidate R-T-004-3 judged.
 - **Waiver adopted:** `process/input/waivers/W-001.md` clears `T-004:input:process/input/assignments.md` (the
   owner-stated correction of assignments.md, commit 32cc0cb).
+
+## 2026-11-30 — why one more review is asked, after T-010 (appended by the manager)
+
+Since T-010 the current candidate of this task is the one its newest builder run recorded:
+e62a372fced3be752ea4d95174d574e25f22d31b+a12440431352e895749aa2d6dc4c3717fe9291592d5852425fd266d68915ce69
+(run T-004-builder-4). R-T-004-4 approved the same content digest (a1244043…) under another baseline, because at
+that time the baseline was `HEAD` and moved with every commit; the gate therefore reads R-T-004-4 as stale (F-021).
+No builder work was done on this task since R-T-004-4. The working tree has moved on (T-007 and T-010 changed
+`src/`); what this task's builder left is the tree of commit e62a372 (`git show e62a372:<path>`,
+`git diff e62a372 HEAD -- src` shows the later tasks' changes). The review asked now is a verdict for the recorded
+candidate: does the approval of R-T-004-4, within the owner's disposition above, hold for it.

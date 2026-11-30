@@ -1,4 +1,4 @@
-State: verified
+State: accepted
 Level: C
 Owner: none
 Builder conversation: 25d97bb3-5df3-4f69-802c-b3ae241dc0a4
@@ -13,3 +13,4 @@ Log:
 - 2026-11-30 stays built: the owner's ruling DEC-002 answers R-T-010-1 (level C until T-006); the reviewer is called for its verdict, purpose re-review
 - 2026-11-30 built → reviewed (run T-010-reviewer-2 through run-role, codex/gpt-6.1-sol, continued: R-T-010-2, Result approved for the current candidate, at level C under DEC-002; the manager added the Tests line and runs the trace; the trace-verifier is called)
 - 2026-11-30 reviewed → verified (run T-010-trace-verifier-1 through run-role, codex/gpt-6.1-sol, fresh: V-trace-T-010-1, Result verified for the current candidate. Next: the owner's merge decision, kept with the owner by DEC-002)
+- 2026-11-30 verified → accepted (the owner's merge decision process/input/decisions/DEC-003-merge-T-010.md, human-2026-11-30-18-27.txt; asdlc gate --task T-010 --enforce: no finding, exit 0)

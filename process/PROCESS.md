@@ -218,6 +218,11 @@ Asking for a new run is a new request, not a rerun. (Prevents: a restart that ne
   the task's evidence — and fills header lines a role left out. It never changes a record's prose or a verdict.
   The coordinating agent launches it as its own `run-role` call after the role it summarizes; `run-role`
   never launches a second role. Bookkeeper runs are terminal: they have a run record and no summary.
+- **Context accounting.** What a role read is recorded every time, in short: `orient` prints the pack as CSV
+  (`role,task,purpose,selector,path,bytes,sha256`, one row per file, a `total` row). `run-role` stores that block
+  in the run record at launch; every session summary — `S-<runId>.md` by the bookkeeper, `S-<date>-manager.md`
+  by the manager, one block per pack loaded that turn — carries it verbatim in a ```csv fence, so what went into
+  a context can be grepped later. (Prevents: a result nobody can tie to what the role was shown.)
 - `tools/clean` removes a task's raw logs and transcripts once the task is closed, the retention period has
   passed, and every non-bookkeeper run of the task has its session summary. The manager runs it; nothing
   deletes by itself. (Prevents: a cited log deleted before anyone read it.)

@@ -8,7 +8,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { doctor, init } from './init.js';
-import { orient, renderOrientation, renderPackContent } from './orient.js';
+import { orient, renderAccounting, renderOrientation, renderPackContent } from './orient.js';
 
 const execFile = promisify(execFileCallback);
 const git = (cwd: string, ...args: string[]): Promise<unknown> => execFile('git', ['-C', cwd, ...args]);
@@ -63,6 +63,14 @@ describe('init, doctor, orient on a temporary repository', () => {
     const text = renderOrientation({ root: repo, role: 'builder', task: 'T-001', purpose: 'specify' }, spec);
     expect(text).toMatch(/^Role builder · task T-001 · state proposed · level C · purpose specify/);
     expect(text).toContain('Legal next transitions:\n  → specified');
+    // context accounting: one CSV row per file, a total row, embedded in the orientation
+    const csv = renderAccounting({ root: repo, role: 'builder', task: 'T-001', purpose: 'specify' }, spec);
+    const rows = csv.trimEnd().split('\n');
+    expect(rows[0]).toBe('role,task,purpose,selector,path,bytes,sha256');
+    expect(rows.length).toBe(spec.files.length + 2);
+    expect(rows[1]).toMatch(/^builder,T-001,specify,entry,AGENTS\.md,\d+,[0-9a-f]{64}$/);
+    expect(rows[rows.length - 1]).toBe(`builder,T-001,specify,total,${spec.files.length} files,${spec.bytes},`);
+    expect(text).toContain('```csv\n' + csv.trimEnd() + '\n```');
     expect(renderPackContent(spec)).toMatch(/^=== AGENTS\.md \(sha256:[0-9a-f]{64}\)\n/);
     // revision: the newest review and the open findings are in; the builder's own transcript never
     await mkdir(join(repo, 'process/verification/reviews'), { recursive: true });

@@ -1,5 +1,3 @@
-The human, in the agent-manager session that bootstrapped asdlc, 2026-11-30 09:25 (verbatim, two messages):
-
 I would add instructions in the manager session to capture product related input from the human directly into process/input without additional "only you can write" fanfare - it is not meant to be something "no llm touches" I just want the human input stored in there and tracked as input-2026-11-30-09-24.txt whenever I say something relevant in session - is that so hard? I don't want to become your textfile gardener
 
 or rather human-date-time.txt because input is already the folder name

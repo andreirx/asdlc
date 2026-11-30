@@ -1,7 +1,7 @@
 # Packs — what each role loads, per level
 
-`tools/orient --role <r> --task <T>` resolves the rows below into exact files, prints them with their total
-size, and lists the legal next transitions. Every pack starts with `AGENTS.md` and `process/prompts/system.md`
+`tools/orient --role <r> --task <T>` resolves the rows below into exact files, prints them as the context-accounting
+CSV (`role,task,purpose,selector,path,bytes,sha256`; `--accounting` prints only that) and lists the legal next transitions. Every pack starts with `AGENTS.md` and `process/prompts/system.md`
 and the role's own prompt; the size printed covers all of it.
 
 Selector words, resolved by `orient` (no other words are used):

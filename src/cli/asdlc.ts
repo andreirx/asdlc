@@ -9,13 +9,13 @@
 
 import { resolve } from 'node:path';
 import { doctor, init, renderDoctor, renderInit } from '../tools/init.js';
-import { orient, renderOrientation, renderPackContent } from '../tools/orient.js';
+import { orient, renderAccounting, renderOrientation, renderPackContent } from '../tools/orient.js';
 import { parsePurpose, parseRole, PURPOSES, ROLES } from '../core/task.js';
 
 const USAGE = `Usage:
   asdlc init <target> [--force]                     install the template; record prompt digests in process/VERSION
   asdlc doctor [<target>]                           is the target ready? (reports; never fails)
-  asdlc orient --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--record <path>] [--content] [--root <dir>]
+  asdlc orient --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--record <path>] [--content | --accounting] [--root <dir>]
         roles: ${ROLES.join(' ')}
         purposes: ${PURPOSES.join(' ')}
 `;
@@ -48,7 +48,7 @@ async function main(argv: string[]): Promise<number> {
       const run = flag(rest, '--run'); const record = flag(rest, '--record');
       const args = { root, role, task, ...(purpose ? { purpose } : {}), ...(run ? { run } : {}), ...(record ? { record } : {}) };
       const o = await orient(args);
-      process.stdout.write(rest.includes('--content') ? renderPackContent(o) : renderOrientation(args, o));
+      process.stdout.write(rest.includes('--content') ? renderPackContent(o) : rest.includes('--accounting') ? renderAccounting(args, o) : renderOrientation(args, o));
       return 0;
     }
     default:

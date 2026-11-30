@@ -1,3 +1,1 @@
-The human, in the agent-manager session that bootstrapped asdlc, 2026-11-29 21:27 — verbatim:
-
 by the way I don't want a context budget I will remove that

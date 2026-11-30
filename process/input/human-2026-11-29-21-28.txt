@@ -1,3 +1,1 @@
-The human, in the agent-manager session that bootstrapped asdlc, 2026-11-29 21:28 — verbatim:
-
 I just replaced invariant "9. **Context has a budget.** each role pack reports its size."

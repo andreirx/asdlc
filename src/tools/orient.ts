@@ -178,12 +178,25 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
 }
 
 /** Plain text for a person (and for a role's first read). */
+/**
+ * Context accounting: what went into the pack, one CSV row per file (`role,task,purpose,selector,path,bytes,sha256`)
+ * and a `total` row. Every session summary carries this block verbatim (PROCESS.md §8), so what a role read can be
+ * grepped later. Paths and selectors never contain commas; the digest is the full sha256.
+ */
+export function renderAccounting(args: OrientArgs, o: Orientation): string {
+  const head = `${args.role},${args.task},${args.purpose ?? ''}`;
+  const rows = o.files.map((f) => `${head},${f.selector},${f.path},${f.bytes},${f.sha256}`);
+  return ['role,task,purpose,selector,path,bytes,sha256', ...rows, `${head},total,${o.files.length} files,${o.bytes},`].join('\n') + '\n';
+}
+
 export function renderOrientation(args: OrientArgs, o: Orientation): string {
   const lines: string[] = [];
   lines.push(`Role ${args.role} · task ${args.task} · state ${o.state} · level ${o.level}${args.purpose ? ` · purpose ${args.purpose}` : ''}`);
   lines.push('');
-  lines.push(`Pack (${o.files.length} files, ${o.bytes.toLocaleString('en-US')} bytes):`);
-  for (const f of o.files) lines.push(`  ${String(f.bytes).padStart(7)}  ${f.path}  (${f.selector})`);
+  lines.push(`Pack (${o.files.length} files, ${o.bytes.toLocaleString('en-US')} bytes) — copy this block into the session summary as its context accounting:`);
+  lines.push('```csv');
+  lines.push(renderAccounting(args, o).trimEnd());
+  lines.push('```');
   if (o.missing.length) { lines.push(''); lines.push('Not resolved (reported, not an error):'); for (const m of o.missing) lines.push(`  ${m.selector}: ${m.note}`); }
   lines.push('');
   lines.push(`Never in this pack: ${o.never || '—'}`);

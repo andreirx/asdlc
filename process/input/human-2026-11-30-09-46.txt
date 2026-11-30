@@ -1,0 +1,1 @@
+we must always record at each turn what went into the packet as accounting - IN SHORT - and by the way remove all that first line verbiage in the human-xxx.txt files because it is redundant and adds context rot - I want in the session summaries what went into the context (links, sizes), formatted like csv so it can be easy to dig through later

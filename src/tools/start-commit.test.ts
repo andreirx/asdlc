@@ -221,17 +221,21 @@ describe('a task\'s start commit (T-007)', () => {
     const second = stdinOf(codex.calls[1]!);
     expect(second).toContain('+export function settleOrder() { return 2; }');
     expect(second).toContain('+export const extra = 1;');
-    expect(second).toContain(`Candidate: ${built.candidate} (computed from the working tree at launch)`);
-    expect(second).not.toContain('The newest builder run that recorded a candidate');
+    expect(second).toContain(`Candidate: ${built.candidate} (recorded by builder run T-B-builder-2)`);
+    expect(second).not.toContain('The working tree has moved on');
     // The gate: the review made before the commit is for the current candidate, not stale.
     const g = await runGate({ root: repo, task: 'T-B', enforce: false, now: () => '2026-11-30T12:00:00.000Z' });
     expect(g.result?.candidate).toBe(built.candidate);
     expect(g.result?.stale).toEqual([]);
-    // Contrast: with the line removed, the baseline is HEAD again (the rule before T-007) and that review is stale.
+    // With the line removed, the tree's baseline is HEAD again (the rule before T-007), so the tree's candidate differs;
+    // since T-010 the current candidate is the one the builder run recorded, and the gate says the tree moved on.
     await write(STATUS, (await read(STATUS)).replace(/^Start commit: .*\n/m, ''));
     const old = await runGate({ root: repo, task: 'T-B', enforce: false, now: () => '2026-11-30T12:00:00.000Z' });
-    expect(old.result?.candidate).not.toBe(built.candidate);
-    expect(old.result?.stale).toEqual([`process/verification/reviews/R-T-B-1.md (names ${built.candidate})`]);
+    const tree = known(await candidateOfTask(repo, 'T-B', ['src/'])).candidate;
+    expect(tree).not.toBe(built.candidate);
+    expect(old.result?.candidate).toBe(built.candidate);
+    expect(old.result?.stale).toEqual([]);
+    expect(old.result?.treeLine).toBe(`The working tree has moved on since builder run T-B-builder-2: its candidate is now ${tree}.`);
   });
 
   describe('a Start commit line with an empty value: read as not recorded, never silently (the owner\'s disposition of R-T-007-1)', () => {

@@ -1,0 +1,39 @@
+# The exit-criterion test with its run-role context assertions removed (wording that did not exist before T-010), run in a temporary worktree at 58bf68a, before the change: the first assertion that fails is the gate's.
+# Command: (cd $B && node --experimental-vm-modules node_modules/jest/bin/jest.js src/tools/current-candidate.test.ts -t 'exit criterion')
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /private/tmp/T-010-baseline-qFR3/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:30604) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+FAIL src/tools/current-candidate.test.ts
+  a task's current candidate is its newest finished builder run's (T-010)
+    ✕ exit criterion: task B changes a file in A's Files after A's review; A's review still reads current, and the moved tree is said (569 ms)
+    ○ skipped a second finished builder run of A records Y: the review naming X is stale, and the reviewer is told Y
+    ○ skipped a builder run with no Ended, newer than a finished one: the finished one's candidate is current
+    ○ skipped a task with no builder run record: the current candidate follows the tree, with no moved-tree line
+    ○ skipped the newest finished builder run has no Candidate: the current candidate is unknown, the older one is not used, no reviewer is launched
+    ○ skipped a blank Start commit line after a builder run: the gate's warning concerns the working tree's candidate only
+
+  ● a task's current candidate is its newest finished builder run's (T-010) › exit criterion: task B changes a file in A's Files after A's review; A's review still reads current, and the moved tree is said
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: "0fab4439c87d48a545b69e083375d700d7ad849e+a72a6fd9b7da59a7fc5d433f22757669b62d998c340d4f95aa186f3be04db8c7"
+    Received: "0fab4439c87d48a545b69e083375d700d7ad849e+cd0bf7d863dd5cca04404112cfe7789ed9e56d09229fb9741bd903d1af044afb"
+
+      89 |     expect(now).not.toBe(x);
+      90 |     const g = await gate('T-A');
+    > 91 |     expect(g.result?.candidate).toBe(x);
+         |                                 ^
+      92 |     expect(g.result?.checks.find((c) => c.name === 'review')).toMatchObject({ result: 'pass', detail: 'process/verification/reviews/R-T-A-1.md: Result approved, current candidate, newest' });
+      93 |     expect(g.result?.stale).toEqual([]);
+      94 |     // The fixture has no LLR, report or run evidence: those are findings of their own. None concerns the review or the tree.
+
+      at Object.<anonymous> (src/tools/current-candidate.test.ts:91:33)
+
+Test Suites: 1 failed, 1 total
+Tests:       1 failed, 5 skipped, 6 total
+Snapshots:   0 total
+Time:        0.983 s
+Ran all test suites matching /src\/tools\/current-candidate.test.ts/i with tests matching "exit criterion".
+exit status 1

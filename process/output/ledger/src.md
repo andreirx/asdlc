@@ -161,3 +161,25 @@ and what the next session must know.
   `BLANK_START_COMMIT`; a session that sees them knows the start commit was blanked, by hand or by an editor, and that
   the baseline is `HEAD` until the next builder run fills the line. The gate puts it under "## Warnings", which is
   neither a finding nor an unknown key.
+
+2026-11-30 (T-010, the current candidate). What the code does not say:
+
+- **Two candidates, two functions.** `candidateOfTask` (`tools/candidate`) is the working tree's candidate: `run-role`
+  records it at a builder run's end, and nothing else uses it as the task's identity. `currentCandidateOfTask` is the
+  task's current candidate: the newest finished builder run's (the rule is `newestFinishedBuilderCandidate` in
+  `core/candidate`), or the tree's when no builder run has finished. `gate` and `run-role` (judging launch) call it.
+  The T-007 line "`candidateOfTask` … is the only way `run-role` (builder end, judging launch) and `gate` get a
+  candidate" no longer applies to the judging launch or the gate.
+- **The tree is expected to move.** With one worktree and one task after another, every later task's build moves
+  the tree of an earlier task: the moved-tree line is then normal and is not a reason to review again. It matters
+  when the task's own work changed after its builder run (an edit outside a builder run); then the session runs the
+  builder again, so that a run records the new candidate.
+- **The builder records its candidate at the end of its run.** A manager edit of a file in `Files` after that is not
+  in any candidate until the next builder run. A reviewer launched then reviews the tree (its diff, LLR-016) but is
+  held to the recorded candidate, and both the context and the run record carry the moved-tree line.
+- **A finished builder run without `Candidate` stops the judging roles.** The usual cause is an unreadable
+  `Start commit` at the run's end. Fix the line, then run the builder again (`--again`); an older run's candidate is
+  never used in its place.
+- **Tasks from before `Start commit` (T-001 … T-006) stay stale** (F-021): their reviews name a `HEAD` baseline that
+  is not the one their builder runs recorded, and T-003 has no builder run record. The gate on real records:
+  `process/verification/outputs/T-010/live-gate.txt`.

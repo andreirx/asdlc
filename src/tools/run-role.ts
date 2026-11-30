@@ -6,8 +6,9 @@
  * The order of one call:
  *  1. read the task and its state;
  *  2. read the assignment (provider, model) for the role;
- *  3. for a reviewer or a trace/coverage verifier, compute the candidate from
- *     the working tree and the task's start commit (LLR-017); every role works
+ *  3. for a reviewer or a trace/coverage verifier, take the task's current
+ *     candidate: the one its newest finished builder run recorded, or the
+ *     working tree's when there is none (LLR-018, LLR-017); every role works
  *     at the repository root (PROCESS.md §2: one role works in a worktree at a
  *     time);
  *  4. resolve the pack with `orient` (same code, same accounting);
@@ -34,7 +35,8 @@ import { INPUT_DIR, OUTPUT_DIR, REVIEWS_DIR, fileSafe, isPlainName, notPlainName
 import { headerList, headerValue, readHeader } from '../core/record.js';
 import { accountingInputs, accountingOf, accountingPurpose, newestRunNumber, renderRunRecord, runId as makeRunId, runRecordRelPath, RunStatus, type RunEnd, type RunLaunch } from '../core/run-record.js';
 import { parseStatus, START_COMMIT_KEY, withStatusLine, type Purpose, type Role } from '../core/task.js';
-import { BLANK_START_COMMIT, candidateOfTask, headCommit } from './candidate.js';
+import { sourceName } from '../core/candidate.js';
+import { BLANK_START_COMMIT, candidateOfTask, currentCandidateOfTask, headCommit } from './candidate.js';
 import { releaseLock, renewLock, takeLock, type TakeResult } from './lock.js';
 import { newest, orient, renderAccounting, renderPackContent } from './orient.js';
 
@@ -80,7 +82,7 @@ export type RunRoleOutcome =
   | { readonly kind: 'not-launched'; readonly reason: string }
   | { readonly kind: 'dry-run'; readonly text: string };
 
-/** PROCESS.md §2: these roles judge the candidate; `run-role` computes it from the working tree when it launches them. */
+/** PROCESS.md §2: these roles judge the candidate; `run-role` gives them the task's current candidate (LLR-018). */
 const JUDGING_ROLES: readonly Role[] = ['reviewer', 'trace-verifier', 'coverage-verifier'];
 const DEFAULT_LEASE_MS = 5 * 60 * 1000;
 const DEFAULT_TIMEOUT_MS = 20 * 60 * 1000;
@@ -103,18 +105,6 @@ async function runsOf(root: string, task: string, role: Role): Promise<{ names: 
   const text = (await readOpt(join(root, runRecordRelPath(task, id)))) ?? '';
   const h = readHeader(text);
   return { names, newest: { id, text, ended: headerValue(h, 'Ended') !== undefined, outcome: headerValue(h, 'Outcome'), candidate: headerValue(h, 'Candidate') } };
-}
-
-/** The newest builder run of the task that recorded a candidate, and that candidate. A record's value is a claim: it is compared, never used as a path. */
-async function builtCandidate(root: string, task: string): Promise<{ runId: string; candidate: string } | undefined> {
-  const names = await listDir(join(root, taskDir(task), 'runs'));
-  for (let n = newestRunNumber(names, task, 'builder'); n > 0; n--) {
-    const runId = makeRunId(task, 'builder', n);
-    const text = await readOpt(join(root, runRecordRelPath(task, runId)));
-    const candidate = text === undefined ? undefined : headerValue(readHeader(text), 'Candidate');
-    if (candidate !== undefined) return { runId, candidate };
-  }
-  return undefined;
 }
 
 /**
@@ -172,20 +162,24 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
 
   // The parameters carry the checked assignment and adapter into the function (a hoisted function does not see the checks above).
   async function launch(assignment: Extract<Assignment, { kind: 'assigned' }>, provider: ProviderRunnerPort): Promise<RunRoleOutcome> {
-  // For the roles that judge it, the candidate is the working tree as it is now (PROCESS.md §2). A tree that moved
-  // since the newest builder run shows as a different candidate; the role and the record are told, and the role
-  // is still launched: the session decides what that means.
+  // For the roles that judge it, the candidate is the task's current one (LLR-018): the newest finished builder run's,
+  // or the working tree's when there is none. When the tree has moved on since that run, the role and the record are
+  // told in one line, and the role is still launched: the session decides what that means.
   let judged: string | undefined;
-  let builtDiffers: string | undefined;
+  let recordedBy: string | undefined; // `builder run <id>` when a builder run recorded the candidate; undefined: the tree's
+  let treeIsCandidate = false;
+  let treeLine: string | undefined;
   let blankStart: string | undefined; // the warning when a Start commit line with an empty value is met
   if (JUDGING_ROLES.includes(role)) {
-    // An unreadable start commit leaves the candidate unknown (LLR-017): a judging role would name nothing it can be held to.
-    const c = await candidateOfTask(root, task, scope);
-    if (c.kind === 'unknown') return { kind: 'not-launched', reason: `${c.reason} (${taskDir(task)}/status.md): the candidate is unknown, so no ${role} is launched. Correct or remove the Start commit line` };
+    const c = await currentCandidateOfTask(root, task, scope);
+    // An unreadable start commit: the reviewer's diff is not delivered (LLR-016), so no judging role is launched (LLR-017).
+    if (c.unreadableStartCommit !== undefined) return { kind: 'not-launched', reason: `start commit ${c.unreadableStartCommit} is not a commit in this repository (${taskDir(task)}/status.md): the candidate is unknown, so no ${role} is launched. Correct or remove the Start commit line` };
+    if (c.kind === 'unknown') return { kind: 'not-launched', reason: `${c.reason} (${taskDir(task)}/runs): the current candidate is unknown, so no ${role} is launched` };
     judged = c.candidate;
-    if (c.blankStartCommit) blankStart = `${BLANK_START_COMMIT}: the candidate's baseline is HEAD (${c.baseline}). A builder run of this task fills the line.`;
-    const built = await builtCandidate(root, task);
-    if (built !== undefined && built.candidate !== judged) builtDiffers = `The newest builder run that recorded a candidate, ${built.runId}, recorded ${built.candidate}; the working tree is now ${judged}.`;
+    recordedBy = c.source.kind === 'builder run' ? sourceName(c.source) : undefined;
+    treeIsCandidate = c.tree?.candidate === c.candidate;
+    treeLine = c.treeLine;
+    if (c.tree?.blankStartCommit) blankStart = `${BLANK_START_COMMIT}: the ${c.source.kind === 'builder run' ? "working tree's candidate's" : "candidate's"} baseline is HEAD (${c.tree.baseline}). A builder run of this task fills the line.`;
   }
 
   const orientArgs = { root, role, task, ...(args.purpose ? { purpose: args.purpose } : {}), ...(args.run ? { run: args.run } : {}) };
@@ -229,8 +223,8 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
   const context = [
     '=== task context (from run-role)',
     `Run ${id} · task ${task} · role ${role}${args.purpose ? ` · purpose ${args.purpose}` : ''}.`,
-    ...(judged !== undefined ? [`Candidate: ${judged} (computed from the working tree at launch)`, 'Your working directory is the repository root; the working tree is the candidate. Treat it as read-only.'] : []),
-    ...(builtDiffers !== undefined ? [builtDiffers] : []),
+    ...(judged !== undefined ? [`Candidate: ${judged} (${recordedBy !== undefined ? `recorded by ${recordedBy}` : 'computed from the working tree at launch'})`, `Your working directory is the repository root${treeIsCandidate ? '; the working tree is the candidate' : ''}. Treat it as read-only.`] : []),
+    ...(treeLine !== undefined ? [treeLine] : []),
     ...(blankStart !== undefined ? [blankStart] : []),
     ...(placeAt !== undefined ? [`Your final message is the record. The runner writes it, unchanged, to ${placeAt}; do not write that file yourself.`] : []),
     ...(role === 'builder' ? ['Your working directory is the repository root. When you end, the runner computes the candidate identity from the tree and writes it into the run record.'] : []),
@@ -253,8 +247,8 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
       `Dry run: ${role} on ${task}${args.purpose ? `, purpose ${args.purpose}` : ''} — nothing is launched and no file is written.`,
       `Provider ${assignment.provider}, model ${assignment.model}${assignment.effort ? `, effort ${assignment.effort}` : ''} ("${assignment.column}" column of assignments.md).`,
       `Run id: ${id}${repeated ? ' (an unfinished run; it would be repeated)' : ''}. Conversation: ${session?.kind === 'resume' ? `continue ${session.sessionId}` : 'fresh'}.`,
-      ...(judged !== undefined ? [`Candidate: ${judged} (the working tree now).`] : []),
-      ...(builtDiffers !== undefined ? [builtDiffers] : []),
+      ...(judged !== undefined ? [`Candidate: ${judged} (${recordedBy !== undefined ? `recorded by ${recordedBy}` : 'the working tree now'}).`] : []),
+      ...(treeLine !== undefined ? [treeLine] : []),
       ...(blankStart !== undefined ? [blankStart] : []),
       ...(otherProvider !== undefined ? [otherProvider] : []),
       prepared ? `Command (in ${prepared.invocation.cwd}):\n  ${[prepared.invocation.command, ...prepared.invocation.args].map((a) => (/^[A-Za-z0-9_./=:@+-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`)).join(' ')}\nStandard input: ${prepared.stdinBytes.byteLength} bytes (the pack and the task context).` : `The ${assignment.provider} adapter cannot print its command line.`,
@@ -301,7 +295,7 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
     const notes: string[] = [];
 
     const transcript = transcriptRelPath(id);
-    if (builtDiffers !== undefined) notes.push(builtDiffers);
+    if (treeLine !== undefined) notes.push(treeLine);
     if (blankStart !== undefined) notes.push(blankStart);
     if (otherProvider !== undefined) notes.push(otherProvider);
     if (result?.logPath) notes.push(`Raw provider log: ${result.logPath}`);

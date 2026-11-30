@@ -21,6 +21,7 @@
  * @maturity PROTOTYPE
  */
 
+import { sourceName, type CandidateSource } from './candidate.js';
 import { headerList, headerValue, readHeader } from './record.js';
 import { BLANK_START_COMMIT, legalTransitions, TRANSITIONS, type Level, type State } from './task.js';
 
@@ -64,13 +65,19 @@ export interface GateFacts {
   /** The files `task.md` names in `Tests`: text, or `undefined` when the file does not exist. */
   readonly tests: ReadonlyMap<string, string | undefined>;
   /**
-   * `<baseline>+<content>` of the tree over `Files`, the baseline being the task's start commit or `HEAD` (LLR-017);
-   * `undefined` when `Files` could not be read or the start commit is not a commit.
+   * The task's current candidate (LLR-018): the `Candidate` of its newest finished builder run record, or the working
+   * tree's (LLR-017) when it has none; `undefined` when it is unknown (`candidateUnknownReason` says why).
    */
   readonly currentCandidate: string | undefined;
+  /** Where the current candidate comes from; `undefined` when nothing could be read to say. */
+  readonly candidateSource: CandidateSource | undefined;
+  /** Why the current candidate is unknown; `undefined` when it is known. */
+  readonly candidateUnknownReason: string | undefined;
+  /** The line saying the working tree has moved on since the builder run, or that its candidate cannot be computed (LLR-018). */
+  readonly treeLine: string | undefined;
   /** The `Start commit` value of `status.md` when it is not a commit of the repository (LLR-015); `undefined` otherwise. */
   readonly unreadableStartCommit: string | undefined;
-  /** The current candidate's baseline is `HEAD` because `status.md` has a `Start commit` line with an empty value. */
+  /** The working tree's candidate's baseline is `HEAD` because `status.md` has a `Start commit` line with an empty value. */
   readonly blankStartCommit: boolean;
   /** `reviews/R-<T>-<n>.md` and `reviews/V-trace-<T>-<n>.md`. */
   readonly reviews: readonly RecordText[];
@@ -93,6 +100,10 @@ export interface GateResult {
   readonly state: State | undefined;
   readonly level: Level | undefined;
   readonly candidate: string | undefined;
+  /** `builder run <id>` or `working tree` (LLR-018); `undefined` when nothing could be read to say. */
+  readonly candidateSource: string | undefined;
+  /** The moved-tree line (LLR-018): neither a finding, a warning nor an unknown key. */
+  readonly treeLine: string | undefined;
   readonly checks: readonly Check[];
   readonly findings: readonly Finding[];
   readonly unknown: readonly UnknownKey[];
@@ -200,7 +211,10 @@ export function evaluateGate(f: GateFacts): GateResult {
   const raw: Omit<Finding, 'waivedBy'>[] = [];
   const unknown: UnknownKey[] = [];
   const stale: string[] = [];
-  const warnings: string[] = f.blankStartCommit ? [`${BLANK_START_COMMIT} (${f.status.path}): the current candidate's baseline is HEAD`] : [];
+  // The warning names what it concerns: the current candidate when that is the tree's, the tree only when a builder run recorded it (LLR-018).
+  const baselineOf = f.candidateSource?.kind === 'builder run' ? "the working tree's candidate's" : "the current candidate's";
+  const warnings: string[] = f.blankStartCommit ? [`${BLANK_START_COMMIT} (${f.status.path}): ${baselineOf} baseline is HEAD`] : [];
+  const about = { candidate: f.currentCandidate, candidateSource: f.candidateSource === undefined ? undefined : sourceName(f.candidateSource), treeLine: f.treeLine };
   const status = readHeader(f.status.text);
   const state = (headerValue(status, 'State') ?? '').toLowerCase() as State;
   const level = (headerValue(status, 'Level') ?? '').toUpperCase() as Level;
@@ -209,7 +223,7 @@ export function evaluateGate(f: GateFacts): GateResult {
   if (!validState) unknown.push({ record: f.status.path, key: 'State' });
   if (!validLevel) unknown.push({ record: f.status.path, key: 'Level' });
   if (!validState || !validLevel) {
-    return { task: T, state: validState ? state : undefined, level: validLevel ? level : undefined, candidate: f.currentCandidate, checks: [{ name: 'all', criterionOf: 'any', result: 'unknown', detail: 'State or Level could not be read: nothing is evaluated' }], findings: [], unknown, stale, next: [], warnings };
+    return { task: T, state: validState ? state : undefined, level: validLevel ? level : undefined, ...about, checks: [{ name: 'all', criterionOf: 'any', result: 'unknown', detail: 'State or Level could not be read: nothing is evaluated' }], findings: [], unknown, stale, next: [], warnings };
   }
 
   const has = (target: State): boolean => reached(state, target, level);
@@ -224,7 +238,7 @@ export function evaluateGate(f: GateFacts): GateResult {
   const roleOf = (r: RecordText): string | undefined => headerValue(head(r), 'Role')?.toLowerCase();
   if (f.taskRecord && taskHeader && headerValue(taskHeader, 'Files') === undefined) unknown.push({ record: taskPath, key: 'Files' });
   if (f.unreadableStartCommit !== undefined) unknown.push({ record: f.status.path, key: 'Start commit' });
-  const candidateUnknownWhy = f.unreadableStartCommit !== undefined ? `start commit ${f.unreadableStartCommit} is not a commit in this repository` : 'task.md gives no readable Files';
+  const candidateUnknownWhy = f.candidateUnknownReason ?? 'the candidate could not be computed';
   const llrsUnknown = f.llrs.length === 0 && f.unassignedLlrs.length > 0;
   // Possible members of the task's LLR set: listed always, whether or not readable members exist (R-T-004-2).
   for (const r of f.unassignedLlrs) unknown.push({ record: r.path, key: 'Task' });
@@ -396,7 +410,7 @@ export function evaluateGate(f: GateFacts): GateResult {
   const unknownOnce = unknown.filter((u) => { const k = `${u.record}\u0000${u.key}`; if (seenUnknown.has(k)) return false; seenUnknown.add(k); return true; });
 
   const next = legalTransitions(state, level).map((t) => `${t.from} → ${t.to}: ${t.exit}`);
-  return { task: T, state, level, candidate: f.currentCandidate, checks, findings, unknown: unknownOnce, stale, next, warnings };
+  return { task: T, state, level, ...about, checks, findings, unknown: unknownOnce, stale, next, warnings };
 }
 
 /** A finding `--enforce` counts: not waived, and not named by a waiver that could not be read. */
@@ -443,7 +457,8 @@ export function renderGate(r: GateResult, evaluated: string): string {
     `# Gate — ${r.task}`,
     '',
     `Evaluated ${evaluated} by \`asdlc gate\`; this file is rewritten at each run.`,
-    `State ${r.state ?? 'unknown'} · Level ${r.level ?? 'unknown'} · current candidate ${r.candidate ?? 'unknown'}`,
+    `State ${r.state ?? 'unknown'} · Level ${r.level ?? 'unknown'} · current candidate ${r.candidate ?? 'unknown'}${r.candidate !== undefined && r.candidateSource !== undefined ? ` (${r.candidateSource})` : ''}`,
+    ...(r.treeLine !== undefined ? [r.treeLine] : []),
     '',
     '## Checks',
     '',

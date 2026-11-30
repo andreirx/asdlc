@@ -207,8 +207,9 @@ describe('run-role with a fake provider', () => {
     const request = codex.calls[0]!;
     // at the root, read-only, never the builder's conversation
     expect(request).toMatchObject({ runId: 'T-B-reviewer-1', workingDir: repo, permission: 'read-only', mode: 'review', providerSession: { kind: 'fresh' } });
-    expect(stdinOf(request)).toContain(`Candidate: ${candidate} (computed from the working tree at launch)`);
-    expect(stdinOf(request)).not.toContain('The newest builder run');
+    expect(stdinOf(request)).toContain(`Candidate: ${candidate} (recorded by builder run T-B-builder-1)`);
+    expect(stdinOf(request)).toContain('Your working directory is the repository root; the working tree is the candidate. Treat it as read-only.');
+    expect(stdinOf(request)).not.toContain('The working tree has moved on');
     expect(stdinOf(request)).toContain('+export function settleOrder() { return 2; }'); // the pack's diff is the tree's
     expect(stdinOf(request)).toContain('writes it, unchanged, to process/verification/reviews/R-T-B-1.md');
     expect(reviewed.candidate).toBe(candidate);
@@ -231,17 +232,20 @@ describe('run-role with a fake provider', () => {
     expect(failed.placed).toBeUndefined();
     expect((await readdir(join(repo, 'process/verification/reviews'))).filter((n) => n.startsWith('R-T-B-'))).toEqual(['R-T-B-1.md', 'R-T-B-2.md']);
 
-    // an in-scope edit made since the builder's run: the reviewer is still launched, and its context and run record
-    // name both candidates
+    // an in-scope edit made since the builder's run: the reviewer is still launched with the builder's candidate
+    // (LLR-018), and its context and run record carry the moved-tree line
     await write('src/orders.ts', 'export function settleOrder() { return 3; } // later work\n');
     const moved = (known(await candidateOfTask(repo, 'T-B', ['src/']))).candidate;
     expect(moved).not.toBe(candidate);
     codex.behave = async () => ({ text: 'Result: revise\n\n1. The tree moved.\n' });
     const later = ran(await runRole({ root: repo, role: 'reviewer', task: 'T-B' }, deps()));
-    const line = `The newest builder run that recorded a candidate, T-B-builder-1, recorded ${candidate}; the working tree is now ${moved}.`;
-    expect(stdinOf(codex.calls[codex.calls.length - 1]!)).toContain(line);
-    expect(later.candidate).toBe(moved);
-    expect(await read(later.runRecord)).toContain(`Candidate: ${moved}\n`);
+    const line = `The working tree has moved on since builder run T-B-builder-1: its candidate is now ${moved}.`;
+    const told = stdinOf(codex.calls[codex.calls.length - 1]!);
+    expect(told).toContain(line);
+    expect(told).toContain(`Candidate: ${candidate} (recorded by builder run T-B-builder-1)`);
+    expect(told).toContain('Your working directory is the repository root. Treat it as read-only.');
+    expect(later.candidate).toBe(candidate);
+    expect(await read(later.runRecord)).toContain(`Candidate: ${candidate}\n`);
     expect(await read(later.runRecord)).toContain(line);
     expect(await exists(join(repo, 'process/.local/candidates'))).toBe(false);
   });

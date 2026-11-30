@@ -14,7 +14,7 @@ import { promisify } from 'node:util';
 import { counts, enforcedExit, evaluateGate, renderGate, renderTrace, reportEvidencePaths, traceLinks, type GateFacts, type GateResult, type InputChange, type RecordText } from '../core/gate.js';
 import { INPUT_DIR, isPlainName, notPlainName, OUTPUT_DIR, REVIEWS_DIR, taskDir, VERIFICATION_DIR } from '../core/layout.js';
 import { headerList, headerValue, readHeader } from '../core/record.js';
-import { candidateOfTask } from './candidate.js';
+import { currentCandidateOfTask } from './candidate.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -102,11 +102,14 @@ export async function gatherFacts(root: string, task: string, now: string): Prom
   const taskHeader = taskRecord ? readHeader(taskRecord.text) : undefined;
 
   const filesKnown = taskHeader !== undefined && headerValue(taskHeader, 'Files') !== undefined;
-  // LLR-017: the same computation as run-role's. A Start commit that is not a commit leaves the candidate unknown.
-  const computed = filesKnown ? await candidateOfTask(root, task, headerList(taskHeader, 'Files')).catch(() => undefined) : undefined;
-  const currentCandidate = computed?.kind === 'known' ? computed.candidate : undefined;
-  const unreadableStartCommit = computed?.kind === 'unknown' ? computed.startCommit : undefined;
-  const blankStartCommit = computed?.kind === 'known' && computed.blankStartCommit;
+  // LLR-018: the same computation as run-role's: the newest finished builder run's candidate, else the tree's (LLR-017).
+  const current = await currentCandidateOfTask(root, task, filesKnown ? headerList(taskHeader, 'Files') : undefined).catch(() => undefined);
+  const currentCandidate = current?.kind === 'known' ? current.candidate : undefined;
+  const candidateSource = current?.source;
+  const candidateUnknownReason = current === undefined ? 'the candidate could not be computed' : current.kind === 'unknown' ? current.reason : undefined;
+  const treeLine = current?.kind === 'known' ? current.treeLine : undefined;
+  const unreadableStartCommit = current?.unreadableStartCommit;
+  const blankStartCommit = current?.tree?.blankStartCommit ?? false;
 
   const t = esc(task);
   const reviews = await records(root, REVIEWS_DIR, (n) => new RegExp(`^R-${t}-\\d+\\.md$`).test(n));
@@ -121,7 +124,7 @@ export async function gatherFacts(root: string, task: string, now: string): Prom
     task,
     status: { path: `${dir}/status.md`, text: statusText },
     taskRecord,
-    llrs, unassignedLlrs, tests, currentCandidate, unreadableStartCommit, blankStartCommit, reviews, traceVerifications, runs, report, existingEvidence,
+    llrs, unassignedLlrs, tests, currentCandidate, candidateSource, candidateUnknownReason, treeLine, unreadableStartCommit, blankStartCommit, reviews, traceVerifications, runs, report, existingEvidence,
     inputChanges: await inputChanges(root, runs, now),
     decisions: await records(root, `${INPUT_DIR}/decisions`, (n) => n.endsWith('.md') && n !== 'README.md'),
     waivers: await records(root, `${INPUT_DIR}/waivers`, (n) => /^W-.*\.md$/.test(n)),

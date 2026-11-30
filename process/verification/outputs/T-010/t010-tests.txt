@@ -1,0 +1,23 @@
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:80313) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/tools/current-candidate.test.ts
+  newestFinishedBuilderCandidate (LLR-018, pure)
+    ✓ takes the highest finished run number, numerically; passes over a run with no Ended; ignores other roles and tasks (2 ms)
+    ✓ a newest finished run with no readable Candidate is unreadable; an older one is not used (1 ms)
+  a task's current candidate is its newest finished builder run's (T-010)
+    ✓ exit criterion: task B changes a file in A's Files after A's review; A's review still reads current, and the moved tree is said (723 ms)
+    ✓ a second finished builder run of A records Y: the review naming X is stale, and the reviewer is told Y (428 ms)
+    ✓ a builder run with no Ended, newer than a finished one: the finished one's candidate is current (318 ms)
+    ✓ a task with no builder run record: the current candidate follows the tree, with no moved-tree line (447 ms)
+    ✓ the newest finished builder run has no Candidate: the current candidate is unknown, the older one is not used, no reviewer is launched (318 ms)
+    ✓ a blank Start commit line after a builder run: the gate's warning concerns the working tree's candidate only (260 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       8 passed, 8 total
+Snapshots:   0 total
+Time:        2.782 s, estimated 4 s
+Ran all test suites matching /src\/tools\/current-candidate.test.ts/i.
+exit 0

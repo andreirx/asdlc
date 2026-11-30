@@ -352,11 +352,19 @@ describe('gate (T-004)', () => {
       await passingTask();
       await write(`${TASK}/task.md`, TASK_MD.replace('Files: src/', 'Files src/'));
       await unlink(join(repo, REVIEW));
+      // No finished builder run (LLR-018): the current candidate is the tree's, which needs Files.
+      await write(`${TASK}/runs/T-9-builder-1.md`, builderRun().replace(/^Ended: .*\n/m, ''));
       const o = await gate();
       expect(o.result?.findings).toEqual([]);
       expect(o.code).toBe(0);
       for (const name of ['review', 'independence', 'trace-verification']) expect(o.result?.checks.find((c) => c.name === name)?.result).toBe('unknown');
       expect(o.result?.unknown).toEqual(expect.arrayContaining([{ record: `${TASK}/task.md`, key: 'Files' }]));
+      // T-010: with a finished builder run, its recorded candidate is current whatever Files says; the review is missing.
+      await write(`${TASK}/runs/T-9-builder-1.md`, builderRun());
+      const r = await gate();
+      expect(r.result?.candidate).toBe(candidate);
+      expect(r.result?.checks.find((c) => c.name === 'review')?.result).toBe('finding');
+      expect(r.result?.treeLine).toBe("The working tree's candidate cannot be computed: task.md gives no readable Files.");
     });
 
     it('the run that placed the review gives no readable Role → independence unknown, not pass', async () => {

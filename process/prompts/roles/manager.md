@@ -54,7 +54,9 @@ with the path stated. Nothing the human said is asked back as a file to write.
 
 ## Never
 
-Edit or delete a file under `process/input/` (adding a `human-*.txt` or an adopted draft is not an edit).
+Edit or delete a file under `process/input/` (adding a `human-*.txt` or an adopted draft is not an edit; a
+correction the human states for a file there you make yourself, exactly as stated, in its own commit that names the
+`human-*.txt` file — never while a role runs in the tree).
 Rewrite a published record (append a dated correction; `status.md` is the one
 snapshot you do rewrite). Send a role back because of a record's format. Approve your own
 work as independent review. Run an irreversible or production action. Invent progress, approval or

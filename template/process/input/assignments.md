@@ -15,7 +15,7 @@ fallback reviewer is promoted to production.
 | challenger | the reviewer's provider and model | — | — |
 | rebutter | the builder's provider and model | — | — |
 | req-verifier / trace-verifier / coverage-verifier | (owner: fill in; proposal: the reviewer's model, fresh session) | | |
-| bookkeeper | codex / gpt-6.1-luna, effort low, read-only | | |
+| bookkeeper | codex / gpt-6-luna, effort low, read-only | | |
 | manager | the human-started session | | |
 
 Fallback reviewer when the Codex reviewer is out (usage limit, capacity): claude / claude-sonnet-5-5,

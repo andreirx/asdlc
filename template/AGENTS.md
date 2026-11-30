@@ -38,7 +38,9 @@ All roles also load `process/prompts/system.md` (the shared engineering rules).
 
 ## Rules that apply to everyone
 
-1. `process/input/` holds what the human said. Agents never edit a file there. The manager adds the
+1. `process/input/` holds what the human said. Agents never edit a file there; the one exception:
+   a correction the human states for a file there is made by the manager, exactly as stated, in a commit that
+   names the `human-*.txt` file with the human's words. The manager adds the
    human's own words verbatim as `process/input/human-YYYY-MM-DD-HH-MM.txt` when the human says something
    about the product or the process (not relayed text, not session chatter), and copies a draft in
    unchanged when the human adopts it.

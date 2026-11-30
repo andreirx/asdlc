@@ -27,7 +27,8 @@ the manager copies it into its place under `input/` unchanged and the adopting w
 `human-` file. Only the human's own words qualify: not text the human relays from another model or a document, not
 operational questions ("when can I start", "what is running"), not instructions to the manager about the
 session at hand. An agent edit or deletion of any existing file under `process/input/` is a gate finding; a
-new `human-*.txt` is not. (Prevents: a requirement rewritten to match what got built; a human who must
+new `human-*.txt` is not, and neither is a correction the human stated, made by the manager outside any run, in a
+commit that names the `human-*.txt` file. (Prevents: a requirement rewritten to match what got built; a human who must
 garden text files to get their own words recorded.)
 
 **Mutable and append-only.** `status.md` of a task is a snapshot: tools and the manager rewrite its header;

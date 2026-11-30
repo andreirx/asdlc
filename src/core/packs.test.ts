@@ -13,12 +13,13 @@ describe('packs.md (the template) parses into role × level → words', () => {
   });
   it('inherits lower levels and adds the purpose rows', () => {
     expect(packWords(PACKS, 'builder', 'D')).toEqual(['task', 'ledger', 'procedure']);
-    expect(packWords(PACKS, 'builder', 'C', 'specify')).toEqual(['task', 'ledger', 'procedure', 'llrs', 'depslice', 'hints', 'hlrs', 'conception']);
+    expect(packWords(PACKS, 'builder', 'C', 'specify')).toEqual(['task', 'ledger', 'procedure', 'llrs', 'depslice', 'hints', 'hlrs', 'conception',
+        'human']);
     expect(packWords(PACKS, 'builder', 'B', 'revise')).toContain('failure-modes');
     expect(packWords(PACKS, 'builder', 'B', 'revise')).toContain('review');
     expect(packWords(PACKS, 'trace-verifier', 'C')).toEqual(['trace', 'task', 'tests']);
     expect(packWords(PACKS, 'bookkeeper', 'A')).toEqual(['transcript']);
-    expect(packWords(PACKS, 'manager', 'D')).toEqual(['PROCESS.md', 'task', 'findings', 'summary', 'gate']);
+    expect(packWords(PACKS, 'manager', 'D')).toEqual(['PROCESS.md', 'task', 'findings', 'summary', 'gate', 'human']);
   });
   it('keeps the never-sees prose per role', () => {
     expect(neverSees(PACKS, 'reviewer')).toMatch(/transcript/);

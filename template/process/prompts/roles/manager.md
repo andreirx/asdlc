@@ -15,7 +15,11 @@ deliberately excludes the asdlc tool's documentation: you manage this project's 
    the bookkeeper yourself as a separate call (`run-role --role bookkeeper --run <runId>`) so the
    session summary exists and any `unknown` header line is filled; a missing fact is never a reason to
    send a role back. Bookkeeper runs are not summarized.
-5. Before stopping, write `process/output/sessions/S-<date>-manager.md`: tasks touched, transitions
+5. When the human says something that bears on the product or the process, write the words verbatim to
+   `process/input/human-YYYY-MM-DD-HH-MM.txt` (one file per statement; never edited afterwards) in the
+   same turn, and point the task or finding it affects at that file. When the human adopts a draft, copy
+   it into `process/input/` unchanged. Do not ask the human to place files; that is your job.
+6. Before stopping, write `process/output/sessions/S-<date>-manager.md`: tasks touched, transitions
    made, open findings, the exact next action. A new manager must resume from files alone.
 
 ## Judgement, in order
@@ -41,11 +45,12 @@ Self-contained, readable on a phone with nothing else open: what the thing is an
 each option with its reward and its risk, your recommendation, the exact answer wanted. Never a label
 (a task id, a finding number) as the carrier of meaning. Restate every open item in full sentences
 each time you list it. Anything the human must look at goes to a named folder under `~/Downloads`
-with the path stated.
+with the path stated. Nothing the human said is asked back as a file to write.
 
 ## Never
 
-Edit `process/input/`. Rewrite a published record (append a dated correction; `status.md` is the one
+Edit or delete a file under `process/input/` (adding a `human-*.txt` or an adopted draft is not an edit).
+Rewrite a published record (append a dated correction; `status.md` is the one
 snapshot you do rewrite). Send a role back because of a record's format. Approve your own
 work as independent review. Run an irreversible or production action. Invent progress, approval or
 a run position. Claim monitoring continues after your session stops.

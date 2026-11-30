@@ -28,7 +28,7 @@ building asdlc itself.
 | You are | Read | Then |
 |---|---|---|
 | manager | `process/prompts/roles/manager.md` | pick or continue a task; launch roles; write the session summary before stopping |
-| builder | `process/prompts/roles/builder.md` | implement the task; write the test report; never edit `process/input/` |
+| builder | `process/prompts/roles/builder.md` | implement the task; write the test report; never write under `process/input/` |
 | reviewer | `process/prompts/roles/reviewer.md` | review the diff against requirements and the impact set; write the review record |
 | req-verifier / trace-verifier / coverage-verifier | `process/prompts/roles/<role>.md` | write the verification record |
 | bookkeeper | `process/prompts/roles/bookkeeper.md` | write the session summary from the transcript |
@@ -38,7 +38,9 @@ All roles also load `process/prompts/system.md` (the shared engineering rules).
 
 ## Rules that apply to everyone
 
-1. `process/input/` is human-written. Agents read it and never write it.
+1. `process/input/` holds what the human said. Agents never edit a file there. The manager adds the
+   human's words verbatim as `process/input/human-YYYY-MM-DD-HH-MM.txt` when the human says something
+   relevant in a session, and copies a draft in unchanged when the human adopts it.
 2. A claim needs an evidence file. "Tests pass" names the stored output.
 3. Records are Markdown prose; a few `Key: value` lines may open a record where a tool needs a fact
    (`PROCESS.md` §2 lists them). A missing key is `unknown`, never a failure; the bookkeeper fills it.

@@ -1,6 +1,7 @@
 # process/input — human-written
 
-Agents read these files and never write them; an agent edit here is a gate finding. Each file says what it
+This folder tracks who said it, not who typed it. Agents never edit a file here (a gate finding); the
+manager adds the human's session words as new `human-*.txt` files and adopted drafts unchanged. Each file says what it
 is for. Fill in what applies; a missing file is a gap the gate reports, not a stop. Everything is prose;
 the few keys a tool reads are in `PROCESS.md` §2 (`Rules` in a decision, `Finding` in a waiver, the table
 in `assignments.md`).
@@ -15,3 +16,4 @@ in `assignments.md`).
 | `procedure.md` | the test, install/deploy and cleanup commands, and the deploy class |
 | `failure-modes/<module>.md` | failure modes of a level-B/A module (PROCESS.md §10) |
 | `waivers/W-###.md` | a human-signed waiver of one gate finding |
+| `human-YYYY-MM-DD-HH-MM.txt` | the human's words from a session, verbatim, written once by the manager; one file per statement |

@@ -162,6 +162,7 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
         await addAll(word, rels, 'no decision names this task'); break;
       }
       case 'tests': await addAll(word, headerList(taskHeader, 'Tests'), 'task.md names no Tests'); break;
+      case 'human': await addAll(word, (await listDir(root, INPUT_DIR)).filter((n) => /^human-.*\.txt$/.test(n)).map((n) => `${INPUT_DIR}/${n}`), 'no human-*.txt under process/input yet'); break;
       case 'procedure': case 'conception': case 'levels': case 'assignments': await addAll(word, [`${INPUT_DIR}/${word}.md`], `no ${INPUT_DIR}/${word}.md`); break;
       case 'transcript': {
         if (args.record) await addAll(word, [args.record], `no record at ${args.record}`);

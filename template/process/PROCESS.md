@@ -11,15 +11,21 @@ manager that rereads its tool's documentation and forgets the project.)
 
 | Folder | Who writes | What it holds |
 |---|---|---|
-| `process/input/` | humans only | requirements (`hlr/`), decisions, the system's parts (`conception.md`), level rules, role assignments, the test/install/cleanup procedure, failure modes, waivers |
+| `process/input/` | humans; the manager transcribes the human's words | requirements (`hlr/`), decisions, the system's parts (`conception.md`), level rules, role assignments, the test/install/cleanup procedure, failure modes, waivers, the human's words from sessions (`human-<date>-<time>.txt`) |
 | `process/output/` | agents | tasks, low-level requirements, design notes, session summaries, findings, module ledgers |
 | `process/verification/` | agents and tools | review and verification records, stored command outputs, trace matrix, coverage, gate results |
 | `process/prompts/` | installed from the asdlc template; digests in `VERSION` | the role prompts, the shared rules, the packs |
 | `process/tools/` | asdlc | deterministic programs: no model calls |
 | `process/.local/` | tools; gitignored | raw provider logs, activity streams, condensed transcripts, the lexmap index, locks |
 
-An agent change under `process/input/` is a gate finding. (Prevents: a requirement rewritten to match what
-got built.)
+`process/input/` tracks who said it, not who typed it. When the human says something in a session that bears
+on the product or the process, the manager writes the words verbatim to
+`process/input/human-YYYY-MM-DD-HH-MM.txt` (one file per statement, written once, never edited) and points
+records at it. When the human adopts an agent draft (an HLR in a finding, a conception or procedure draft),
+the manager copies it into its place under `input/` unchanged and the adopting words go into that day's
+`human-` file. An agent edit or deletion of any existing file under `process/input/` is a gate finding; a
+new `human-*.txt` is not. (Prevents: a requirement rewritten to match what got built; a human who must
+garden text files to get their own words recorded.)
 
 **Mutable and append-only.** `status.md` of a task is a snapshot: tools and the manager rewrite its header;
 its transition log at the bottom only grows. Every other record — a review, a verification, a session

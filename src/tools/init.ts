@@ -100,7 +100,7 @@ export async function doctor(target: string): Promise<DoctorReport> {
     // Still the skeleton: the template's placeholder text is unchanged.
     const SKELETON: Record<string, RegExp> = { 'conception.md': /List the modules \(one line each/, 'procedure.md': /<command/, 'assignments.md': /Status: DRAFT/, 'levels.md': /^$/ };
     const filled = present && (rel === 'hlr' ? (await readdir(p)).some((f) => /^HLR-/.test(f)) : !(SKELETON[rel] ?? /^$/).test(await readFile(p, 'utf-8')));
-    (filled ? ok : gaps).push(filled ? `input/${rel} filled` : `input/${rel} ${present ? 'is still the skeleton' : 'missing'} — the owner writes it`);
+    (filled ? ok : gaps).push(filled ? `input/${rel} filled` : `input/${rel} ${present ? 'is still the skeleton' : 'missing'} — the human writes it, or says it and the manager places it`);
   }
   // ignore rule
   const gi = (await exists(join(target, '.gitignore'))) ? await readFile(join(target, '.gitignore'), 'utf-8') : '';

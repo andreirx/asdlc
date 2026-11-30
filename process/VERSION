@@ -1,11 +1,11 @@
 0.1.0
-# Template version, then the sha256 of every installed prompt (asdlc init, 2026-11-29). doctor compares.
-115c0ba1fc6cc1295b07e7bda205e1477373fa5f71973aa93d8f19583f5a00a3  process/prompts/packs.md
+# Template version, then the sha256 of every installed prompt (asdlc init, 2026-11-30). doctor compares.
+6e09f6a56dc508fc887870f137c9ad27a11c3a7fb1e809619e8980d165f1523f  process/prompts/packs.md
 79f326f33f7cc57513aba272b708b76cc4702c8df5b880f8074eaf3cd387a824  process/prompts/roles/bookkeeper.md
 d540273e4e331e0191ca411873cebea4f3009b0db6bfa97a7a310e29a487b3ad  process/prompts/roles/builder.md
 5dc36dd4cab94d8a7c1732aca6d072a407e829b4fcf68a05aec1be452a35ebc0  process/prompts/roles/challenger.md
 8cb1c79d5e7125c1591e58f39e869bdf5d758a49fa7f52fefeb9f4e229f0e7fd  process/prompts/roles/coverage-verifier.md
-c7495042b70a75ab12c0cda3c0d7dff76e7df117efa749662a4ba76df6292913  process/prompts/roles/manager.md
+4b3082b8636b974ba1243e312043e3bca4cb8732b07e5e648db764672b3a81fb  process/prompts/roles/manager.md
 e9b4291d85dc2c1cdc2a899efc62972b4f6ccfbb5de7bcbfce2b62547e763b82  process/prompts/roles/rebutter.md
 41d36bac43d1aedb8a635e4b89505d15f0390781aa7231df0a6fb10510c75d15  process/prompts/roles/req-verifier.md
 20ea11660b566de96fa1e3e826a8e19ce919548e175b09d9513dc0719727e291  process/prompts/roles/reviewer.md

@@ -92,9 +92,10 @@ describe('init, doctor, orient on a temporary repository', () => {
     const bk = await orient({ root: repo, role: 'bookkeeper', task: 'T-001', run: 'build-T-001-1' });
     expect(bk.files.map((f) => f.path).filter((p) => !p.startsWith('process/prompts') && p !== 'AGENTS.md')).toEqual(['process/.local/transcripts/build-T-001-1.md']);
     expect((await orient({ root: repo, role: 'bookkeeper', task: 'T-001' })).missing.map((m) => m.note)).toContain('the bookkeeper needs --run <runId> or --record <path>');
-    // manager: PROCESS.md, the task, open findings, no source
+    // manager: PROCESS.md, the task, open findings, the human's session words, no source
+    await writeFile(join(repo, 'process/input/human-2026-11-30-09-24.txt'), 'keep the bookkeeper\n');
     const mg = await orient({ root: repo, role: 'manager', task: 'T-001' });
-    expect(mg.files.map((f) => f.path)).toEqual(expect.arrayContaining(['process/PROCESS.md', 'process/output/tasks/T-001/status.md', 'process/output/findings/F-001.md']));
+    expect(mg.files.map((f) => f.path)).toEqual(expect.arrayContaining(['process/PROCESS.md', 'process/output/tasks/T-001/status.md', 'process/output/findings/F-001.md', 'process/input/human-2026-11-30-09-24.txt']));
     expect(mg.files.some((f) => f.path.startsWith('src/'))).toBe(false);
   });
 

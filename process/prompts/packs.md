@@ -27,6 +27,7 @@ Selector words, resolved by `orient` (no other words are used):
 | `failure-modes` | `process/input/failure-modes/<module>.md` for the touched modules |
 | `decisions` | the `process/input/decisions/*.md` whose `Rules` name `<T>` |
 | `procedure`, `conception`, `levels`, `assignments` | that file under `process/input/` |
+| `human` | every `process/input/human-*.txt` (the human's session words), oldest first |
 | `transcript` | one condensed transcript under `process/.local/transcripts/` named by `--run <runId>`, or one record named by `--record <path>` whose keys read `unknown` (bookkeeper only) |
 
 A missing file resolves to nothing and is reported, not an error. A row's set at a level includes the sets of
@@ -36,7 +37,7 @@ A run also has a purpose, given to `orient` and `run-role` as `--purpose`; it ad
 
 | Role, purpose | Adds |
 |---|---|
-| builder, `specify` (write the LLRs) | hlrs, conception |
+| builder, `specify` (write the LLRs) | hlrs, conception, human |
 | builder, `design` (write the design note) | hlrs, llrs, depslice, failure-modes |
 | builder, `implement` | nothing beyond the row |
 | builder, `revise` | review, findings |
@@ -46,7 +47,7 @@ A run also has a purpose, given to `orient` and `run-role` as `--purpose`; it ad
 
 | Role | D | C | B | A | Never |
 |---|---|---|---|---|---|
-| manager | PROCESS.md, task, findings, summary, gate | llrs, review | design, challenge, trace, coverage | decisions | source code beyond what a decision needs; the tooling's documentation |
+| manager | PROCESS.md, task, findings, summary, gate, human | llrs, review | design, challenge, trace, coverage | decisions | source code beyond what a decision needs; the tooling's documentation |
 | builder | task, ledger, procedure | llrs, depslice, hints | design, failure-modes | decisions | other tasks |
 | reviewer | diff, report, task | hlrs, llrs, impact | design, failure-modes | decisions | the builder's transcript or reasoning; the build run's summary |
 | req-verifier | — | — | hlrs, llrs, conception | same | code, diff |

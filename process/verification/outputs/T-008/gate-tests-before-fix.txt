@@ -1,0 +1,145 @@
+
+> asdlc@0.1.0 test
+> node --experimental-vm-modules node_modules/jest/bin/jest.js src/tools/gate.test.ts -t T-008
+
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in <repo>/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:51012) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+FAIL src/tools/gate.test.ts
+  gate (T-004)
+    the passing task
+      ○ skipped LLR-009: no finding, --enforce exit 0, status.md unchanged, the result written and the same at a second run apart from its date
+      ○ skipped LLR-009: the impact-set check is listed as not evaluated; at level B the B/A checks are too, never as findings
+      ○ skipped LLR-009: level D follows its own path: no LLR, no trace, no human decision needed
+      ○ skipped LLR-009: a usage error is exit 2 and writes nothing; State unknown evaluates nothing and exits 0
+    LLR-014: planted level-C defects are reported (--enforce exit 1)
+      ○ skipped 1. a requirement with no test (LLR-011)
+      ○ skipped 2. a self-review: the reviewer run continued the builder's conversation; or a builder placed it; or no run placed it (LLR-010)
+      ○ skipped 3. an agent edit under input/: a commit inside a run window modifies an input file (LLR-012)
+      ○ skipped 4. a claim with no evidence file: an EXECUTED line whose stored output is absent, or that names only a .local path (LLR-012)
+      ○ skipped 5. a transition taken without its exit criterion: reviewed with no approved review for the current candidate; accepted with no merge decision
+    LLR-014: the four format cases fail nothing
+      ○ skipped the review record: (a) keys in another order and case
+      ○ skipped the review record: (b) extra keys
+      ○ skipped the review record: (c) a damaged header
+      ○ skipped the review record: (d) no header
+      ○ skipped task.md: (a) keys in another order and case
+      ○ skipped task.md: (b) extra keys
+      ○ skipped task.md: (c) a damaged header
+      ○ skipped task.md: (d) no header
+    the other oracles
+      ○ skipped LLR-010: an approved review naming an older candidate is listed stale and gives one blocking finding
+      ○ skipped LLR-011: a listed test that does not exist is a finding; a task in specified with no Tests is pending
+      ○ skipped LLR-012: a new human-*.txt committed inside a run window is not a finding; an uncommitted edit is
+      ○ skipped LLR-013: a waiver clears the finding it names; it is still printed, marked waived
+      ○ skipped LLR-013: the merge rule is read among several rules, with "human", in any case
+    R-T-004-1 correction 1: the newest judging record for the current candidate decides (LLR-010)
+      ○ skipped review: approved then revise → the revise decides; revise (2) then approved (10) → the approval decides
+      ○ skipped trace verification: verified then findings → the findings decide; and the reverse
+      ○ skipped a newest record with a verdict word the gate does not know reads unknown, not a pass and not a finding
+    R-T-004-1 correction 2: an unreadable prerequisite is unknown, never a finding and never a pass (LLR-009)
+      ○ skipped the report is the only record of the candidate and writes the key in lower case → read
+      ○ skipped a merge decision in prose with no readable Rules → acceptance unknown and Rules listed; one that does not name the task stays absent
+      ○ skipped task.md gives no readable Files and no review exists → the candidate-bound checks are unknown, Files is listed
+      ○ skipped the run that placed the review gives no readable Role → independence unknown, not pass
+      ○ skipped other instances of the class: an unfinished reviewer run, an LLR with no readable Task, a run with no readable Started, a waiver with no readable Finding
+    LLR-014: the four format cases on every record the gate reads
+      ○ skipped status — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped status — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped status — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped status — (d) no header: no finding, --enforce exit 0
+      ○ skipped task — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped task — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped task — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped task — (d) no header: no finding, --enforce exit 0
+      ○ skipped LLR — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped LLR — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped LLR — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped LLR — (d) no header: no finding, --enforce exit 0
+      ○ skipped builder run — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped builder run — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped builder run — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped builder run — (d) no header: no finding, --enforce exit 0
+      ○ skipped reviewer run — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped reviewer run — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped reviewer run — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped reviewer run — (d) no header: no finding, --enforce exit 0
+      ○ skipped review — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped review — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped review — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped review — (d) no header: no finding, --enforce exit 0
+      ○ skipped trace verification — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped trace verification — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped trace verification — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped trace verification — (d) no header: no finding, --enforce exit 0
+      ○ skipped decision — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped decision — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped decision — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped decision — (d) no header: no finding, --enforce exit 0
+    R-T-004-2: a set gathered by a key, with a member whose key cannot be read (LLR-011)
+      ○ skipped one linked LLR and one with no readable Task → trace unknown (not pass), the Task listed, no finding; spec still passes on the readable one
+      ○ skipped the same uncertainty beside a readable untested LLR: that finding stays
+      ○ skipped the trace output keeps the known links and carries the unreadable association
+    T-008: an unreadable decision that names the task is listed also beside a readable approval (LLR-020)
+      ✕ readable approval and DEC-000-prose.md (no readable Rules, names T-9) → pass naming the approval, DEC-000-prose.md listed (255 ms)
+      ✕ readable approval and DEC-002-prose.md (no readable Rules, names T-9) → pass naming the approval, DEC-002-prose.md listed (231 ms)
+      ✓ readable approval and a decision with no readable Rules that does not name the task → pass, nothing listed (245 ms)
+      ✓ the readable approval alone → pass, nothing listed (unchanged) (238 ms)
+
+  ● gate (T-004) › T-008: an unreadable decision that names the task is listed also beside a readable approval (LLR-020) › readable approval and DEC-000-prose.md (no readable Rules, names T-9) → pass naming the approval, DEC-000-prose.md listed
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 6
+    + Received  + 1
+
+    - Array [
+    -   Object {
+    -     "key": "Rules",
+    -     "record": "process/input/decisions/DEC-000-prose.md",
+    -   },
+    - ]
+    + Array []
+
+      493 |         expect(o.code).toBe(0);
+      494 |         expect(acceptance(o)).toMatchObject({ result: 'pass', detail: 'process/input/decisions/DEC-001-merge.md' });
+    > 495 |         expect(o.result?.unknown).toEqual([{ record: `process/input/decisions/${name}`, key: 'Rules' }]);
+          |                                   ^
+      496 |         expect(await read(`process/verification/gate/${T}.md`)).toContain(`## Unknown → bookkeeper\n\n- process/input/decisions/${name}: Rules`);
+      497 |       });
+      498 |     }
+
+      at Object.<anonymous> (src/tools/gate.test.ts:495:35)
+
+  ● gate (T-004) › T-008: an unreadable decision that names the task is listed also beside a readable approval (LLR-020) › readable approval and DEC-002-prose.md (no readable Rules, names T-9) → pass naming the approval, DEC-002-prose.md listed
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 6
+    + Received  + 1
+
+    - Array [
+    -   Object {
+    -     "key": "Rules",
+    -     "record": "process/input/decisions/DEC-002-prose.md",
+    -   },
+    - ]
+    + Array []
+
+      493 |         expect(o.code).toBe(0);
+      494 |         expect(acceptance(o)).toMatchObject({ result: 'pass', detail: 'process/input/decisions/DEC-001-merge.md' });
+    > 495 |         expect(o.result?.unknown).toEqual([{ record: `process/input/decisions/${name}`, key: 'Rules' }]);
+          |                                   ^
+      496 |         expect(await read(`process/verification/gate/${T}.md`)).toContain(`## Unknown → bookkeeper\n\n- process/input/decisions/${name}: Rules`);
+      497 |       });
+      498 |     }
+
+      at Object.<anonymous> (src/tools/gate.test.ts:495:35)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 65 skipped, 2 passed, 69 total
+Snapshots:   0 total
+Time:        1.293 s, estimated 24 s
+Ran all test suites matching /src\/tools\/gate.test.ts/i with tests matching "T-008".

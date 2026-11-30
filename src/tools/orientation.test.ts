@@ -165,3 +165,77 @@ describe('init, doctor, orient on a temporary repository', () => {
     expect(none.missing.map((m) => m.selector)).toContain('task');
   });
 });
+
+describe('T-008: a record a selector gathers by a key, whose key cannot be read, is reported and not delivered (LLR-021)', () => {
+  let repo = '';
+  const T = 'T-9';
+  const DIRS = { llrs: 'process/output/llr', design: 'process/output/design', summary: 'process/output/sessions', findings: 'process/output/findings', decisions: 'process/input/decisions' } as const;
+  const put = async (rel: string, text: string): Promise<void> => { await mkdir(join(repo, rel, '..'), { recursive: true }); await writeFile(join(repo, rel), text); };
+  /** The manager at level A loads all five keyed selectors (packs.md). */
+  const pack = () => orient({ root: repo, role: 'manager', task: T });
+  const possibleNote = (rel: string, key: string): string => `${rel} gives no readable ${key}; it may belong in this pack — not delivered (→ bookkeeper)`;
+  const notesOf = (o: Awaited<ReturnType<typeof pack>>, selector: string): string[] => o.missing.filter((m) => m.selector === selector).map((m) => m.note);
+
+  beforeEach(async () => {
+    repo = await mkdtemp('/private/tmp/T-008-orient-');
+    await git(repo, 'init', '-q');
+    await init(repo);
+    await put(`process/output/tasks/${T}/task.md`, `# ${T}\n\nHLR: HLR-000\nFiles: src/\n\nAcceptance: prose.\n`);
+    await put(`process/output/tasks/${T}/status.md`, 'State: built\nLevel: A\nOwner: none\n\nLog:\n');
+    for (const d of Object.values(DIRS)) await mkdir(join(repo, d), { recursive: true });
+  });
+  afterEach(async () => { await rm(repo, { recursive: true, force: true }); });
+
+  // Each case: a readable member and a possible member, first with the possible one after it by name, then before it.
+  const cases: { selector: keyof typeof DIRS; key: string; readable: [string, string]; unreadable: [string, string] }[] = [
+    { selector: 'llrs', key: 'Task', readable: ['LLR-001.md', `Parent: HLR-000\nTask: ${T}\n\n# LLR-001\n`], unreadable: ['LLR-002.md', '# LLR-002 — prose only\n'] },
+    { selector: 'design', key: 'Task', readable: ['DDD-001.md', `Task: ${T}\n\n# DDD-001\n`], unreadable: ['DDD-002.md', '# DDD-002 — prose only\n'] },
+    { selector: 'summary', key: 'Task', readable: ['S-001.md', `Task: ${T}\n\n# S-001\n`], unreadable: ['S-002.md', '# S-002 — prose only\n'] },
+    { selector: 'findings', key: 'Task', readable: ['F-001.md', `Task: ${T}\nStatus: open\n\n# F-001\n`], unreadable: ['F-002.md', '# F-002 — prose only, no Status\n'] },
+    { selector: 'decisions', key: 'Rules', readable: ['DEC-001.md', `Rules: gate ${T} merge approved\n\nApproved.\n`], unreadable: ['DEC-002.md', `The owner approves the merge of ${T}.\n`] },
+  ];
+  for (const c of cases) {
+    for (const swapped of [false, true]) {
+      it(`${c.selector}: the readable record is delivered, the one with no readable ${c.key} is reported (${swapped ? 'it sorts first' : 'it sorts last'})`, async () => {
+        const dir = DIRS[c.selector];
+        // swapped: the unreadable text takes the first name, the readable text the second
+        const [readableName, unreadableName] = swapped ? [c.unreadable[0], c.readable[0]] : [c.readable[0], c.unreadable[0]];
+        await put(`${dir}/${readableName}`, c.readable[1]);
+        await put(`${dir}/${unreadableName}`, c.unreadable[1]);
+        const o = await pack();
+        const delivered = o.files.filter((f) => f.selector === c.selector).map((f) => f.path);
+        expect(delivered).toEqual([`${dir}/${readableName}`]);
+        expect(notesOf(o, c.selector)).toEqual([possibleNote(`${dir}/${unreadableName}`, c.key)]);
+        expect(o.files.some((f) => f.path === `${dir}/${unreadableName}`)).toBe(false);
+        expect(renderAccounting({ root: repo, role: 'manager', task: T }, o)).not.toContain(`${dir}/${unreadableName}`);
+        expect(renderOrientation({ root: repo, role: 'manager', task: T }, o)).toContain(`Not resolved (reported, not an error):`);
+        expect(renderOrientation({ root: repo, role: 'manager', task: T }, o)).toContain(`  ${c.selector}: ${possibleNote(`${dir}/${unreadableName}`, c.key)}`);
+      });
+    }
+  }
+
+  it('findings: a finding with no readable Task that reads closed is not reported', async () => {
+    await put(`${DIRS.findings}/F-003.md`, 'Status: closed by T-1\n\nProse.\n');
+    const o = await pack();
+    expect(notesOf(o, 'findings')).toEqual(['no open finding names this task or the process']);
+  });
+
+  it('decisions: a decision with no readable Rules whose text does not name the task is not reported', async () => {
+    await put(`${DIRS.decisions}/DEC-003.md`, 'The owner chose Markdown over JSON (T-90 and T-9:trace are other ids).\n');
+    const o = await pack();
+    expect(notesOf(o, 'decisions')).toEqual(['no decision names this task']);
+  });
+
+  it('a selector with only a possible member gives both the "no … names this task" note and the possible-member entry', async () => {
+    await put(`${DIRS.llrs}/LLR-002.md`, '# LLR-002 — prose only\n');
+    const o = await pack();
+    expect(notesOf(o, 'llrs')).toEqual(['no LLR names this task', possibleNote(`${DIRS.llrs}/LLR-002.md`, 'Task')]);
+  });
+
+  it('a record of another task with a readable key is neither delivered nor reported', async () => {
+    await put(`${DIRS.llrs}/LLR-003.md`, 'Task: T-8\n\n# LLR-003\n');
+    const o = await pack();
+    expect(o.files.some((f) => f.path.endsWith('LLR-003.md'))).toBe(false);
+    expect(notesOf(o, 'llrs')).toEqual(['no LLR names this task']);
+  });
+});

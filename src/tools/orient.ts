@@ -16,6 +16,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { INPUT_DIR, OUTPUT_DIR, PROMPTS_DIR, REVIEWER_EXCLUDED, REVIEWER_EXCLUDED_DIRS, REVIEWS_DIR, TASKS_DIR, TRANSCRIPTS_DIR, VERIFICATION_DIR, taskDir, transcriptRelPath } from '../core/layout.js';
 import { packWords, neverSees, parsePacks } from '../core/packs.js';
+import { textNamesId } from '../core/gate.js';
 import { headerList, headerValue, readHeader, UNKNOWN } from '../core/record.js';
 import { legalTransitions, parseStatus, type Level, type Purpose, type Role } from '../core/task.js';
 import { BLANK_START_COMMIT, resolveStartCommit, startCommitNotACommit } from './candidate.js';
@@ -74,16 +75,30 @@ export function newest(names: readonly string[], prefix: string): string | undef
   }
   return best?.name;
 }
-/** Records under `dir` whose `Task` (or the given key) names `task`, by name. */
-async function recordsFor(root: string, dir: string, task: string, key = 'Task'): Promise<string[]> {
-  const out: string[] = [];
+type Header = ReturnType<typeof readHeader>;
+/**
+ * The records under `dir` that a selector gathers by `key`, a key the records hold (LLR-021), by name. `members`: the
+ * key is readable and `selects` the record. `possible`: the key cannot be read (or the file's text cannot be read) and
+ * `mayBelong` does not exclude the record — it may be a member; it is reported, never delivered.
+ */
+async function gatherByKey(root: string, dir: string, key: string, selects: (h: Header) => boolean,
+  mayBelong: (h: Header, text: string) => boolean = () => true): Promise<{ members: string[]; possible: string[] }> {
+  const members: string[] = [];
+  const possible: string[] = [];
   for (const name of await listDir(root, dir)) {
     if (!name.endsWith('.md') || name === 'README.md') continue;
-    const text = await readOpt(root, `${dir}/${name}`);
-    if (text !== undefined && headerList(readHeader(text), key).includes(task)) out.push(`${dir}/${name}`);
+    const rel = `${dir}/${name}`;
+    const text = await readOpt(root, rel);
+    if (text === undefined) { possible.push(rel); continue; }
+    const h = readHeader(text);
+    if (headerValue(h, key) === undefined) { if (mayBelong(h, text)) possible.push(rel); }
+    else if (selects(h)) members.push(rel);
   }
-  return out;
+  return { members, possible };
 }
+/** Records under `dir` whose `Task` names `task`. */
+const taskRecords = (root: string, dir: string, task: string): Promise<{ members: string[]; possible: string[] }> =>
+  gatherByKey(root, dir, 'Task', (h) => headerList(h, 'Task').includes(task));
 /** The module of a path, for ledgers and failure modes: its first directory (a file at the root is its own module). */
 export function moduleOf(path: string): string {
   const i = path.indexOf('/');
@@ -118,6 +133,10 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
     if (rels.length === 0) { missing.push({ selector, note: noteWhenNone }); return; }
     for (const rel of rels) await add(selector, rel);
   };
+  /** A record the selector could gather but whose selecting key cannot be read: reported, not delivered (LLR-021). */
+  const addPossible = (selector: string, key: string, rels: readonly string[]): void => {
+    for (const rel of rels) missing.push({ selector, note: `${rel} gives no readable ${key}; it may belong in this pack — not delivered (→ bookkeeper)` });
+  };
   // every pack
   await addAll('entry', ['AGENTS.md'], 'no AGENTS.md at the root');
   await addAll('rules', [`${PROMPTS_DIR}/system.md`], 'no process/prompts/system.md');
@@ -128,8 +147,8 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
     switch (word) {
       case 'PROCESS.md': await addAll(word, ['process/PROCESS.md'], 'no process/PROCESS.md'); break;
       case 'task': await addAll(word, [`${taskDir(task)}/task.md`, `${taskDir(task)}/status.md`], `no task record under ${taskDir(task)}`); break;
-      case 'llrs': await addAll(word, await recordsFor(root, `${OUTPUT_DIR}/llr`, task), 'no LLR names this task'); break;
-      case 'design': { const ds = await recordsFor(root, `${OUTPUT_DIR}/design`, task); await addAll(word, ds.slice(-1), 'no design note names this task'); break; }
+      case 'llrs': { const g = await taskRecords(root, `${OUTPUT_DIR}/llr`, task); await addAll(word, g.members, 'no LLR names this task'); addPossible(word, 'Task', g.possible); break; }
+      case 'design': { const g = await taskRecords(root, `${OUTPUT_DIR}/design`, task); await addAll(word, g.members.slice(-1), 'no design note names this task'); addPossible(word, 'Task', g.possible); break; }
       case 'hlrs': {
         const ids = headerList(taskHeader, 'HLR');
         const names = await listDir(root, `${INPUT_DIR}/hlr`);
@@ -173,28 +192,19 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
       case 'coverage': await addAll(word, [`${VERIFICATION_DIR}/coverage/${task}/summary.md`], 'no coverage summary yet'); break;
       case 'gate': await addAll(word, [`${VERIFICATION_DIR}/gate/${task}.md`], 'no gate result yet (tools/gate, T-004)'); break;
       case 'findings': {
-        const rels: string[] = [];
-        for (const name of await listDir(root, `${OUTPUT_DIR}/findings`)) {
-          if (!name.endsWith('.md') || name === 'README.md') continue;
-          const text = await readOpt(root, `${OUTPUT_DIR}/findings/${name}`); if (text === undefined) continue;
-          const h = readHeader(text); const t = headerList(h, 'Task'); const st = (headerValue(h, 'Status') ?? 'open').toLowerCase();
-          if (st.startsWith('open') && (t.includes(task) || t.includes('process'))) rels.push(`${OUTPUT_DIR}/findings/${name}`);
-        }
-        await addAll(word, rels, 'no open finding names this task or the process'); break;
+        const open = (h: Header): boolean => (headerValue(h, 'Status') ?? 'open').toLowerCase().startsWith('open');
+        const g = await gatherByKey(root, `${OUTPUT_DIR}/findings`, 'Task', (h) => { const t = headerList(h, 'Task'); return open(h) && (t.includes(task) || t.includes('process')); }, open);
+        await addAll(word, g.members, 'no open finding names this task or the process'); addPossible(word, 'Task', g.possible); break;
       }
-      case 'summary': { const ss = await recordsFor(root, `${OUTPUT_DIR}/sessions`, task); await addAll(word, ss.slice(-1), 'no session summary names this task'); break; }
+      case 'summary': { const g = await taskRecords(root, `${OUTPUT_DIR}/sessions`, task); await addAll(word, g.members.slice(-1), 'no session summary names this task'); addPossible(word, 'Task', g.possible); break; }
       case 'ledger': await addAll(word, [...new Set(scope.map(moduleOf))].map((m) => `${OUTPUT_DIR}/ledger/${m}.md`), scope.length === 0 ? 'task.md names no Files' : 'no ledger for the touched modules'); break;
       case 'depslice': missing.push({ selector: word, note: 'tools/depgraph not built yet (T-006)' }); break;
       case 'hints': missing.push({ selector: word, note: 'no tool puts lexmap hints into a pack yet (run-role, T-003, does not: its task record does not ask for it)' }); break;
       case 'failure-modes': await addAll(word, [...new Set(scope.map(moduleOf))].map((m) => `${INPUT_DIR}/failure-modes/${m}.md`), 'no failure-modes file for the touched modules'); break;
       case 'decisions': {
-        const rels: string[] = [];
-        for (const name of await listDir(root, `${INPUT_DIR}/decisions`)) {
-          if (!name.endsWith('.md') || name === 'README.md') continue;
-          const text = await readOpt(root, `${INPUT_DIR}/decisions/${name}`);
-          if (text !== undefined && (headerValue(readHeader(text), 'Rules') ?? '').includes(task)) rels.push(`${INPUT_DIR}/decisions/${name}`);
-        }
-        await addAll(word, rels, 'no decision names this task'); break;
+        // A decision with no readable Rules is a possible member only when its text names the task (the gate's rule).
+        const g = await gatherByKey(root, `${INPUT_DIR}/decisions`, 'Rules', (h) => (headerValue(h, 'Rules') ?? '').includes(task), (_h, text) => textNamesId(text, task));
+        await addAll(word, g.members, 'no decision names this task'); addPossible(word, 'Rules', g.possible); break;
       }
       case 'tests': await addAll(word, headerList(taskHeader, 'Tests'), 'task.md names no Tests'); break;
       case 'human': await addAll(word, (await listDir(root, INPUT_DIR)).filter((n) => /^human-.*\.txt$/.test(n)).map((n) => `${INPUT_DIR}/${n}`), 'no human-*.txt under process/input yet'); break;

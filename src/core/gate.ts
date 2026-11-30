@@ -141,7 +141,7 @@ const idOf = (path: string): string => (path.split('/').pop() ?? path).replace(/
 const recordNumber = (path: string): number => Number(/-(\d+)\.md$/.exec(path)?.[1] ?? Number.NaN);
 const escRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Does `text` name `id` as a whole token? `T-9` in "merge of T-9." yes; in `T-90`, `T-9:trace` or `T-9.1` no. */
-const names = (text: string, id: string): boolean => new RegExp(`(?<![\\w:/.-])${escRe(id)}(?![\\w:/-]|\\.\\w)`).test(text);
+export const textNamesId = (text: string, id: string): boolean => new RegExp(`(?<![\\w:/.-])${escRe(id)}(?![\\w:/-]|\\.\\w)`).test(text);
 /** The verdict word of a `Result` value: its first word, lower case (`Approved.` → `approved`). */
 const resultWord = (v: string | undefined): string | undefined => /^[a-z]+/.exec((v ?? '').trim().toLowerCase())?.[0];
 const llrIdOf = (path: string): string => /^(LLR-\d+)/.exec(path.split('/').pop() ?? '')?.[1] ?? idOf(path);
@@ -380,12 +380,13 @@ export function evaluateGate(f: GateFacts): GateResult {
   if (C_PLUS) judged(f.traceVerifications, 'verified', ['verified', 'findings'], 'trace-verification', 'verified');
 
   // ---- → accepted: the human gate the level requires. A decision whose Rules cannot be read and whose text names
-  // the task may be the approval: unknown, not absent.
+  // the task may be the approval: unknown, not absent. Such a decision is listed whatever the result (LLR-020).
   if (C_PLUS) {
     const dec = f.decisions.find((d) => approvesMerge(headerValue(head(d), 'Rules'), T));
-    const unreadable = f.decisions.filter((d) => headerValue(head(d), 'Rules') === undefined && names(d.text, T));
+    const unreadable = f.decisions.filter((d) => headerValue(head(d), 'Rules') === undefined && textNamesId(d.text, T));
+    for (const d of unreadable) unknown.push({ record: d.path, key: 'Rules' });
     if (dec) check('acceptance', 'accepted', 'pass', `${dec.path}`);
-    else if (unreadable.length > 0) { for (const d of unreadable) unknown.push({ record: d.path, key: 'Rules' }); check('acceptance', 'accepted', 'unknown', `${unreadable.map((d) => d.path).join(', ')} name ${T} and give no readable Rules`); }
+    else if (unreadable.length > 0) check('acceptance', 'accepted', 'unknown', `${unreadable.map((d) => d.path).join(', ')} name ${T} and give no readable Rules`);
     else if (has('accepted')) { find('acceptance', 'accepted', `state accepted without a decision whose Rules hold "gate ${T} merge approved"`); check('acceptance', 'accepted', 'finding', 'no decision approves the merge'); }
     else check('acceptance', 'accepted', 'pending', `a human decision "Rules: gate ${T} merge approved"`);
   }
@@ -403,7 +404,7 @@ export function evaluateGate(f: GateFacts): GateResult {
   const findings: Finding[] = raw.map((x) => {
     const w = waiverOf.get(x.id);
     if (w) return { ...x, waivedBy: w };
-    const maybe = unreadableWaivers.find((u) => names(u.text, x.id));
+    const maybe = unreadableWaivers.find((u) => textNamesId(u.text, x.id));
     return maybe ? { ...x, waiverUnknown: idOf(maybe.path) } : x;
   });
   const seenUnknown = new Set<string>();

@@ -1,0 +1,68 @@
+Role manager · task T-008 · state specified · level C
+
+Pack (52 files, 95,822 bytes) — context accounting (PROCESS.md §8: run-role stores it in the run record; a manager session copies it into its own summary):
+```csv
+role,task,purpose,selector,path,bytes,sha256
+manager,T-008,,entry,AGENTS.md,4168,b29349cccb6ecc3333105e5adbda7bc26b761d5cbc8a7ea1ff15c8313de8e387
+manager,T-008,,rules,process/prompts/system.md,29903,3773a2691071f7bae230acdaec11fc25412943a465ea586e3c2c6af2c75776e3
+manager,T-008,,role,process/prompts/roles/manager.md,6091,9d29284555320b51ab38821812e7c9855567b78b3f8e3dfed91469eb3b375ed7
+manager,T-008,,PROCESS.md,process/PROCESS.md,21684,e3c4afe1a20c3ef599062bc84ba0549a9d5020ef886a0b97805584f158c3c6a8
+manager,T-008,,task,process/output/tasks/T-008/task.md,776,d37bc4fbe6ab3c8154694f36ac3cb76ace36c1e3712b101a5b8fa1484f097adb
+manager,T-008,,task,process/output/tasks/T-008/status.md,514,5e4288c45bd1bb65367f261799ec60e5a1930b7f68cabb3b5b09d9625186de99
+manager,T-008,,findings,process/output/findings/F-004-proposed-hlrs.md,8275,a2f7a397cfe5c74af9d0e66f4757995032d1cace0cc6c850019bff1ffe0c37ba
+manager,T-008,,findings,process/output/findings/F-008.md,864,4507a15748450619dab96a0badfa8ac0f671c6fa30fb263c4dc16168e48ecf50
+manager,T-008,,findings,process/output/findings/F-012.md,708,99345994444115fe4fe66765e92b2b47612174d695616e294aeb30cb4f13082d
+manager,T-008,,findings,process/output/findings/F-016.md,1618,134b4da486a8fa115b8e15b90ce23c5bbc7b1288d5ab7728a07c685cfba88c13
+manager,T-008,,findings,process/output/findings/F-017.md,1133,c859dfb78a682d30c28dfa8ee3f314ef4b045573897878af654abe34d2a5593c
+manager,T-008,,summary,process/output/sessions/S-T-008-builder-1.md,2212,4b1c20d27b37a6b2623061f260f339d48c6afad62bae5f2dab963ee99d597e6d
+manager,T-008,,human,process/input/human-2026-11-29-20-52.txt,535,a762bdf994119a56aca05ed82eabb5da21bdae0486abed2fbdd56a5ae416a2b7
+manager,T-008,,human,process/input/human-2026-11-29-21-08.txt,1036,d2ce84b886865c2f88e3b570afd55aeba2061a45a3af43d041b84e050ec1e772
+manager,T-008,,human,process/input/human-2026-11-29-21-27.txt,150,4cd5e86182cbfea4a430748742cd6078ac5baa31b18576a45979c2249a3415a3
+manager,T-008,,human,process/input/human-2026-11-30-09-25.txt,491,c0221868027ee635c1dceb1528b7b9612c92a7f64d9889e474dad153d259a492
+manager,T-008,,human,process/input/human-2026-11-30-09-28.txt,105,b801c066e92779fc7e9c948c4f1f057b0aa4d9b4248c9229c0fdb229079f3d34
+manager,T-008,,human,process/input/human-2026-11-30-09-40.txt,337,ba0ee8e3db879fb38546d063e73ee057e05db3148df031af5d451cc58a95f6be
+manager,T-008,,human,process/input/human-2026-11-30-09-46.txt,346,9e4086f4eabd4a21091fc921aac95dfc15b85d3297397f26362c820614f260a3
+manager,T-008,,human,process/input/human-2026-11-30-15-12.txt,214,5d4c52974a959bfdd6c932c61bf73af58ae8cb0dd947e2cef723cde8af75301d
+manager,T-008,,human,process/input/human-2026-11-30-15-13.txt,73,f036ffc3bf6d184cbf59f8b365de55b8dbe97705d4219ba09940aa0d405b6c9b
+manager,T-008,,human,process/input/human-2026-11-30-15-32.txt,918,e279bfe6840f8a126a5a0a5689d28733d65d054592e58fb6ff3e9a6c90a01785
+manager,T-008,,human,process/input/human-2026-11-30-15-34.txt,396,4c5696ea3ac4aaa8729a480a23f1df1b8ad7d1ff2d808386ebead9268297023c
+manager,T-008,,human,process/input/human-2026-11-30-15-40.txt,785,b68155a37ec8c229847bd44a5a0543df68da4fa4e0bdc962ee4592c80969d30d
+manager,T-008,,human,process/input/human-2026-11-30-15-41.txt,136,7be10c59c9f6926bef009d98386d7accd5e93bfbcc3241ed6cec505b28675a67
+manager,T-008,,human,process/input/human-2026-11-30-15-42.txt,20,ffdea1c39bb48486c9e850790f881d4790a82dca317b115456f0eddce78bf439
+manager,T-008,,human,process/input/human-2026-11-30-16-11.txt,420,701cbfad9ca0a5cef6f8035d86f9a81d54ff07b27b6019865d2ff96852560cb5
+manager,T-008,,human,process/input/human-2026-11-30-16-30.txt,55,dbf3f435c378f6e414e052270dd9f529267a2b7835db21d186b2ccf822c0dfb9
+manager,T-008,,human,process/input/human-2026-11-30-16-42.txt,4,5040625b1fb6fa4af07226683f6e6003b29e5e70b16f8cfb24be7a752393f0ee
+manager,T-008,,human,process/input/human-2026-11-30-17-02.txt,16,a615696b312a0e72aa3c6fff5adc7f266584984f46951da6e27a77567484213c
+manager,T-008,,human,process/input/human-2026-11-30-17-21.txt,23,50b81e9a4c0b31911ed664ca7e3ab94439cf9428181d908fe88164692bb3f01c
+manager,T-008,,human,process/input/human-2026-11-30-17-39.txt,94,22f1c66bbcf76fe3e3b62cf38841cd1efdb4ff93d8f0e95a093c4f9bfb1e64e0
+manager,T-008,,human,process/input/human-2026-11-30-17-44.txt,268,a872f7a1dfcf34ebbd1863f943975d2944bda8ae51d306c09d7dd9c3c5287bf6
+manager,T-008,,human,process/input/human-2026-11-30-17-48.txt,82,dd0ad6520eb75783f95af406cda04d5fab8a54edf24d9076977b08f5cc38a225
+manager,T-008,,human,process/input/human-2026-11-30-17-49.txt,14,4d49e4cc1d155d67e522e008f3a839a99a2b95976503e9f59e4a607838f4eb7a
+manager,T-008,,human,process/input/human-2026-11-30-17-52.txt,129,db34c651b269cc3647e4ead02de188f88fdbe65a41ad4807716898ad2d3848fe
+manager,T-008,,human,process/input/human-2026-11-30-17-56.txt,88,8daee5a0f65dd1e1b3f3dbfa7db5d4af1d3cfeec292025af0aab8ba305b04ff9
+manager,T-008,,human,process/input/human-2026-11-30-18-16.txt,2,4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865
+manager,T-008,,human,process/input/human-2026-11-30-18-27.txt,14,0ad52954db7c88223c47f4a073eaff9dab8e4dc2629a06bc56a99a1f672e2d7f
+manager,T-008,,human,process/input/human-2026-11-30-18-38.txt,151,7ac42e043dcce078ac7d7f4c876f11e1b3903a88c2b3c8ff025ddbf4fb262417
+manager,T-008,,human,process/input/human-2026-11-30-19-16.txt,106,7d6ad689ddaadfef71678f4323cdceeab5ade2a89d721f649c3a8fd9cfd00d31
+manager,T-008,,human,process/input/human-2026-11-30-20-54.txt,593,b612c9b7dccbd36e58542d1249b0b89ada8cd100db1f03ab316f837f9b4fad44
+manager,T-008,,human,process/input/human-2026-11-30-21-02.txt,410,5ca59abf250679bca30edf100c9d1935e0810b1b1ed08e9afba8512644c02b0f
+manager,T-008,,human,process/input/human-2026-11-30-21-06.txt,343,7d57420cd2444970ad415d9573e155780993297d6eadaa763949ba1262b2a3e8
+manager,T-008,,human,process/input/human-2026-11-30-21-12.txt,60,4ce84df9ef63b0781d7d0b7544ea017cf96c4323e4a0da56c7e13009e6e28e70
+manager,T-008,,human,process/input/human-2026-11-30-21-21.txt,13,c2158ce03e130c66adb306b8c54b464ed9dba36477d756349723d953c75ccf9d
+manager,T-008,,human,process/input/human-2026-11-30-21-27.txt,69,4a11308508c65ce9de5c25d79ec5ffb27be688e30cb505a4dffa4076b5493893
+manager,T-008,,human,process/input/human-2026-11-30-21-34.txt,131,123d6b2e19f365e7fb6b8277e42b7f603e704ac4eeec9fcaa3a67cbd458c715c
+manager,T-008,,human,process/input/human-2026-11-30-21-41.txt,441,2ef2337668393056636a0a49bb414fa387a5e29814b6ddc2c948364ae84ffaad
+manager,T-008,,human,process/input/human-2026-11-30-21-47.txt,42,a89a5c00d18e0003913d4e7fafb2aad0da0a9efa6779aa6bb467ae2ec3ae8e62
+manager,T-008,,llrs,process/output/llr/LLR-020.md,2844,1def4eef201886c7ceacb73b19487ad44f1c24c78140b6a3b4a06f251da26e7a
+manager,T-008,,llrs,process/output/llr/LLR-021.md,5922,aa4bd63e43126ea72ed796f3035fe21f5f7a58bae1a2c220cb383473583d05d9
+manager,T-008,,total,52 files,95822,
+```
+
+Not resolved (reported, not an error):
+  gate: process/verification/gate/T-008.md not found
+  review: no review record yet
+
+Never in this pack: source code beyond what a decision needs; the tooling's documentation
+
+Legal next transitions:
+  → built: the builder's test report exists; every claim points at a stored output under verification/outputs/; no change under input/; candidate recorded

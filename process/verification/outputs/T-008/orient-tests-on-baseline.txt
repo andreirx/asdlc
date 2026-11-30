@@ -1,0 +1,279 @@
+
+> asdlc@0.1.0 test
+> node --experimental-vm-modules node_modules/jest/bin/jest.js src/tools/orientation.test.ts -t T-008
+
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /private/tmp/T-008-baseline/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:86935) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+FAIL src/tools/orientation.test.ts
+  init, doctor, orient on a temporary repository
+    ○ skipped init produces the full tree with digests, keeps the owner's files on a second run, and doctor names the gaps
+    ○ skipped orient resolves a specification pack, a revision pack, a verifier pack, the bookkeeper and the manager
+    ○ skipped a path a record names is delivered only from inside the repository; each missing reference is reported
+    ○ skipped the accounting CSV round-trips through a CSV reader when a path holds a comma or a quote
+    ○ skipped a prose-only status and a damaged header read as unknown; nothing fails
+  T-008: a record a selector gathers by a key, whose key cannot be read, is reported and not delivered (LLR-021)
+    ✕ llrs: the readable record is delivered, the one with no readable Task is reported (it sorts last) (50 ms)
+    ✕ llrs: the readable record is delivered, the one with no readable Task is reported (it sorts first) (39 ms)
+    ✕ design: the readable record is delivered, the one with no readable Task is reported (it sorts last) (38 ms)
+    ✕ design: the readable record is delivered, the one with no readable Task is reported (it sorts first) (39 ms)
+    ✕ summary: the readable record is delivered, the one with no readable Task is reported (it sorts last) (38 ms)
+    ✕ summary: the readable record is delivered, the one with no readable Task is reported (it sorts first) (39 ms)
+    ✕ findings: the readable record is delivered, the one with no readable Task is reported (it sorts last) (37 ms)
+    ✕ findings: the readable record is delivered, the one with no readable Task is reported (it sorts first) (39 ms)
+    ✕ decisions: the readable record is delivered, the one with no readable Rules is reported (it sorts last) (39 ms)
+    ✕ decisions: the readable record is delivered, the one with no readable Rules is reported (it sorts first) (36 ms)
+    ✓ findings: a finding with no readable Task that reads closed is not reported (37 ms)
+    ✓ decisions: a decision with no readable Rules whose text does not name the task is not reported (37 ms)
+    ✕ a selector with only a possible member gives both the "no … names this task" note and the possible-member entry (37 ms)
+    ✓ a record of another task with a readable key is neither delivered nor reported (46 ms)
+
+  ● T-008: a record a selector gathers by a key, whose key cannot be read, is reported and not delivered (LLR-021) › llrs: the readable record is delivered, the one with no readable Task is reported (it sorts last)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "process/output/llr/LLR-002.md gives no readable Task; it may belong in this pack — not delivered (→ bookkeeper)",
+    - ]
+    + Array []
+
+      206 |         const delivered = o.files.filter((f) => f.selector === c.selector).map((f) => f.path);
+      207 |         expect(delivered).toEqual([`${dir}/${readableName}`]);
+    > 208 |         expect(notesOf(o, c.selector)).toEqual([possibleNote(`${dir}/${unreadableName}`, c.key)]);
+          |                                        ^
+      209 |         expect(o.files.some((f) => f.path === `${dir}/${unreadableName}`)).toBe(false);
+      210 |         expect(renderAccounting({ root: repo, role: 'manager', task: T }, o)).not.toContain(`${dir}/${unreadableName}`);
+      211 |         expect(renderOrientation({ root: repo, role: 'manager', task: T }, o)).toContain(`Not resolved (reported, not an error):`);
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:208:40)
+
+  ● T-008: a record a selector gathers by a key, whose key cannot be read, is reported and not delivered (LLR-021) › llrs: the readable record is delivered, the one with no readable Task is reported (it sorts first)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "process/output/llr/LLR-001.md gives no readable Task; it may belong in this pack — not delivered (→ bookkeeper)",
+    - ]
+    + Array []
+
+      206 |         const delivered = o.files.filter((f) => f.selector === c.selector).map((f) => f.path);
+      207 |         expect(delivered).toEqual([`${dir}/${readableName}`]);
+    > 208 |         expect(notesOf(o, c.selector)).toEqual([possibleNote(`${dir}/${unreadableName}`, c.key)]);
+          |                                        ^
+      209 |         expect(o.files.some((f) => f.path === `${dir}/${unreadableName}`)).toBe(false);
+      210 |         expect(renderAccounting({ root: repo, role: 'manager', task: T }, o)).not.toContain(`${dir}/${unreadableName}`);
+      211 |         expect(renderOrientation({ root: repo, role: 'manager', task: T }, o)).toContain(`Not resolved (reported, not an error):`);
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:208:40)
+
+  ● T-008: a record a selector gathers by a key, whose key cannot be read, is reported and not delivered (LLR-021) › design: the readable record is delivered, the one with no readable Task is reported (it sorts last)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "process/output/design/DDD-002.md gives no readable Task; it may belong in this pack — not delivered (→ bookkeeper)",
+    - ]
+    + Array []
+
+      206 |         const delivered = o.files.filter((f) => f.selector === c.selector).map((f) => f.path);
+      207 |         expect(delivered).toEqual([`${dir}/${readableName}`]);
+    > 208 |         expect(notesOf(o, c.selector)).toEqual([possibleNote(`${dir}/${unreadableName}`, c.key)]);
+          |                                        ^
+      209 |         expect(o.files.some((f) => f.path === `${dir}/${unreadableName}`)).toBe(false);
+      210 |         expect(renderAccounting({ root: repo, role: 'manager', task: T }, o)).not.toContain(`${dir}/${unreadableName}`);
+      211 |         expect(renderOrientation({ root: repo, role: 'manager', task: T }, o)).toContain(`Not resolved (reported, not an error):`);
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:208:40)
+
+  ● T-008: a record a selector gathers by a key, whose key cannot be read, is reported and not delivered (LLR-021) › design: the readable record is delivered, the one with no readable Task is reported (it sorts first)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "process/output/design/DDD-001.md gives no readable Task; it may belong in this pack — not delivered (→ bookkeeper)",
+    - ]
+    + Array []
+
+      206 |         const delivered = o.files.filter((f) => f.selector === c.selector).map((f) => f.path);
+      207 |         expect(delivered).toEqual([`${dir}/${readableName}`]);
+    > 208 |         expect(notesOf(o, c.selector)).toEqual([possibleNote(`${dir}/${unreadableName}`, c.key)]);
+          |                                        ^
+      209 |         expect(o.files.some((f) => f.path === `${dir}/${unreadableName}`)).toBe(false);
+      210 |         expect(renderAccounting({ root: repo, role: 'manager', task: T }, o)).not.toContain(`${dir}/${unreadableName}`);
+      211 |         expect(renderOrientation({ root: repo, role: 'manager', task: T }, o)).toContain(`Not resolved (reported, not an error):`);
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:208:40)
+
+  ● T-008: a record a selector gathers by a key, whose key cannot be read, is reported and not delivered (LLR-021) › summary: the readable record is delivered, the one with no readable Task is reported (it sorts last)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "process/output/sessions/S-002.md gives no readable Task; it may belong in this pack — not delivered (→ bookkeeper)",
+    - ]
+    + Array []
+
+      206 |         const delivered = o.files.filter((f) => f.selector === c.selector).map((f) => f.path);
+      207 |         expect(delivered).toEqual([`${dir}/${readableName}`]);
+    > 208 |         expect(notesOf(o, c.selector)).toEqual([possibleNote(`${dir}/${unreadableName}`, c.key)]);
+          |                                        ^
+      209 |         expect(o.files.some((f) => f.path === `${dir}/${unreadableName}`)).toBe(false);
+      210 |         expect(renderAccounting({ root: repo, role: 'manager', task: T }, o)).not.toContain(`${dir}/${unreadableName}`);
+      211 |         expect(renderOrientation({ root: repo, role: 'manager', task: T }, o)).toContain(`Not resolved (reported, not an error):`);
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:208:40)
+
+  ● T-008: a record a selector gathers by a key, whose key cannot be read, is reported and not delivered (LLR-021) › summary: the readable record is delivered, the one with no readable Task is reported (it sorts first)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "process/output/sessions/S-001.md gives no readable Task; it may belong in this pack — not delivered (→ bookkeeper)",
+    - ]
+    + Array []
+
+      206 |         const delivered = o.files.filter((f) => f.selector === c.selector).map((f) => f.path);
+      207 |         expect(delivered).toEqual([`${dir}/${readableName}`]);
+    > 208 |         expect(notesOf(o, c.selector)).toEqual([possibleNote(`${dir}/${unreadableName}`, c.key)]);
+          |                                        ^
+      209 |         expect(o.files.some((f) => f.path === `${dir}/${unreadableName}`)).toBe(false);
+      210 |         expect(renderAccounting({ root: repo, role: 'manager', task: T }, o)).not.toContain(`${dir}/${unreadableName}`);
+      211 |         expect(renderOrientation({ root: repo, role: 'manager', task: T }, o)).toContain(`Not resolved (reported, not an error):`);
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:208:40)
+
+  ● T-008: a record a selector gathers by a key, whose key cannot be read, is reported and not delivered (LLR-021) › findings: the readable record is delivered, the one with no readable Task is reported (it sorts last)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "process/output/findings/F-002.md gives no readable Task; it may belong in this pack — not delivered (→ bookkeeper)",
+    - ]
+    + Array []
+
+      206 |         const delivered = o.files.filter((f) => f.selector === c.selector).map((f) => f.path);
+      207 |         expect(delivered).toEqual([`${dir}/${readableName}`]);
+    > 208 |         expect(notesOf(o, c.selector)).toEqual([possibleNote(`${dir}/${unreadableName}`, c.key)]);
+          |                                        ^
+      209 |         expect(o.files.some((f) => f.path === `${dir}/${unreadableName}`)).toBe(false);
+      210 |         expect(renderAccounting({ root: repo, role: 'manager', task: T }, o)).not.toContain(`${dir}/${unreadableName}`);
+      211 |         expect(renderOrientation({ root: repo, role: 'manager', task: T }, o)).toContain(`Not resolved (reported, not an error):`);
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:208:40)
+
+  ● T-008: a record a selector gathers by a key, whose key cannot be read, is reported and not delivered (LLR-021) › findings: the readable record is delivered, the one with no readable Task is reported (it sorts first)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "process/output/findings/F-001.md gives no readable Task; it may belong in this pack — not delivered (→ bookkeeper)",
+    - ]
+    + Array []
+
+      206 |         const delivered = o.files.filter((f) => f.selector === c.selector).map((f) => f.path);
+      207 |         expect(delivered).toEqual([`${dir}/${readableName}`]);
+    > 208 |         expect(notesOf(o, c.selector)).toEqual([possibleNote(`${dir}/${unreadableName}`, c.key)]);
+          |                                        ^
+      209 |         expect(o.files.some((f) => f.path === `${dir}/${unreadableName}`)).toBe(false);
+      210 |         expect(renderAccounting({ root: repo, role: 'manager', task: T }, o)).not.toContain(`${dir}/${unreadableName}`);
+      211 |         expect(renderOrientation({ root: repo, role: 'manager', task: T }, o)).toContain(`Not resolved (reported, not an error):`);
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:208:40)
+
+  ● T-008: a record a selector gathers by a key, whose key cannot be read, is reported and not delivered (LLR-021) › decisions: the readable record is delivered, the one with no readable Rules is reported (it sorts last)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "process/input/decisions/DEC-002.md gives no readable Rules; it may belong in this pack — not delivered (→ bookkeeper)",
+    - ]
+    + Array []
+
+      206 |         const delivered = o.files.filter((f) => f.selector === c.selector).map((f) => f.path);
+      207 |         expect(delivered).toEqual([`${dir}/${readableName}`]);
+    > 208 |         expect(notesOf(o, c.selector)).toEqual([possibleNote(`${dir}/${unreadableName}`, c.key)]);
+          |                                        ^
+      209 |         expect(o.files.some((f) => f.path === `${dir}/${unreadableName}`)).toBe(false);
+      210 |         expect(renderAccounting({ root: repo, role: 'manager', task: T }, o)).not.toContain(`${dir}/${unreadableName}`);
+      211 |         expect(renderOrientation({ root: repo, role: 'manager', task: T }, o)).toContain(`Not resolved (reported, not an error):`);
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:208:40)
+
+  ● T-008: a record a selector gathers by a key, whose key cannot be read, is reported and not delivered (LLR-021) › decisions: the readable record is delivered, the one with no readable Rules is reported (it sorts first)
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "process/input/decisions/DEC-001.md gives no readable Rules; it may belong in this pack — not delivered (→ bookkeeper)",
+    - ]
+    + Array []
+
+      206 |         const delivered = o.files.filter((f) => f.selector === c.selector).map((f) => f.path);
+      207 |         expect(delivered).toEqual([`${dir}/${readableName}`]);
+    > 208 |         expect(notesOf(o, c.selector)).toEqual([possibleNote(`${dir}/${unreadableName}`, c.key)]);
+          |                                        ^
+      209 |         expect(o.files.some((f) => f.path === `${dir}/${unreadableName}`)).toBe(false);
+      210 |         expect(renderAccounting({ root: repo, role: 'manager', task: T }, o)).not.toContain(`${dir}/${unreadableName}`);
+      211 |         expect(renderOrientation({ root: repo, role: 'manager', task: T }, o)).toContain(`Not resolved (reported, not an error):`);
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:208:40)
+
+  ● T-008: a record a selector gathers by a key, whose key cannot be read, is reported and not delivered (LLR-021) › a selector with only a possible member gives both the "no … names this task" note and the possible-member entry
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 0
+
+      Array [
+        "no LLR names this task",
+    -   "process/output/llr/LLR-002.md gives no readable Task; it may belong in this pack — not delivered (→ bookkeeper)",
+      ]
+
+      230 |     await put(`${DIRS.llrs}/LLR-002.md`, '# LLR-002 — prose only\n');
+      231 |     const o = await pack();
+    > 232 |     expect(notesOf(o, 'llrs')).toEqual(['no LLR names this task', possibleNote(`${DIRS.llrs}/LLR-002.md`, 'Task')]);
+          |                                ^
+      233 |   });
+      234 |
+      235 |   it('a record of another task with a readable key is neither delivered nor reported', async () => {
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:232:32)
+
+Test Suites: 1 failed, 1 total
+Tests:       11 failed, 5 skipped, 3 passed, 19 total
+Snapshots:   0 total
+Time:        0.924 s
+Ran all test suites matching /src\/tools\/orientation.test.ts/i with tests matching "T-008".

@@ -212,3 +212,16 @@ and what the next session must know.
   installed command uses the checkout's template (npm links the folder; node resolves the real path).
 - The proof of the installed command is a script, not a jest test: `process/verification/outputs/T-002/installed-command-r2.sh`
   (it builds and installs into a temporary prefix; slow and needs the npm cache).
+
+2026-11-30 (T-008, possible members in the gate's acceptance check and in `orient`'s packs). What the code does not say:
+
+- **`orient` reports, never delivers, a record whose selecting key cannot be read (LLR-021).** `gatherByKey`
+  (`tools/orient`) returns the members and the possible members of the five keyed selectors (`llrs`, `design`,
+  `summary`, `findings`, `decisions`). A possible member goes under "Not resolved" as "… gives no readable <key>; it
+  may belong in this pack — not delivered (→ bookkeeper)". A session that sees the line has the bookkeeper fill the
+  key, then orients again. A new keyed selector uses `gatherByKey`.
+- **`run-role` does not pass "Not resolved" to the role.** A headless role sees only the delivered files. Until the
+  manager decides LLR-021's open point, only a session that runs `asdlc orient` sees the possible members.
+- **"Names the task" is one rule, `textNamesId` (`core/gate`).** The gate (decisions, waivers) and `orient`
+  (decisions) use it; `T-9` is not named by `T-90`, `T-9:trace` or `T-9.1`.
+- The ledger line of T-004 round 2 "`orient` does not follow this rule yet (F-017)" no longer applies.

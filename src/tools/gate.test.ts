@@ -480,4 +480,36 @@ describe('gate (T-004)', () => {
       expect(trace).toMatch(/The requirement set is incomplete: process\/output\/llr\/LLR-902\.md give no readable Task/);
     });
   });
+
+  describe('T-008: an unreadable decision that names the task is listed also beside a readable approval (LLR-020)', () => {
+    const acceptance = (o: Awaited<ReturnType<typeof gate>>) => o.result?.checks.find((c) => c.name === 'acceptance');
+    // DEC-001-merge.md (the fixture's readable approval) sorts between DEC-000 and DEC-002: both orders of the facts.
+    for (const name of ['DEC-000-prose.md', 'DEC-002-prose.md']) {
+      it(`readable approval and ${name} (no readable Rules, names T-9) → pass naming the approval, ${name} listed`, async () => {
+        await passingTask();
+        await write(`process/input/decisions/${name}`, 'Approved: the owner merges T-9.\n\nThe owner approves the merge of T-9.\n');
+        const o = await gate();
+        expect(o.result?.findings).toEqual([]);
+        expect(o.code).toBe(0);
+        expect(acceptance(o)).toMatchObject({ result: 'pass', detail: 'process/input/decisions/DEC-001-merge.md' });
+        expect(o.result?.unknown).toEqual([{ record: `process/input/decisions/${name}`, key: 'Rules' }]);
+        expect(await read(`process/verification/gate/${T}.md`)).toContain(`## Unknown → bookkeeper\n\n- process/input/decisions/${name}: Rules`);
+      });
+    }
+
+    it('readable approval and a decision with no readable Rules that does not name the task → pass, nothing listed', async () => {
+      await passingTask();
+      await write('process/input/decisions/DEC-000-other.md', 'The owner chose Markdown over JSON.\n');
+      const o = await gate();
+      expect(acceptance(o)?.result).toBe('pass');
+      expect(o.result?.unknown).toEqual([]);
+    });
+
+    it('the readable approval alone → pass, nothing listed (unchanged)', async () => {
+      await passingTask();
+      const o = await gate();
+      expect(acceptance(o)?.result).toBe('pass');
+      expect(o.result?.unknown).toEqual([]);
+    });
+  });
 });

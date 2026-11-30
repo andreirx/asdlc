@@ -1,4 +1,4 @@
-State: revise
+State: built
 Level: C
 Owner: none
 Builder conversation: 49237d0e-99d0-483e-898e-0187fd08c6b6
@@ -12,3 +12,4 @@ Log:
 - 2026-11-30 built → revise (Codex was updated 0.160.0 → 0.172.0 on the owner's word, after which gpt-6.2-astra is accepted; run T-012-reviewer-2 through run-role, codex/gpt-6.2-astra: R-T-012-1, Result revise, five required changes to the drafts; all are in the class the task addresses (orthogonal, independent, complete, nothing new), so the next cycle runs)
 - 2026-11-30 revise → built (run T-012-builder-2 through run-role, claude/claude-fable-5-2, purpose revise, after R-T-012-1; builder commit 610e1fa; the reviewer is called for the re-review with the same column, codex/gpt-6.2-astra)
 - 2026-11-30 built → revise (run T-012-reviewer-3 through run-role, codex/gpt-6.2-astra, continued: R-T-012-2, Result revise — the five corrections of R-T-012-1 are confirmed, three more of the same classes are required; second cycle, noted in task.md with the freeze rule for a third)
+- 2026-11-30 revise → built (run T-012-builder-3 through run-role, claude/claude-fable-5-2, purpose revise, after R-T-012-2; builder commit 99f6218; the reviewer is called for the third review, codex/gpt-6.2-astra; a remaining instance of the same classes freezes the scope, task.md)

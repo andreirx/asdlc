@@ -3,3 +3,5 @@ dist/
 /coverage/
 .DS_Store
 process/.local/
+# the owner's editor (human 2026-11-30)
+.obsidian/

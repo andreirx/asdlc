@@ -1,0 +1,1 @@
+1 - not required, but do warn about it so it doesn't become a loophole - and ignore .obsidian

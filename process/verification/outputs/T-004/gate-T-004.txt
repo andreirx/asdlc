@@ -1,0 +1,31 @@
+# Gate — T-004
+
+Evaluated 2026-11-30T14:24:51.378Z by `asdlc gate`; this file is rewritten at each run.
+State specified · Level C · current candidate 4a40431e746a06ce9922e2897528180b3220e067+3e06a6d9036ae1e0752859f4707e3009cbf43eba3cf64c77474a15f92fd71a54
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 6 LLR(s): LLR-009, LLR-010, LLR-011, LLR-012, LLR-013, LLR-014 |
+| report | built | pass | process/output/tasks/T-004/build-progress.md |
+| candidate recorded | built | pass | 4a40431e746a06ce9922e2897528180b3220e067+48dab5ef2609f90620581c339019deba1acb8389bccae6e2bf35553a02b5dce3 |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate yet |
+| independence | reviewed | not evaluated | no review names the current candidate |
+| impact set | reviewed | not evaluated | `impact` does not exist yet (T-006): whether the review addresses every impact-set item is not checked |
+| trace-verification | verified | pending | none for the current candidate yet |
+| acceptance | accepted | pending | a human decision "Rules: gate T-004 merge approved" |
+
+## Findings
+
+None.
+
+## Next
+
+- specified → built: the builder's test report exists; every claim points at a stored output under verification/outputs/; no change under input/; candidate recorded
+
+Written to process/verification/gate/T-004.md. 0 finding(s) not waived; --enforce exit 0.
+exit 0

@@ -1,0 +1,11 @@
+Mutation: self-review detection off (builder conversation ids ignored)
+  exit 1; failing tests:
+    ✕ 2. a self-review: the reviewer run continued the builder's conversation; or a builder placed it; or no run placed it (LLR-010) (232 ms)
+Mutation: evidence check off (EXECUTED lines not read)
+  exit 1; failing tests:
+    ✕ 4. a claim with no evidence file: an EXECUTED line whose stored output is absent, or that names only a .local path (LLR-012) (236 ms)
+Mutation: input check off (changes ignored)
+  exit 1; failing tests:
+    ✕ 3. an agent edit under input/: a commit inside a run window modifies an input file (LLR-012) (267 ms)
+    ✕ LLR-012: a new human-*.txt committed inside a run window is not a finding; an uncommitted edit is (384 ms)
+restored

@@ -18,6 +18,7 @@ import type { ProviderRunnerPort } from '../application/ports/provider-runner.js
 import { LOGS_DIR } from '../core/layout.js';
 import { readLock, releaseLock, renderHolder, renderLockStatus, renderTake, renewLock, takeLock } from '../tools/lock.js';
 import { renderRunRole, runRole } from '../tools/run-role.js';
+import { runGate, runTrace } from '../tools/gate.js';
 import { doctor, init, renderDoctor, renderInit } from '../tools/init.js';
 import { orient, renderAccounting, renderOrientation, renderPackContent } from '../tools/orient.js';
 import { parsePurpose, parseRole, PURPOSES, ROLES } from '../core/task.js';
@@ -32,6 +33,10 @@ const USAGE = `Usage:
         ASDLC_RUN_LEASE_SECONDS sets the length of the run and working-tree locks (default 300; renewed while the role runs).
   asdlc lock take <name> --owner <who> [--hours <n>] | renew <name> --token <t> [--hours <n>] | release <name> --token <t> | status <name>   [--root <dir>]
         <name> is a task id, "worktree" or a run id
+  asdlc gate --task <T-###> [--enforce] [--root <dir>]
+        evaluates the task against its level; prints and writes process/verification/gate/<T>.md; never moves the task.
+        Exit 0; with --enforce, 1 when a finding is not waived. A format problem is "unknown", never a failure.
+  asdlc trace --task <T-###> [--root <dir>]          task → test links (level C); writes process/verification/trace/<T>.md
         roles: ${ROLES.join(' ')}
         purposes: ${PURPOSES.join(' ')}
 `;
@@ -102,6 +107,14 @@ async function main(argv: string[]): Promise<number> {
       else if (action === 'status') process.stdout.write(renderLockStatus(name, await readLock(root, name)));
       else { process.stderr.write(USAGE); return 2; }
       return 0;
+    }
+    case 'gate':
+    case 'trace': {
+      const task = flag(rest, '--task');
+      if (!task) { process.stderr.write(USAGE); return 2; }
+      const o = cmd === 'gate' ? await runGate({ root, task, enforce: rest.includes('--enforce') }) : await runTrace({ root, task });
+      (o.code === 2 ? process.stderr : process.stdout).write(o.text);
+      return o.code;
     }
     default:
       process.stderr.write(USAGE);

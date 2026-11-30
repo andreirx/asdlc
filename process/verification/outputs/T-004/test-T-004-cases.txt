@@ -1,0 +1,40 @@
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:85899) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/tools/gate.test.ts (6.153 s)
+  gate (T-004)
+    the passing task
+      ✓ LLR-009: no finding, --enforce exit 0, status.md unchanged, the result written and the same at a second run apart from its date (339 ms)
+      ✓ LLR-009: the impact-set check is listed as not evaluated; at level B the B/A checks are too, never as findings (318 ms)
+      ✓ LLR-009: level D follows its own path: no LLR, no trace, no human decision needed (229 ms)
+      ✓ LLR-009: a usage error is exit 2 and writes nothing; State unknown evaluates nothing and exits 0 (245 ms)
+    LLR-014: planted level-C defects are reported (--enforce exit 1)
+      ✓ 1. a requirement with no test (LLR-011) (232 ms)
+      ✓ 2. a self-review: the reviewer run continued the builder's conversation; or a builder placed it; or no run placed it (LLR-010) (443 ms)
+      ✓ 3. an agent edit under input/: a commit inside a run window modifies an input file (LLR-012) (275 ms)
+      ✓ 4. a claim with no evidence file: an EXECUTED line whose stored output is absent, or that names only a .local path (LLR-012) (249 ms)
+      ✓ 5. a transition taken without its exit criterion: reviewed with no approved review for the current candidate; accepted with no merge decision (543 ms)
+    LLR-014: the four format cases fail nothing
+      ✓ the review record: (a) keys in another order and case (236 ms)
+      ✓ the review record: (b) extra keys (237 ms)
+      ✓ the review record: (c) a damaged header (232 ms)
+      ✓ the review record: (d) no header (233 ms)
+      ✓ task.md: (a) keys in another order and case (228 ms)
+      ✓ task.md: (b) extra keys (243 ms)
+      ✓ task.md: (c) a damaged header (199 ms)
+      ✓ task.md: (d) no header (200 ms)
+    the other oracles
+      ✓ LLR-010: an approved review naming an older candidate is listed stale and gives one blocking finding (230 ms)
+      ✓ LLR-011: a listed test that does not exist is a finding; a task in specified with no Tests is pending (324 ms)
+      ✓ LLR-012: a new human-*.txt committed inside a run window is not a finding; an uncommitted edit is (367 ms)
+      ✓ LLR-013: a waiver clears the finding it names; it is still printed, marked waived (229 ms)
+      ✓ LLR-013: the merge rule is read among several rules, with "human", in any case (233 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       22 passed, 22 total
+Snapshots:   0 total
+Time:        6.27 s, estimated 7 s
+Ran all test suites matching /src\/tools\/gate.test.ts/i.
+exit 0

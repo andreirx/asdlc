@@ -86,3 +86,20 @@ and what the next session must know.
   applies).** A stored id is continued only when no run record shows it came from another provider than the one
   assigned now. After a fresh run, `status.md` holds the id that run returned, or `none`. An id written by hand (no run
   record names it) is still sent as a resume request: when that fails, the session runs again with `--fresh`.
+
+2026-11-30 (T-004, `gate` and `trace`). What the code does not say:
+
+- **Policy in `core/gate`, reading in `tools/gate`.** `evaluateGate` takes the facts (record texts, existence of
+  evidence files, input changes from git) and decides; it reads no file. A new check goes into `evaluateGate` with its
+  fact added to `GateFacts`; the tool only gathers.
+- **Absence before a step is `pending`, absence after it is `blocking`.** Whether a transition was taken comes from
+  `pathAt(level)` over `TRANSITIONS`; `revise` stands at `built`. A defect present in a record (a bad evidence line, an
+  input edit, a self-review) is a finding whatever the state: `open` before the transition it concerns, `blocking`
+  after.
+- **The run-to-review link is the sentence `run-role` writes** ("The role's final message was written, unchanged,
+  to <path>."). Changing that sentence in `run-role` breaks the independence check: every review then reads
+  "independence not shown". `placedRecord` in `core/gate` is the reader.
+- **Reviews before T-007 go stale after a commit.** A session that sees `reviewed:review` blocking right after a
+  builder commit, with the review listed under "Stale records", is seeing the `HEAD` baseline, not a missing review.
+- The gate rewrites `verification/gate/<T>.md` and `trace` rewrites `verification/trace/<T>.md` at each run. Run them
+  when a decision needs them; a copy left in the tree describes the tree of its run.

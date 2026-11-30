@@ -41,3 +41,11 @@ can end `completed`. By the scope rule (`process/prompts/system.md` §7; the own
 Not in this round: review item 3 (the activity of an earlier attempt shown after an interrupted run was restarted
 and then passed its limit; unreadable activity told apart from none). It needs three rare events together; the
 session can read the activity file itself.
+
+## 2026-11-30 — note by the manager after R-T-009-2 (appended)
+
+R-T-009-2: revise, two corrections, both inside the disposition above; second cycle. Both are done as the review
+states them, and no more: (1) `stop` does not throw when the process is gone at the moment of the signal; it reports
+the record's path and what the record shows, and words each case by what is known; (2) the renewal warning states
+the lock, the time, the reason and that the run goes on, points to `lock status`, and predicts no takeover. A third
+review that finds another instance of these classes freezes the scope.

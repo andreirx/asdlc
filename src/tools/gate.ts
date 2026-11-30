@@ -11,7 +11,7 @@ import { execFile } from 'node:child_process';
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
-import { enforcedExit, evaluateGate, renderGate, renderTrace, reportEvidencePaths, traceLinks, type GateFacts, type GateResult, type InputChange, type RecordText } from '../core/gate.js';
+import { counts, enforcedExit, evaluateGate, renderGate, renderTrace, reportEvidencePaths, traceLinks, type GateFacts, type GateResult, type InputChange, type RecordText } from '../core/gate.js';
 import { INPUT_DIR, isPlainName, notPlainName, OUTPUT_DIR, REVIEWS_DIR, taskDir, VERIFICATION_DIR } from '../core/layout.js';
 import { headerList, headerValue, readHeader } from '../core/record.js';
 import { candidateOfTree } from './candidate.js';
@@ -81,15 +81,16 @@ async function inputChanges(root: string, runs: readonly RecordText[], now: stri
 }
 
 /** What the trace needs: task.md, the task's LLRs, the text of each file `Tests` lists (`undefined`: absent). */
-async function traceFacts(root: string, task: string): Promise<Pick<GateFacts, 'taskRecord' | 'llrs' | 'tests'>> {
+async function traceFacts(root: string, task: string): Promise<Pick<GateFacts, 'taskRecord' | 'llrs' | 'unassignedLlrs' | 'tests'>> {
   const path = `${taskDir(task)}/task.md`;
   const taskText = await readIn(root, path);
   const taskHeader = taskText !== undefined ? readHeader(taskText) : undefined;
-  const llrs = (await records(root, `${OUTPUT_DIR}/llr`, (n) => n.endsWith('.md') && n !== 'README.md'))
-    .filter((r) => headerList(readHeader(r.text), 'Task').includes(task));
+  const all = await records(root, `${OUTPUT_DIR}/llr`, (n) => n.endsWith('.md') && n !== 'README.md');
+  const llrs = all.filter((r) => headerList(readHeader(r.text), 'Task').includes(task));
+  const unassignedLlrs = all.filter((r) => headerValue(readHeader(r.text), 'Task') === undefined);
   const tests = new Map<string, string | undefined>();
   for (const p of taskHeader ? headerList(taskHeader, 'Tests') : []) tests.set(p, await readIn(root, p));
-  return { taskRecord: taskText !== undefined ? { path, text: taskText } : undefined, llrs, tests };
+  return { taskRecord: taskText !== undefined ? { path, text: taskText } : undefined, llrs, unassignedLlrs, tests };
 }
 
 /** The facts of one task, read from the repository at `root`. The task id must be a plain name. */
@@ -97,7 +98,7 @@ export async function gatherFacts(root: string, task: string, now: string): Prom
   const dir = taskDir(task);
   const statusText = await readIn(root, `${dir}/status.md`);
   if (statusText === undefined) return undefined;
-  const { taskRecord, llrs, tests } = await traceFacts(root, task);
+  const { taskRecord, llrs, unassignedLlrs, tests } = await traceFacts(root, task);
   const taskHeader = taskRecord ? readHeader(taskRecord.text) : undefined;
 
   const filesKnown = taskHeader !== undefined && headerValue(taskHeader, 'Files') !== undefined;
@@ -116,7 +117,7 @@ export async function gatherFacts(root: string, task: string, now: string): Prom
     task,
     status: { path: `${dir}/status.md`, text: statusText },
     taskRecord,
-    llrs, tests, currentCandidate, reviews, traceVerifications, runs, report, existingEvidence,
+    llrs, unassignedLlrs, tests, currentCandidate, reviews, traceVerifications, runs, report, existingEvidence,
     inputChanges: await inputChanges(root, runs, now),
     decisions: await records(root, `${INPUT_DIR}/decisions`, (n) => n.endsWith('.md') && n !== 'README.md'),
     waivers: await records(root, `${INPUT_DIR}/waivers`, (n) => /^W-.*\.md$/.test(n)),
@@ -136,8 +137,8 @@ export async function runGate(args: { root: string; task: string; enforce: boole
   const out = `${VERIFICATION_DIR}/gate/${args.task}.md`;
   await mkdir(join(args.root, VERIFICATION_DIR, 'gate'), { recursive: true });
   await writeFile(join(args.root, out), text, 'utf-8');
-  const counted = result.findings.filter((x) => x.waivedBy === undefined).length;
-  const tail = `\nWritten to ${out}. ${counted} finding(s) not waived${args.enforce ? `; --enforce exit ${enforcedExit(result)}` : ''}.\n`;
+  const counted = result.findings.filter(counts).length;
+  const tail = `\nWritten to ${out}. ${counted} finding(s) counted (not waived)${args.enforce ? `; --enforce exit ${enforcedExit(result)}` : ''}.\n`;
   return { code: args.enforce ? enforcedExit(result) : 0, text: text + tail, result };
 }
 

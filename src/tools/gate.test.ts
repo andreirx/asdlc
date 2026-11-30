@@ -57,7 +57,6 @@ describe('gate (T-004)', () => {
     await write('process/input/hlr/HLR-000.md', '# HLR-000\n');
     await write('process/input/waivers/README.md', 'Waivers.\n');
     await write('process/input/decisions/README.md', 'Decisions.\n');
-    if (opts.decision !== false) await write('process/input/decisions/DEC-001-merge.md', 'Rules: gate T-9 merge approved\n\nThe owner approves the merge.\n');
     await write(`${TASK}/task.md`, TASK_MD);
     await setStatus('accepted');
     await write('process/output/llr/LLR-901.md', `Parent: HLR-000\nTask: ${T}\n\n# LLR-901 — a returns 2\n`);
@@ -70,6 +69,8 @@ describe('gate (T-004)', () => {
     await git('2026-11-30T09:00:00Z', 'add', '-A');
     await git('2026-11-30T09:00:00Z', 'commit', '-q', '-m', 'fixture');
     candidate = (await candidateOfTree(repo, ['src/'])).candidate;
+    // the human's decision, written after the fixture's commit: an untracked file under input/ (an addition, never a finding)
+    if (opts.decision !== false) await write('process/input/decisions/DEC-001-merge.md', 'Rules: gate T-9 merge approved\n\nThe owner approves the merge of T-9.\n');
     await write(`${TASK}/runs/T-9-builder-1.md`, builderRun());
     await write(`${TASK}/runs/T-9-reviewer-1.md`, reviewerRun());
     await write(REVIEW, `Result: approved\nReviewer: codex/m\nCandidate: ${candidate}\n\nApproved.\n`);
@@ -278,6 +279,160 @@ describe('gate (T-004)', () => {
       await passingTask({ decision: false });
       await write('process/input/decisions/DEC-002.md', 'Rules: level T-9 = C; GATE T-9 human MERGE approved\n\nWhy.\n');
       expect(await ids()).toEqual({ code: 0, ids: [], blocking: [] });
+    });
+  });
+
+  describe('R-T-004-1 correction 1: the newest judging record for the current candidate decides (LLR-010)', () => {
+    const placing = (n: number, path: string, conversation: string): string =>
+      reviewerRun(conversation).replace('# Run T-9-reviewer-1', `# Run T-9-reviewer-${n}`).replace(REVIEW, path);
+
+    it('review: approved then revise → the revise decides; revise (2) then approved (10) → the approval decides', async () => {
+      await passingTask();
+      const r2 = 'process/verification/reviews/R-T-9-2.md';
+      await write(r2, `Result: revise\nCandidate: ${candidate}\n\nTwo corrections.\n`);
+      await write(`${TASK}/runs/T-9-reviewer-2.md`, placing(2, r2, 'fresh r-2'));
+      let r = await ids();
+      expect(r.blocking).toEqual([`${T}:reviewed:review`]);
+      expect(r.code).toBe(1);
+      // the reverse order; 10 is newer than 2 although it sorts first as text
+      const r10 = 'process/verification/reviews/R-T-9-10.md';
+      await write(r10, `Result: approved\nCandidate: ${candidate}\n\nCorrections made.\n`);
+      await write(`${TASK}/runs/T-9-reviewer-10.md`, placing(10, r10, 'fresh r-10'));
+      r = await ids();
+      expect(r).toEqual({ code: 0, ids: [], blocking: [] });
+      expect((await gate()).result?.checks.find((c) => c.name === 'review')?.detail).toMatch(/R-T-9-10\.md/);
+    });
+
+    it('trace verification: verified then findings → the findings decide; and the reverse', async () => {
+      await passingTask();
+      await write('process/verification/reviews/V-trace-T-9-2.md', `Result: findings\nCandidate: ${candidate}\n\nLLR-901 is not asserted.\n`);
+      let r = await ids();
+      expect(r.blocking).toEqual([`${T}:verified:trace-verification`]);
+      await write('process/verification/reviews/V-trace-T-9-3.md', `Result: verified\nCandidate: ${candidate}\n\nFixed.\n`);
+      r = await ids();
+      expect(r).toEqual({ code: 0, ids: [], blocking: [] });
+    });
+
+    it('a newest record with a verdict word the gate does not know reads unknown, not a pass and not a finding', async () => {
+      await passingTask();
+      await write('process/verification/reviews/R-T-9-2.md', `Result: maybe\nCandidate: ${candidate}\n\nUnsure.\n`);
+      const o = await gate();
+      expect(o.result?.findings).toEqual([]);
+      expect(o.result?.checks.find((c) => c.name === 'review')?.result).toBe('unknown');
+      expect(o.result?.unknown).toEqual([{ record: 'process/verification/reviews/R-T-9-2.md', key: 'Result' }]);
+    });
+  });
+
+  describe('R-T-004-1 correction 2: an unreadable prerequisite is unknown, never a finding and never a pass (LLR-009)', () => {
+    it('the report is the only record of the candidate and writes the key in lower case → read', async () => {
+      await passingTask();
+      await write(`${TASK}/runs/T-9-builder-1.md`, builderRun().replace(/^Candidate: .*\n/m, ''));
+      await write(`${TASK}/build-progress.md`, `candidate: ${candidate}\n\n${REPORT}`);
+      const o = await gate();
+      expect(o.result?.findings).toEqual([]);
+      expect(o.result?.checks.find((c) => c.name === 'candidate recorded')).toMatchObject({ result: 'pass', detail: candidate });
+    });
+
+    it('a merge decision in prose with no readable Rules → acceptance unknown and Rules listed; one that does not name the task stays absent', async () => {
+      await passingTask({ decision: false });
+      await write('process/input/decisions/DEC-002-other.md', 'The owner chose Markdown over JSON.\n');
+      expect((await ids()).blocking).toEqual([`${T}:acceptance`]); // a decision that does not name the task is not this one
+      await write('process/input/decisions/DEC-003-merge.md', 'Approved: the owner merges T-9.\n\nThe owner approves the merge of T-9.\n');
+      const o = await gate();
+      expect(o.result?.findings).toEqual([]);
+      expect(o.code).toBe(0);
+      expect(o.result?.checks.find((c) => c.name === 'acceptance')?.result).toBe('unknown');
+      expect(o.result?.unknown).toEqual([{ record: 'process/input/decisions/DEC-003-merge.md', key: 'Rules' }]);
+    });
+
+    it('task.md gives no readable Files and no review exists → the candidate-bound checks are unknown, Files is listed', async () => {
+      await passingTask();
+      await write(`${TASK}/task.md`, TASK_MD.replace('Files: src/', 'Files src/'));
+      await unlink(join(repo, REVIEW));
+      const o = await gate();
+      expect(o.result?.findings).toEqual([]);
+      expect(o.code).toBe(0);
+      for (const name of ['review', 'independence', 'trace-verification']) expect(o.result?.checks.find((c) => c.name === name)?.result).toBe('unknown');
+      expect(o.result?.unknown).toEqual(expect.arrayContaining([{ record: `${TASK}/task.md`, key: 'Files' }]));
+    });
+
+    it('the run that placed the review gives no readable Role → independence unknown, not pass', async () => {
+      await passingTask();
+      await write(`${TASK}/runs/T-9-reviewer-1.md`, reviewerRun().replace(/^Role: .*\n/m, ''));
+      const o = await gate();
+      expect(o.result?.findings).toEqual([]);
+      expect(o.result?.checks.find((c) => c.name === 'independence')?.result).toBe('unknown');
+      // but a readable builder conversation is still a self-review, whatever the Role
+      await write(`${TASK}/runs/T-9-reviewer-1.md`, reviewerRun('continued b-1').replace(/^Role: .*\n/m, ''));
+      expect((await ids()).ids).toEqual([`${T}:independence:R-T-9-1`]);
+    });
+
+    it('other instances of the class: an unfinished reviewer run, an LLR with no readable Task, a run with no readable Started, a waiver with no readable Finding', async () => {
+      await passingTask();
+      // an unfinished reviewer run may have placed the review (ledger, correction 10)
+      await write(`${TASK}/runs/T-9-reviewer-1.md`, reviewerRun().replace(/^Ended: .*\n/m, '').replace(/^The role's final message.*\n/m, ''));
+      let o = await gate();
+      expect(o.result?.findings).toEqual([]);
+      expect(o.result?.checks.find((c) => c.name === 'independence')?.result).toBe('unknown');
+      await write(`${TASK}/runs/T-9-reviewer-1.md`, reviewerRun());
+
+      // the task's only LLR loses its Task line: spec and trace are unknown, not "no LLR"
+      await write('process/output/llr/LLR-901.md', 'Parent: HLR-000\n\n# LLR-901 — a returns 2\n');
+      o = await gate();
+      expect(o.result?.findings).toEqual([]);
+      expect(o.result?.checks.find((c) => c.name === 'spec')?.result).toBe('unknown');
+      expect(o.result?.checks.find((c) => c.name === 'trace')?.result).toBe('unknown');
+      await write('process/output/llr/LLR-901.md', `Parent: HLR-000\nTask: ${T}\n\n# LLR-901 — a returns 2\n`);
+
+      // a run with no readable Started: its window was not searched
+      await write(`${TASK}/runs/T-9-builder-1.md`, builderRun().replace(/^Started: .*\n/m, ''));
+      o = await gate();
+      expect(o.result?.findings).toEqual([]);
+      expect(o.result?.checks.find((c) => c.name === 'input')?.result).toBe('unknown');
+      await write(`${TASK}/runs/T-9-builder-1.md`, builderRun());
+
+      // a waiver whose Finding cannot be read but whose text names the finding: not counted by --enforce
+      await write('process/input/decisions/DEC-001-merge.md', 'Rules: level T-9 = C\n\nNot a merge decision.\n');
+      await write('process/input/waivers/W-002.md', `Finding T-9:acceptance\n\nThe owner accepts T-9:acceptance by word.\n`);
+      o = await gate();
+      expect(o.result?.findings).toEqual([expect.objectContaining({ id: `${T}:acceptance`, waiverUnknown: 'W-002' })]);
+      expect(o.code).toBe(0);
+      expect(o.result?.unknown).toEqual(expect.arrayContaining([{ record: 'process/input/waivers/W-002.md', key: 'Finding' }]));
+    });
+  });
+
+  describe('LLR-014: the four format cases on every record the gate reads', () => {
+    const KEY = /^([A-Za-z][A-Za-z0-9 _-]{0,40}):[ \t]+(.*)$/;
+    const span = (lines: string[]): [number, number] => {
+      let i = 0;
+      while (i < lines.length && (lines[i]!.trim() === '' || lines[i]!.startsWith('#') || lines[i]!.startsWith('<!--'))) i++;
+      let j = i;
+      while (j < lines.length && KEY.test(lines[j]!)) j++;
+      return [i, j];
+    };
+    const variants: [string, (t: string) => string, boolean][] = [
+      ['(a) keys in another order and case', (t) => { const l = t.split('\n'); const [i, j] = span(l); const h = l.slice(i, j).reverse().map((x, k) => { const m = KEY.exec(x)!; return `${k % 2 ? m[1]!.toUpperCase() : m[1]!.toLowerCase()}: ${m[2]}`; }); return [...l.slice(0, i), ...h, ...l.slice(j)].join('\n'); }, true],
+      ['(b) extra keys', (t) => { const l = t.split('\n'); const [i, j] = span(l); return [...l.slice(0, i), 'Mood: calm', ...l.slice(i, j), 'Reviewed on: Monday', ...l.slice(j)].join('\n'); }, true],
+      ['(c) a damaged header', (t) => { const l = t.split('\n'); const [i] = span(l); l[i] = l[i]!.replace(':', ''); return l.join('\n'); }, false],
+      ['(d) no header', (t) => { const l = t.split('\n'); const [i, j] = span(l); return [...l.slice(0, i), ...l.slice(j)].join('\n'); }, false],
+    ];
+    const records = (): string[] => [`${TASK}/status.md`, `${TASK}/task.md`, 'process/output/llr/LLR-901.md', `${TASK}/runs/T-9-builder-1.md`, `${TASK}/runs/T-9-reviewer-1.md`, REVIEW, TRACE_V, 'process/input/decisions/DEC-001-merge.md'];
+    const cases = ['status', 'task', 'LLR', 'builder run', 'reviewer run', 'review', 'trace verification', 'decision'].flatMap((name, k) => variants.map(([v, f, readable]) => [`${name} — ${v}`, k, f, readable] as const));
+
+    it.each(cases)('%s: no finding, --enforce exit 0', async (_label, k, vary, readable) => {
+      await passingTask();
+      const base = (await gate()).result!;
+      const path = records()[k]!;
+      const text = await read(path);
+      expect(span(text.split('\n'))[1]).toBeGreaterThan(span(text.split('\n'))[0]); // the record has a header to vary
+      await write(path, vary(text));
+      const o = await gate();
+      expect(o.result?.findings).toEqual([]);
+      expect(o.code).toBe(0);
+      if (readable) {
+        expect(o.result?.unknown).toEqual([]);
+        expect(o.result?.checks.map((c) => [c.name, c.result])).toEqual(base.checks.map((c) => [c.name, c.result]));
+      } else expect(o.result?.unknown.length).toBeGreaterThan(0);
     });
   });
 });

@@ -1,0 +1,16 @@
+Mutation: correction 1 undone: oldest record decides (records walked oldest first)
+  exit 1; failing tests:
+    ✕ review: approved then revise → the revise decides; revise (2) then approved (10) → the approval decides (258 ms)
+    ✕ trace verification: verified then findings → the findings decide; and the reverse (233 ms)
+    ✕ a newest record with a verdict word the gate does not know reads unknown, not a pass and not a finding (233 ms)
+Mutation: correction 2 undone: an unknown current candidate judged as absence (no review → finding)
+  exit 1; failing tests:
+    ✕ task.md: (c) a damaged header (201 ms)
+    ✕ task.md: (d) no header (206 ms)
+    ✕ task.md gives no readable Files and no review exists → the candidate-bound checks are unknown, Files is listed (214 ms)
+    ✕ task — (c) a damaged header: no finding, --enforce exit 0 (280 ms)
+    ✕ task — (d) no header: no finding, --enforce exit 0 (288 ms)
+Mutation: correction 2 undone: a placing run with no readable Role passes independence
+  exit 1; failing tests:
+    ✕ the run that placed the review gives no readable Role → independence unknown, not pass (241 ms)
+restored

@@ -54,3 +54,36 @@ transition. A trial run on T-003 during the build was removed the same way. EXEC
 - Any line that carries the upper-case label word for an executed check is read as a claim, even prose that only
   explains the labels; such a line in this report's first draft gave the finding `T-004:evidence:line-54` and was
   reworded. The builder prompt does not ask for such a line.
+
+## 2026-11-30 — revise round 1 (run T-004-builder-3, after R-T-004-1)
+
+Baseline `8483668` (state revise, R-T-004-1 committed by the manager). Pre-existing in the tree and not mine: the run
+record `runs/T-004-builder-3.md` (untracked, run-role's). The round's outputs are stored as `revise-1-*.txt`.
+
+**Rules that close the two classes.** Correction 1: of a task's judging records of one kind, the newest (highest
+number) that names the current candidate decides; older records count for nothing. Correction 2: a check whose
+prerequisite key or record cannot be read is `unknown`. It is never a finding (proof of absence) and never a pass
+(proof of success). Findings from readable facts stay findings. The LLRs carry both as dated corrections (LLR-009 to
+LLR-014).
+
+**Instances closed under correction 2.** The reviewer's four: the report's `candidate:` read in any case; a decision
+naming the task with no readable `Rules`; no readable `Files` with no review; a placing run with no readable `Role`.
+Six more found by the same rule: a verdict word the gate does not know; an unfinished reviewer run that may have
+placed the review; a run with no readable `Role` or a builder run with no readable conversation (independence and
+the recorded candidate); an LLR with no readable `Task`; a run with no readable `Started` (input check); a waiver
+with no readable `Finding` that names a finding. One defect found while testing them: a task id before a
+sentence-ending period ("the merge of T-9.") did not count as named.
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Types | `npm run typecheck` | 0 errors | 0 errors, exit 0 | EXECUTED | `revise-1-typecheck.txt` |
+| Whole suite | `npm test` | all pass; the 121 tests outside T-004 still pass | 19 suites, 183 tests pass, exit 0 | EXECUTED | `revise-1-test.txt` |
+| T-004 cases by name | `npm test -- src/tools/gate.test.ts --verbose` | 62 pass (22 of round 1, 40 new) | 62 pass, exit 0 | EXECUTED | `revise-1-test-T-004-cases.txt` |
+| The new tests can fail | each correction undone in turn in `src/core/gate.ts` (oldest record decides; unknown candidate taken as absence; roleless placer passes), the suite run, the file restored and compared | the tests of that correction fail | each undoing fails its tests; file restored identical | EXECUTED | `revise-1-mutations.txt` |
+| Trace on this repository | `npm run asdlc -- trace --task T-004` | all six LLRs linked to `src/tools/gate.test.ts` | all linked, exit 0 | EXECUTED | `revise-1-trace-T-004.txt` |
+| Gate on this repository after the commit | `npm run asdlc -- gate --task T-004 --enforce` | the state's criteria; no finding from a format problem | see `revise-1-gate-T-004.txt` | EXECUTED | `revise-1-gate-T-004.txt` |
+
+New tests in `src/tools/gate.test.ts`: "R-T-004-1 correction 1" (3), "R-T-004-1 correction 2" (5), and "the four format
+cases on every record the gate reads" (32 = 8 records × 4 cases). One test fixture change: the merge decision is
+written after the fixture's commit, as an untracked human file. Varying a committed decision is an edit under
+`process/input/`, and the gate rightly reported it.

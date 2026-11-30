@@ -103,3 +103,15 @@ and what the next session must know.
   builder commit, with the review listed under "Stale records", is seeing the `HEAD` baseline, not a missing review.
 - The gate rewrites `verification/gate/<T>.md` and `trace` rewrites `verification/trace/<T>.md` at each run. Run them
   when a decision needs them; a copy left in the tree describes the tree of its run.
+
+2026-11-30 (T-004 revise round 1, after R-T-004-1). What the code does not say:
+
+- **The newest judging record decides.** `judged` in `core/gate` walks the records newest first by the number in
+  the file name (numeric: 10 after 2). The first that names the current candidate decides. A session that adds a
+  correction to a review does so as a new numbered record; the old one then counts for nothing.
+- **`unknown` is never absence.** Any new check reads the facts it needs first. When one cannot be read, the result
+  is `unknown`, the key goes into `unknown` for the bookkeeper, and no finding is made. Findings come only from
+  readable facts. The test table "four format cases on every record the gate reads" takes a new record by adding one
+  path to it.
+- **A file under `input/` that a fixture commits and a test then rewrites is an edit under `input/`.** The gate
+  reports it. Fixtures write human files (decisions, waivers) untracked, after the commit.

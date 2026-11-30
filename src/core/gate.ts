@@ -7,6 +7,11 @@
  * bookkeeper and is never a finding (brief §4). `pending` is evidence a transition the task has not taken yet
  * would need: its absence is not a defect.
  *
+ * One rule closes the format class (R-T-004-1, correction 2): a check whose prerequisite key or record cannot be read
+ * is `unknown`. An unreadable prerequisite is never taken as proof of absence (a finding) or of success (a pass);
+ * findings that follow from readable facts stay findings. And one rule closes the judgment class (correction 1): of a
+ * task's judging records of one kind, the newest (highest number) that names the current candidate decides.
+ *
  * @module core
  * @maturity PROTOTYPE
  */
@@ -33,6 +38,8 @@ export interface Finding {
   readonly text: string;
   /** The waiver file that clears it, when one does. */
   readonly waivedBy?: string;
+  /** A waiver whose `Finding` could not be read but whose text names this finding: whether it is waived is unknown. */
+  readonly waiverUnknown?: string;
 }
 
 export interface UnknownKey { readonly record: string; readonly key: string }
@@ -47,6 +54,8 @@ export interface GateFacts {
   readonly taskRecord: RecordText | undefined;
   /** `process/output/llr/*.md` whose `Task` names this task. */
   readonly llrs: readonly RecordText[];
+  /** `process/output/llr/*.md` whose `Task` could not be read: any of them may be this task's. */
+  readonly unassignedLlrs: readonly RecordText[];
   /** The files `task.md` names in `Tests`: text, or `undefined` when the file does not exist. */
   readonly tests: ReadonlyMap<string, string | undefined>;
   /** `<baseline>+<content>` of the tree over `Files`; `undefined` when `Files` could not be read. */
@@ -103,6 +112,13 @@ export function reached(state: State, target: State, level: Level): boolean {
 // ---------------------------------------------------------------- small readers
 
 const idOf = (path: string): string => (path.split('/').pop() ?? path).replace(/\.md$/, '');
+/** The number a record's file name ends with (`R-T-9-10.md` → 10): the newest of a kind is the highest. */
+const recordNumber = (path: string): number => Number(/-(\d+)\.md$/.exec(path)?.[1] ?? Number.NaN);
+const escRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Does `text` name `id` as a whole token? `T-9` in "merge of T-9." yes; in `T-90`, `T-9:trace` or `T-9.1` no. */
+const names = (text: string, id: string): boolean => new RegExp(`(?<![\\w:/.-])${escRe(id)}(?![\\w:/-]|\\.\\w)`).test(text);
+/** The verdict word of a `Result` value: its first word, lower case (`Approved.` → `approved`). */
+const resultWord = (v: string | undefined): string | undefined => /^[a-z]+/.exec((v ?? '').trim().toLowerCase())?.[0];
 const llrIdOf = (path: string): string => /^(LLR-\d+)/.exec(path.split('/').pop() ?? '')?.[1] ?? idOf(path);
 
 /** The id a run record's `Conversation` line names (`fresh <id>`, `continued <id>`); `undefined` when unreadable or `unknown`. */
@@ -189,29 +205,43 @@ export function evaluateGate(f: GateFacts): GateResult {
 
   const taskHeader = f.taskRecord ? readHeader(f.taskRecord.text) : undefined;
   const taskPath = f.taskRecord?.path ?? `process/output/tasks/${T}/task.md`;
+  const head = (r: RecordText): ReturnType<typeof readHeader> => readHeader(r.text);
+  const roleOf = (r: RecordText): string | undefined => headerValue(head(r), 'Role')?.toLowerCase();
+  if (f.taskRecord && taskHeader && headerValue(taskHeader, 'Files') === undefined) unknown.push({ record: taskPath, key: 'Files' });
+  const llrsUnknown = f.llrs.length === 0 && f.unassignedLlrs.length > 0;
+  if (llrsUnknown) for (const r of f.unassignedLlrs) unknown.push({ record: r.path, key: 'Task' });
 
   // ---- proposed → specified (C, B, A): acceptance criteria, an HLR link, LLRs
   if (C_PLUS) {
-    const missing: string[] = [];
-    let anyUnknown = false;
-    if (!f.taskRecord || !hasAcceptanceProse(f.taskRecord.text)) missing.push('acceptance criteria in task.md');
-    if (taskHeader && headerValue(taskHeader, 'HLR') === undefined) { unknown.push({ record: taskPath, key: 'HLR' }); anyUnknown = true; }
-    if (f.llrs.length === 0) missing.push('an LLR whose Task is this task');
-    if (missing.length > 0 && has('specified')) { for (const m of missing) find(`specified:${m.startsWith('an LLR') ? 'llrs' : 'acceptance'}`, 'specified', `state ${state} without ${m}`); check('spec', 'specified', 'finding', `missing: ${missing.join('; ')}`); }
-    else if (missing.length > 0) check('spec', 'specified', 'pending', `not yet: ${missing.join('; ')}`);
-    else check('spec', 'specified', anyUnknown ? 'unknown' : 'pass', `${f.llrs.length} LLR(s): ${f.llrs.map((r) => llrIdOf(r.path)).join(', ')}${anyUnknown ? '; HLR link unknown' : ''}`);
+    const missing: { id: string; what: string }[] = [];
+    const notRead: string[] = [];
+    if (!f.taskRecord || !hasAcceptanceProse(f.taskRecord.text)) missing.push({ id: 'acceptance', what: 'acceptance criteria in task.md' });
+    if (taskHeader && headerValue(taskHeader, 'HLR') === undefined) { unknown.push({ record: taskPath, key: 'HLR' }); notRead.push('the HLR link'); }
+    if (llrsUnknown) notRead.push('the task\'s LLRs (LLR files without a readable Task)');
+    else if (f.llrs.length === 0) missing.push({ id: 'llrs', what: 'an LLR whose Task is this task' });
+    const missingText = missing.map((m) => m.what).join('; ');
+    if (missing.length > 0 && has('specified')) { for (const m of missing) find(`specified:${m.id}`, 'specified', `state ${state} without ${m.what}`); check('spec', 'specified', 'finding', `missing: ${missingText}`); }
+    else if (missing.length > 0) check('spec', 'specified', 'pending', `not yet: ${missingText}`);
+    else if (notRead.length > 0) check('spec', 'specified', 'unknown', `could not be read: ${notRead.join('; ')}`);
+    else check('spec', 'specified', 'pass', `${f.llrs.length} LLR(s): ${f.llrs.map((r) => llrIdOf(r.path)).join(', ')}`);
   }
 
   // ---- → built: the test report, a recorded candidate, every claim on a stored output
-  const builderRuns = f.runs.filter((r) => (headerValue(readHeader(r.text), 'Role') ?? '').toLowerCase() === 'builder');
-  const recordedCandidate = [...builderRuns].reverse().map((r) => headerValue(readHeader(r.text), 'Candidate')).find((c) => c !== undefined)
-    ?? (f.report ? /^\s*Candidate:\s*(\S+)/m.exec(f.report.text)?.[1] : undefined);
+  const roleless = f.runs.filter((r) => roleOf(r) === undefined);
+  for (const r of roleless) unknown.push({ record: r.path, key: 'Role' });
+  const builderRuns = f.runs.filter((r) => roleOf(r) === 'builder');
+  // A finished builder run always carries a Candidate (run-role writes it at the end): one that does not was not read.
+  const builderNoCandidate = builderRuns.filter((r) => headerValue(head(r), 'Ended') !== undefined && headerValue(head(r), 'Candidate') === undefined);
+  for (const r of builderNoCandidate) unknown.push({ record: r.path, key: 'Candidate' });
+  const recordedCandidate = [...builderRuns].reverse().map((r) => headerValue(head(r), 'Candidate')).find((c) => c !== undefined)
+    ?? (f.report ? headerValue(head(f.report), 'Candidate') : undefined);
   if (!f.report) {
     if (has('built')) { find('built:report', 'built', `state ${state} without the builder's test report (build-progress.md)`); check('report', 'built', 'finding', 'no build-progress.md'); }
     else check('report', 'built', 'pending', 'no test report yet');
   } else check('report', 'built', 'pass', f.report.path);
   if (C_PLUS) {
     if (recordedCandidate !== undefined) check('candidate recorded', 'built', 'pass', recordedCandidate);
+    else if (roleless.length > 0 || builderNoCandidate.length > 0) check('candidate recorded', 'built', 'unknown', 'a run record that may carry it could not be read');
     else if (has('built')) { find('built:candidate', 'built', `state ${state} without a recorded candidate (builder run record or report)`); check('candidate recorded', 'built', 'finding', 'none recorded'); }
     else check('candidate recorded', 'built', 'pending', 'none recorded yet');
   }
@@ -232,102 +262,132 @@ export function evaluateGate(f: GateFacts): GateResult {
     else check('evidence', 'built', bad.length > 0 ? 'finding' : 'pass', bad.length > 0 ? `without a stored output: ${bad.join(', ')}` : 'every EXECUTED claim names a stored output that exists');
   } else check('evidence', 'built', has('built') ? 'finding' : 'pending', 'no report');
 
-  // ---- no agent edit under process/input/ (a defect whenever it is seen)
+  // ---- no agent edit under process/input/ (a defect whenever it is seen). A run with no readable Started has a
+  // window nobody could search: with no finding from the other windows, the check is unknown, not a pass.
+  const windowless = f.runs.filter((r) => headerValue(head(r), 'Started') === undefined);
+  for (const r of windowless) unknown.push({ record: r.path, key: 'Started' });
   if (f.inputChanges === undefined) check('input', 'built', 'unknown', 'git could not list the changes under process/input/');
   else {
     const seen = new Set<string>();
     for (const c of f.inputChanges) { if (seen.has(c.path)) continue; seen.add(c.path); find(`input:${c.path}`, 'built', `${c.path} ${c.how}`); }
-    check('input', 'built', seen.size > 0 ? 'finding' : 'pass', seen.size > 0 ? [...seen].join(', ') : 'no file under process/input/ modified, deleted or renamed');
+    if (seen.size > 0) check('input', 'built', 'finding', [...seen].join(', '));
+    else if (windowless.length > 0) check('input', 'built', 'unknown', `no change seen, but ${windowless.length} run record(s) give no readable Started`);
+    else check('input', 'built', 'pass', 'no file under process/input/ modified, deleted or renamed');
   }
 
   // ---- task → test trace (C+), from built on
   const tl = traceLinks(f);
   if (!C_PLUS) check('trace', 'verified', 'not evaluated', 'not required at level D');
   else if (!has('built')) check('trace', 'verified', 'pending', 'evaluated from built on');
-  else if (tl.tests === undefined) { unknown.push({ record: taskPath, key: 'Tests' }); check('trace', 'verified', 'unknown', 'Tests could not be read'); }
+  else if (tl.tests === undefined) { if (f.taskRecord) unknown.push({ record: taskPath, key: 'Tests' }); check('trace', 'verified', 'unknown', 'Tests could not be read'); }
   else {
     const before = raw.length;
     for (const p of tl.missingTests) find(`trace:missing:${p}`, 'verified', `${p} is listed in Tests and does not exist`);
     if (tl.tests.length - tl.missingTests.length === 0) find('trace:task', 'verified', 'Tests names no test file that exists: the task has no test');
     for (const l of tl.llrs) if (l.tests.length === 0) find(`trace:${l.id}`, 'verified', `${l.id} is named by no test file listed in Tests`);
-    check('trace', 'verified', raw.length > before ? 'finding' : 'pass', tl.llrs.map((l) => `${l.id} → ${l.tests.join(', ') || 'none'}`).join('; ') || 'no LLR');
+    if (raw.length > before) check('trace', 'verified', 'finding', tl.llrs.map((l) => `${l.id} → ${l.tests.join(', ') || 'none'}`).join('; ') || 'no LLR');
+    else if (llrsUnknown) check('trace', 'verified', 'unknown', 'the task\'s LLRs could not be read (LLR files without a readable Task)');
+    else check('trace', 'verified', 'pass', tl.llrs.map((l) => `${l.id} → ${l.tests.join(', ')}`).join('; ') || 'no LLR');
   }
 
-  // ---- judging records: bound to the current candidate
-  const judged = (records: readonly RecordText[], success: string, name: string, target: State): RecordText | undefined => {
-    let current: RecordText | undefined; let unreadable = false;
-    for (const r of records) {
-      const h = readHeader(r.text);
-      const result = headerValue(h, 'Result')?.toLowerCase(); const cand = headerValue(h, 'Candidate');
-      if (result === undefined) unknown.push({ record: r.path, key: 'Result' });
+  // ---- judging records: of one kind, the newest that names the current candidate decides (correction 1)
+  const judged = (records: readonly RecordText[], success: string, known: readonly string[], name: string, target: State): RecordText | undefined => {
+    if (f.currentCandidate === undefined) { check(name, target, 'unknown', 'the current candidate is unknown: task.md gives no readable Files'); return undefined; }
+    let decider: { r: RecordText; word: string | undefined } | undefined;
+    for (const r of [...records].sort((a, b) => recordNumber(b.path) - recordNumber(a.path))) {
+      const h = head(r);
+      const cand = headerValue(h, 'Candidate');
+      if (cand !== undefined && cand !== f.currentCandidate) { stale.push(`${r.path} (names ${cand})`); continue; }
+      if (decider !== undefined) continue; // an older record: superseded by the newest
+      const word = resultWord(headerValue(h, 'Result'));
       if (cand === undefined) unknown.push({ record: r.path, key: 'Candidate' });
-      if (result === undefined || cand === undefined || f.currentCandidate === undefined) { unreadable = true; continue; }
-      if (cand !== f.currentCandidate) { stale.push(`${r.path} (names ${cand})`); continue; }
-      if (result === success) current = r;
+      if (word === undefined || !known.includes(word)) unknown.push({ record: r.path, key: 'Result' });
+      decider = { r, word: cand === undefined || word === undefined || !known.includes(word) ? undefined : word };
     }
-    if (current) check(name, target, 'pass', `${current.path}, Result ${success}, current candidate`);
-    else if (unreadable) check(name, target, 'unknown', f.currentCandidate === undefined ? 'the current candidate is unknown (Files could not be read)' : 'a record\'s Result or Candidate could not be read');
-    else if (has(target)) { find(`${target}:${name}`, target, `state ${state} without a ${name} record with Result ${success} for the current candidate`); check(name, target, 'finding', 'none for the current candidate'); }
-    else check(name, target, 'pending', 'none for the current candidate yet');
-    return current;
+    if (decider && decider.word === success) { check(name, target, 'pass', `${decider.r.path}: Result ${success}, current candidate, newest`); return decider.r; }
+    if (decider && decider.word === undefined) { check(name, target, 'unknown', `${decider.r.path}, the newest, has no readable Result or Candidate`); return undefined; }
+    const why = decider ? `the newest for the current candidate, ${decider.r.path}, reads ${decider.word}` : 'none for the current candidate';
+    if (has(target)) { find(`${target}:${name}`, target, `state ${state} without a ${name} record with Result ${success} for the current candidate (${why})`); check(name, target, 'finding', why); }
+    else check(name, target, 'pending', why);
+    return undefined;
   };
-  judged(f.reviews, 'approved', 'review', 'reviewed');
+  const approved = judged(f.reviews, 'approved', ['approved', 'revise', 'escalate'], 'review', 'reviewed');
 
-  // ---- independence (C+: a separate session) of each review that names the current candidate
-  if (C_PLUS) {
-    const builderIds = new Set<string>(builderRuns.map((r) => conversationId(headerValue(readHeader(r.text), 'Conversation'))).filter((x): x is string => x !== undefined));
+  // ---- independence (C+: a separate session) of the review that decides
+  if (!C_PLUS) check('independence', 'reviewed', 'not evaluated', 'not required at level D (a sampled note counts)');
+  else if (f.currentCandidate === undefined) check('independence', 'reviewed', 'unknown', 'the current candidate is unknown');
+  else if (!approved) check('independence', 'reviewed', 'not evaluated', 'no approved review for the current candidate');
+  else {
+    const rid = idOf(approved.path);
+    const placer = f.runs.find((run) => placedRecord(run.text) === approved.path);
+    const builderIds = new Set<string>(builderRuns.map((r) => conversationId(headerValue(head(r), 'Conversation'))).filter((x): x is string => x !== undefined));
     const statusBuilder = headerValue(status, 'Builder conversation');
     if (statusBuilder && statusBuilder.toLowerCase() !== 'none') builderIds.add(statusBuilder);
-    const judgedNow = f.reviews.filter((r) => f.currentCandidate !== undefined && headerValue(readHeader(r.text), 'Candidate') === f.currentCandidate);
-    const results: string[] = [];
-    let anyFinding = false; let anyUnknown = false;
-    for (const r of judgedNow) {
-      const rid = idOf(r.path);
-      const placer = f.runs.find((run) => placedRecord(run.text) === r.path);
-      if (!placer) { anyFinding = true; find(`independence:${rid}`, 'reviewed', `independence not shown: no run record placed ${r.path}`); results.push(`${rid}: not shown`); continue; }
-      const h = readHeader(placer.text);
-      const role = headerValue(h, 'Role')?.toLowerCase();
-      const conv = conversationId(headerValue(h, 'Conversation'));
-      if (role !== undefined && role !== 'reviewer') { anyFinding = true; find(`independence:${rid}`, 'reviewed', `self-review: ${r.path} was placed by a ${role} run (${placer.path})`); results.push(`${rid}: placed by ${role}`); continue; }
-      if (role === undefined) unknown.push({ record: placer.path, key: 'Role' });
-      if (conv === undefined) { unknown.push({ record: placer.path, key: 'Conversation' }); anyUnknown = true; results.push(`${rid}: conversation unknown`); continue; }
-      if (builderIds.has(conv)) { anyFinding = true; find(`independence:${rid}`, 'reviewed', `self-review: ${placer.path} ran in conversation ${conv}, a builder conversation of ${T}`); results.push(`${rid}: builder conversation`); continue; }
-      results.push(`${rid}: separate session ${conv}`);
+    if (!placer) {
+      // A reviewer run that did not finish may have placed it before its record was finished (ledger, correction 10).
+      const unfinished = f.runs.filter((r) => (roleOf(r) === undefined || roleOf(r) === 'reviewer') && headerValue(head(r), 'Ended') === undefined);
+      if (unfinished.length > 0) check('independence', 'reviewed', 'unknown', `no finished run record placed ${approved.path}; ${unfinished.map((r) => r.path).join(', ')} did not finish and may have`);
+      else { find(`independence:${rid}`, 'reviewed', `independence not shown: no run record placed ${approved.path}`); check('independence', 'reviewed', 'finding', `${rid}: not shown`); }
+    } else {
+      const role = roleOf(placer);
+      const conv = conversationId(headerValue(head(placer), 'Conversation'));
+      // Builder runs whose conversation cannot be read, and runs whose role cannot be read, may hide a builder conversation.
+      const unclear = f.runs.filter((r) => r !== placer && (roleOf(r) === undefined || (roleOf(r) === 'builder' && conversationId(headerValue(head(r), 'Conversation')) === undefined)));
+      for (const r of unclear) if (roleOf(r) === 'builder') unknown.push({ record: r.path, key: 'Conversation' });
+      if (role !== undefined && role !== 'reviewer') { find(`independence:${rid}`, 'reviewed', `self-review: ${approved.path} was placed by a ${role} run (${placer.path})`); check('independence', 'reviewed', 'finding', `${rid}: placed by ${role}`); }
+      else if (conv !== undefined && builderIds.has(conv)) { find(`independence:${rid}`, 'reviewed', `self-review: ${placer.path} ran in conversation ${conv}, a builder conversation of ${T}`); check('independence', 'reviewed', 'finding', `${rid}: builder conversation`); }
+      else if (role === undefined || conv === undefined) { if (conv === undefined) unknown.push({ record: placer.path, key: 'Conversation' }); check('independence', 'reviewed', 'unknown', `${placer.path}: ${role === undefined ? 'Role' : 'Conversation'} could not be read`); }
+      else if (unclear.length > 0) check('independence', 'reviewed', 'unknown', `${rid}: conversation ${conv}; ${unclear.map((r) => r.path).join(', ')} give no readable role or builder conversation`);
+      else check('independence', 'reviewed', 'pass', `${rid}: separate session ${conv}`);
     }
-    check('independence', 'reviewed', anyFinding ? 'finding' : anyUnknown ? 'unknown' : judgedNow.length === 0 ? 'not evaluated' : 'pass', results.join('; ') || 'no review names the current candidate');
-  } else check('independence', 'reviewed', 'not evaluated', 'not required at level D (a sampled note counts)');
+  }
 
   check('impact set', 'reviewed', 'not evaluated', '`impact` does not exist yet (T-006): whether the review addresses every impact-set item is not checked');
 
-  if (C_PLUS) judged(f.traceVerifications, 'verified', 'trace-verification', 'verified');
+  if (C_PLUS) judged(f.traceVerifications, 'verified', ['verified', 'findings'], 'trace-verification', 'verified');
 
-  // ---- → accepted: the human gate the level requires
-  const gateWord = level === 'D' ? undefined : 'merge';
-  if (gateWord) {
-    const dec = f.decisions.find((d) => approvesMerge(headerValue(readHeader(d.text), 'Rules'), T));
+  // ---- → accepted: the human gate the level requires. A decision whose Rules cannot be read and whose text names
+  // the task may be the approval: unknown, not absent.
+  if (C_PLUS) {
+    const dec = f.decisions.find((d) => approvesMerge(headerValue(head(d), 'Rules'), T));
+    const unreadable = f.decisions.filter((d) => headerValue(head(d), 'Rules') === undefined && names(d.text, T));
     if (dec) check('acceptance', 'accepted', 'pass', `${dec.path}`);
+    else if (unreadable.length > 0) { for (const d of unreadable) unknown.push({ record: d.path, key: 'Rules' }); check('acceptance', 'accepted', 'unknown', `${unreadable.map((d) => d.path).join(', ')} name ${T} and give no readable Rules`); }
     else if (has('accepted')) { find('acceptance', 'accepted', `state accepted without a decision whose Rules hold "gate ${T} merge approved"`); check('acceptance', 'accepted', 'finding', 'no decision approves the merge'); }
     else check('acceptance', 'accepted', 'pending', `a human decision "Rules: gate ${T} merge approved"`);
   }
 
   if (level === 'B' || level === 'A') for (const n of NOT_YET_BA) check(n, 'any', 'not evaluated', `level ${level} check, T-006`);
 
-  // ---- waivers
+  // ---- waivers. One whose Finding cannot be read leaves the findings its text names "waiver unknown": not counted.
   const waiverOf = new Map<string, string>();
+  const unreadableWaivers: RecordText[] = [];
   for (const w of f.waivers) {
-    const id = headerValue(readHeader(w.text), 'Finding');
-    if (id === undefined) unknown.push({ record: w.path, key: 'Finding' });
+    const id = headerValue(head(w), 'Finding');
+    if (id === undefined) { unknown.push({ record: w.path, key: 'Finding' }); unreadableWaivers.push(w); }
     else if (!waiverOf.has(id)) waiverOf.set(id, idOf(w.path));
   }
-  const findings: Finding[] = raw.map((x) => { const w = waiverOf.get(x.id); return w ? { ...x, waivedBy: w } : x; });
+  const findings: Finding[] = raw.map((x) => {
+    const w = waiverOf.get(x.id);
+    if (w) return { ...x, waivedBy: w };
+    const maybe = unreadableWaivers.find((u) => names(u.text, x.id));
+    return maybe ? { ...x, waiverUnknown: idOf(maybe.path) } : x;
+  });
+  const seenUnknown = new Set<string>();
+  const unknownOnce = unknown.filter((u) => { const k = `${u.record}\u0000${u.key}`; if (seenUnknown.has(k)) return false; seenUnknown.add(k); return true; });
 
   const next = legalTransitions(state, level).map((t) => `${t.from} → ${t.to}: ${t.exit}`);
-  return { task: T, state, level, candidate: f.currentCandidate, checks, findings, unknown, stale, next };
+  return { task: T, state, level, candidate: f.currentCandidate, checks, findings, unknown: unknownOnce, stale, next };
 }
 
-/** `--enforce`: 1 when a finding is not waived; 0 otherwise. `unknown` never counts. */
+/** A finding `--enforce` counts: not waived, and not named by a waiver that could not be read. */
+export function counts(x: Finding): boolean {
+  return x.waivedBy === undefined && x.waiverUnknown === undefined;
+}
+
+/** `--enforce`: 1 when a finding counts; 0 otherwise. `unknown` never counts. */
 export function enforcedExit(r: GateResult): number {
-  return r.findings.some((x) => x.waivedBy === undefined) ? 1 : 0;
+  return r.findings.some(counts) ? 1 : 0;
 }
 
 // ---------------------------------------------------------------- task → test trace (LLR-011)
@@ -372,7 +432,7 @@ export function renderGate(r: GateResult, evaluated: string): string {
     '',
     '## Findings',
     '',
-    ...(r.findings.length === 0 ? ['None.'] : r.findings.map((x) => `- \`${x.id}\` — ${x.severity}${x.waivedBy ? ` — waived by ${x.waivedBy}` : ''} — ${x.text}`)),
+    ...(r.findings.length === 0 ? ['None.'] : r.findings.map((x) => `- \`${x.id}\` — ${x.severity}${x.waivedBy ? ` — waived by ${x.waivedBy}` : ''}${x.waiverUnknown ? ` — waiver unknown (${x.waiverUnknown} names it; its Finding could not be read)` : ''} — ${x.text}`)),
   ];
   if (r.unknown.length > 0) out.push('', '## Unknown → bookkeeper', '', ...r.unknown.map((u) => `- ${u.record}: ${u.key}`));
   if (r.stale.length > 0) out.push('', '## Stale records (another candidate)', '', ...r.stale.map((s) => `- ${s}`));

@@ -1,18 +1,30 @@
 Role manager · task T-003 · state proposed · level C
 
-Pack (8 files, 66,091 bytes):
-     3705  AGENTS.md  (entry)
-    29227  process/prompts/system.md  (rules)
-     3734  process/prompts/roles/manager.md  (role)
-    18842  process/PROCESS.md  (PROCESS.md)
-     1248  process/output/tasks/T-003/task.md  (task)
-      196  process/output/tasks/T-003/status.md  (task)
-     8275  process/output/findings/F-004-proposed-hlrs.md  (findings)
-      864  process/output/findings/F-008.md  (findings)
+Pack (16 files, 72,878 bytes) — copy this block into the session summary as its context accounting:
+```csv
+role,task,purpose,selector,path,bytes,sha256
+manager,T-003,,entry,AGENTS.md,3983,5ceaf09cf34335124cb7518960d131926af9ec29a6c6d52109a9bec19d4cd128
+manager,T-003,,rules,process/prompts/system.md,29227,7d9919ac0c23ffb2554a501a469eacb0add52a866ec2fbd9f9f250ce6cdd717b
+manager,T-003,,role,process/prompts/roles/manager.md,4784,0d3b0cdfb6a13120dbe64e80d557d551a1798770d93609fc5032419245572fe8
+manager,T-003,,PROCESS.md,process/PROCESS.md,20418,0ad3242f87a06079f543bddf6587d6e25bff88bc23ba68c1b5e03f460dd4f43e
+manager,T-003,,task,process/output/tasks/T-003/task.md,1481,48d4168ae8ed5eeb2ee352e39fba629c419e80ccb6b22f13aaa7ca8cbe97b3cb
+manager,T-003,,task,process/output/tasks/T-003/status.md,196,ddf36d17fc672ec343913ea356164344570a54ace920a14315e083f9524b9dae
+manager,T-003,,findings,process/output/findings/F-004-proposed-hlrs.md,8275,a2f7a397cfe5c74af9d0e66f4757995032d1cace0cc6c850019bff1ffe0c37ba
+manager,T-003,,findings,process/output/findings/F-008.md,864,4507a15748450619dab96a0badfa8ac0f671c6fa30fb263c4dc16168e48ecf50
+manager,T-003,,findings,process/output/findings/F-012.md,650,5f33bdfe7ade0af0c732da5589ed1376a801999e14c364ace2d3e49738526244
+manager,T-003,,human,process/input/human-2026-11-29-20-52.txt,535,a762bdf994119a56aca05ed82eabb5da21bdae0486abed2fbdd56a5ae416a2b7
+manager,T-003,,human,process/input/human-2026-11-29-21-08.txt,1036,d2ce84b886865c2f88e3b570afd55aeba2061a45a3af43d041b84e050ec1e772
+manager,T-003,,human,process/input/human-2026-11-29-21-27.txt,150,4cd5e86182cbfea4a430748742cd6078ac5baa31b18576a45979c2249a3415a3
+manager,T-003,,human,process/input/human-2026-11-30-09-25.txt,491,c0221868027ee635c1dceb1528b7b9612c92a7f64d9889e474dad153d259a492
+manager,T-003,,human,process/input/human-2026-11-30-09-28.txt,105,b801c066e92779fc7e9c948c4f1f057b0aa4d9b4248c9229c0fdb229079f3d34
+manager,T-003,,human,process/input/human-2026-11-30-09-40.txt,337,ba0ee8e3db879fb38546d063e73ee057e05db3148df031af5d451cc58a95f6be
+manager,T-003,,human,process/input/human-2026-11-30-09-46.txt,346,9e4086f4eabd4a21091fc921aac95dfc15b85d3297397f26362c820614f260a3
+manager,T-003,,total,16 files,72878,
+```
 
 Not resolved (reported, not an error):
   summary: no session summary names this task
-  gate: no gate result yet (tools/gate, T-004)
+  gate: process/verification/gate/T-003.md not found
   llrs: no LLR names this task
   review: no review record yet
 

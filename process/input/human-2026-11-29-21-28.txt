@@ -1,1 +1,0 @@
-I just replaced invariant "9. **Context has a budget.** each role pack reports its size."

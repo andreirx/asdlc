@@ -46,4 +46,12 @@ export function activityRelPath(runId: string): string {
  * agents wrote and the tools produced. Never `input/` (human text, class doc) and
  * never the raw logs or activity streams.
  */
+/**
+ * What a reviewer must never receive, even as a hint or inside a diff (PROCESS.md §2, §3): the bookkeeper's
+ * run summaries and everything local (transcripts, logs, activity). As directories for a git pathspec and as
+ * a path test; both from the one list.
+ */
+export const REVIEWER_EXCLUDED_DIRS = [`${OUTPUT_DIR}/sessions`, LOCAL_DIR] as const;
+export const REVIEWER_EXCLUDED = new RegExp(`^(${REVIEWER_EXCLUDED_DIRS.map((d) => d.replace(/[.\\]/g, '\\$&')).join('|')})/`);
+
 export const TRAIL_PATH = /^process\/(output|verification|\.local\/transcripts)\//;

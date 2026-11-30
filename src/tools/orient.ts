@@ -11,10 +11,10 @@
 
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdir, readFile, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readdir, readFile, realpath, stat } from 'node:fs/promises';
+import { isAbsolute, join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { INPUT_DIR, OUTPUT_DIR, PROMPTS_DIR, REVIEWS_DIR, TASKS_DIR, TRANSCRIPTS_DIR, VERIFICATION_DIR, taskDir, transcriptRelPath } from '../core/layout.js';
+import { INPUT_DIR, OUTPUT_DIR, PROMPTS_DIR, REVIEWER_EXCLUDED, REVIEWER_EXCLUDED_DIRS, REVIEWS_DIR, TASKS_DIR, TRANSCRIPTS_DIR, VERIFICATION_DIR, taskDir, transcriptRelPath } from '../core/layout.js';
 import { packWords, neverSees, parsePacks } from '../core/packs.js';
 import { headerList, headerValue, readHeader, UNKNOWN } from '../core/record.js';
 import { legalTransitions, parseStatus, type Level, type Purpose, type Role } from '../core/task.js';
@@ -42,8 +42,23 @@ export interface Orientation {
   readonly never: string;
 }
 
+/** A file read that stays inside the repository, or says why not (a path a record names is a claim, not a right). */
+type ContainedRead = { kind: 'text'; text: string } | { kind: 'missing' } | { kind: 'outside' };
+function within(base: string, target: string): boolean {
+  const r = relative(base, target);
+  return r !== '' && !r.startsWith('..') && !isAbsolute(r);
+}
+async function readContained(root: string, rel: string): Promise<ContainedRead> {
+  const abs = resolve(root, rel);
+  if (!within(resolve(root), abs)) return { kind: 'outside' };            // lexical: `../x`, absolute paths
+  let real: string;
+  try { real = await realpath(abs); } catch { return { kind: 'missing' }; }
+  if (!within(await realpath(root), real)) return { kind: 'outside' };    // a symlink that leaves the repository
+  try { return { kind: 'text', text: await readFile(real, 'utf-8') }; } catch { return { kind: 'missing' }; }
+}
 async function readOpt(root: string, rel: string): Promise<string | undefined> {
-  try { return await readFile(join(root, rel), 'utf-8'); } catch { return undefined; }
+  const r = await readContained(root, rel);
+  return r.kind === 'text' ? r.text : undefined;
 }
 async function listDir(root: string, rel: string): Promise<string[]> {
   try { return (await readdir(join(root, rel))).sort(); } catch { return []; }
@@ -85,18 +100,22 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
   const files: PackFile[] = [];
   const missing: { selector: string; note: string }[] = [];
   const seen = new Set<string>();
-  const add = async (selector: string, rel: string, text?: string): Promise<boolean> => {
-    if (seen.has(rel)) return true;
-    const body = text ?? (await readOpt(root, rel));
-    if (body === undefined) return false;
+  const add = async (selector: string, rel: string, text?: string): Promise<void> => {
+    if (seen.has(rel)) return;
+    let body = text;
+    if (body === undefined) {
+      const r = await readContained(root, rel);
+      if (r.kind === 'outside') { missing.push({ selector, note: `${rel} resolves outside the repository — not delivered` }); return; }
+      if (r.kind === 'missing') { missing.push({ selector, note: `${rel} not found` }); return; }
+      body = r.text;
+    }
     seen.add(rel);
     files.push({ path: rel, bytes: Buffer.byteLength(body), selector, text: body, sha256: createHash('sha256').update(body).digest('hex') });
-    return true;
   };
+  /** Each named path is delivered or reported on its own; an empty list is reported with the selector's reason. */
   const addAll = async (selector: string, rels: readonly string[], noteWhenNone: string): Promise<void> => {
-    let any = false;
-    for (const rel of rels) any = (await add(selector, rel)) || any;
-    if (!any) missing.push({ selector, note: noteWhenNone });
+    if (rels.length === 0) { missing.push({ selector, note: noteWhenNone }); return; }
+    for (const rel of rels) await add(selector, rel);
   };
   // every pack
   await addAll('entry', ['AGENTS.md'], 'no AGENTS.md at the root');
@@ -113,22 +132,28 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
       case 'hlrs': {
         const ids = headerList(taskHeader, 'HLR');
         const names = await listDir(root, `${INPUT_DIR}/hlr`);
-        const rels = ids.flatMap((id) => names.filter((n) => n.startsWith(`${id}`) && n.endsWith('.md')).map((n) => `${INPUT_DIR}/hlr/${n}`));
-        await addAll(word, rels, ids.length === 0 ? 'task.md names no HLR' : `no file under ${INPUT_DIR}/hlr for ${ids.join(', ')}`); break;
+        if (ids.length === 0) { missing.push({ selector: word, note: 'task.md names no HLR' }); break; }
+        for (const id of ids) {
+          const rels = names.filter((n) => n.startsWith(id) && n.endsWith('.md')).map((n) => `${INPUT_DIR}/hlr/${n}`);
+          await addAll(word, rels, `no file under ${INPUT_DIR}/hlr for ${id}`);
+        }
+        break;
       }
       case 'report': await addAll(word, [`${taskDir(task)}/build-progress.md`], "no builder report (build-progress.md) yet"); break;
       case 'diff': {
         let text: string | undefined;
         try {
-          const { stdout } = await execFileAsync('git', ['-C', root, '-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', 'HEAD', '--'], { maxBuffer: 64 * 1024 * 1024 });
+          // The whole tracked diff minus what a reviewer never receives (PROCESS.md §3): an out-of-scope change is
+          // the reviewer's business; a changed session summary is not.
+          const { stdout } = await execFileAsync('git', ['-C', root, '-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', 'HEAD', '--', '.', ...REVIEWER_EXCLUDED_DIRS.map((d) => `:(exclude)${d}`)], { maxBuffer: 64 * 1024 * 1024 });
           const { stdout: untracked } = await execFileAsync('git', ['-C', root, 'ls-files', '-z', '--others', '--exclude-standard']);
           const extra: string[] = [];
-          for (const p of untracked.split('\0').filter((p) => p && (scope.length === 0 || scope.some((s) => p === s || p.startsWith(`${s.replace(/\/$/, '')}/`))))) {
+          for (const p of untracked.split('\0').filter((p) => p && !REVIEWER_EXCLUDED.test(p) && (scope.length === 0 || scope.some((s) => p === s || p.startsWith(`${s.replace(/\/$/, '')}/`))))) {
             const body = await readOpt(root, p); if (body !== undefined) extra.push(`--- untracked ${p}\n${body}`);
           }
           text = stdout + extra.join('\n');
         } catch (cause) { missing.push({ selector: word, note: `git diff failed: ${cause instanceof Error ? cause.message.split('\n')[0] : String(cause)}` }); break; }
-        if (text.trim() === '') missing.push({ selector: word, note: 'the working tree equals HEAD — no candidate' }); else await add(word, '(git diff HEAD + untracked in scope)', text);
+        if (text.trim() === '') missing.push({ selector: word, note: 'the working tree equals HEAD — no candidate' }); else await add(word, '(git diff HEAD + untracked in scope; session summaries and local state excluded)', text);
         break;
       }
       case 'impact': await addAll(word, [`${VERIFICATION_DIR}/trace/${task}-impact.md`], 'no impact set yet (tools/impact, T-006)'); break;
@@ -181,12 +206,16 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
 /**
  * Context accounting: what went into the pack, one CSV row per file (`role,task,purpose,selector,path,bytes,sha256`)
  * and a `total` row. Every session summary carries this block verbatim (PROCESS.md §8), so what a role read can be
- * grepped later. Paths and selectors never contain commas; the digest is the full sha256.
+ * grepped later. RFC 4180: a field holding a comma, a quote or a line break is quoted, quotes doubled.
  */
+export function csvField(s: string): string {
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
 export function renderAccounting(args: OrientArgs, o: Orientation): string {
-  const head = `${args.role},${args.task},${args.purpose ?? ''}`;
-  const rows = o.files.map((f) => `${head},${f.selector},${f.path},${f.bytes},${f.sha256}`);
-  return ['role,task,purpose,selector,path,bytes,sha256', ...rows, `${head},total,${o.files.length} files,${o.bytes},`].join('\n') + '\n';
+  const row = (fields: readonly (string | number)[]): string => fields.map((f) => csvField(String(f))).join(',');
+  const head = [args.role, args.task, args.purpose ?? ''];
+  const rows = o.files.map((f) => row([...head, f.selector, f.path, f.bytes, f.sha256]));
+  return [row(['role', 'task', 'purpose', 'selector', 'path', 'bytes', 'sha256']), ...rows, row([...head, 'total', `${o.files.length} files`, o.bytes, ''])].join('\n') + '\n';
 }
 
 export function renderOrientation(args: OrientArgs, o: Orientation): string {

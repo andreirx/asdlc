@@ -31,9 +31,11 @@ new `human-*.txt` is not. (Prevents: a requirement rewritten to match what got b
 garden text files to get their own words recorded.)
 
 **Mutable and append-only.** `status.md` of a task is a snapshot: tools and the manager rewrite its header;
-its transition log at the bottom only grows. Every other record — a review, a verification, a session
-summary, a finding, a design note, an LLR — is published once and never rewritten; a correction is a new
-dated entry that names what it corrects. (Prevents: one rewritten record making every record unverifiable.)
+its transition log at the bottom only grows. A finding's `Status` line is the same kind of snapshot: the
+manager rewrites it (`open` → `closed by <record>`) and appends the dated closing entry naming the record
+that resolved it; `orient` and the gate read the line, never the prose. Every other record — a review, a
+verification, a session summary, a finding's text, a design note, an LLR — is published once and never
+rewritten; a correction is a new dated entry that names what it corrects. (Prevents: one rewritten record making every record unverifiable.)
 
 ## 2. Records: prose first, Markdown only
 
@@ -66,7 +68,7 @@ kind is the one with the highest number. (Prevents: correct work rejected becaus
 | `llr/LLR-###.md` | `Parent` | trace | the HLR this LLR refines |
 | | `Task` | trace, orient | the task that derived it |
 | `design/DDD-###.md` | `Task` | orient, gate | the task it designs; decisions are lines `Decision D-n: …` in the prose |
-| `findings/F-###.md` | `Task` | orient, gate | the task it concerns (or `process`) |
+| `findings/F-###.md` | `Task`, `Status` | orient, gate | the task it concerns (or `process`); `Status` is the mutable line (§1): `open …` selects it, anything else is closed |
 | | `Status` | orient, gate | `open`, or `closed by <record>` |
 | `sessions/S-<runId>.md` | `Task` | orient, clean | the task the run served |
 | `verification/reviews/*.md` | `Result` | gate | review: `approved`, `revise`, `escalate`; verification: `verified`, `findings`; challenge: per decision `agree`/`challenge`; rebuttal: `concede`/`rebut` |

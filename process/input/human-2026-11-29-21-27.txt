@@ -1,1 +1,2 @@
 by the way I don't want a context budget I will remove that
+I just replaced invariant "9. **Context has a budget.** each role pack reports its size."

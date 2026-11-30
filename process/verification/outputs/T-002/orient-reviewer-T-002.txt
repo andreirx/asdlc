@@ -1,0 +1,25 @@
+Role reviewer · task T-002 · state built · level C
+
+Pack (8 files, 109,315 bytes) — copy this block into the session summary as its context accounting:
+```csv
+role,task,purpose,selector,path,bytes,sha256
+reviewer,T-002,,entry,AGENTS.md,3983,5ceaf09cf34335124cb7518960d131926af9ec29a6c6d52109a9bec19d4cd128
+reviewer,T-002,,rules,process/prompts/system.md,29227,7d9919ac0c23ffb2554a501a469eacb0add52a866ec2fbd9f9f250ce6cdd717b
+reviewer,T-002,,role,process/prompts/roles/reviewer.md,2523,20ea11660b566de96fa1e3e826a8e19ce919548e175b09d9513dc0719727e291
+reviewer,T-002,,diff,(git diff HEAD + untracked in scope; session summaries and local state excluded),53085,11157b2d27ba0b3f9d54a44f280e4ebf5e97527b518440b181dd70669f50b989
+reviewer,T-002,,report,process/output/tasks/T-002/build-progress.md,2553,27e4ec41772ff4bbadf4a895af202f06f12e147e58b96fb5669078bdd37297a2
+reviewer,T-002,,task,process/output/tasks/T-002/task.md,345,ae1b829f48f07179728424ce16f8f88ed2409130e6fd22fe1c75759f1bad9b45
+reviewer,T-002,,task,process/output/tasks/T-002/status.md,363,a602e90d836454c013b7b41ad3114a343e50c37a1bc04b3de0ab98172aec6a62
+reviewer,T-002,,hlrs,process/input/hlr/HLR-000-asdlc.md,17236,2614fd8d2ed1a8123b70bdad3e06e0a19ca64aa30a137f2ed8baf76895f068b1
+reviewer,T-002,,total,8 files,109315,
+```
+
+Not resolved (reported, not an error):
+  llrs: no LLR names this task
+  impact: process/verification/trace/T-002-impact.md not found
+
+Never in this pack: the builder's transcript or reasoning; the build run's summary
+
+Legal next transitions:
+  → reviewed: review record for the current candidate with Result approved, independent as the level requires, addressing every impact-set item (D: a sampled note by the manager)
+  → revise: a review or verification record with revise or findings

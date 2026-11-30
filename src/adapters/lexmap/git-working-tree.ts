@@ -23,7 +23,8 @@
  */
 
 import { execFile } from 'node:child_process';
-import { TRANSCRIPTS_DIR } from '../../core/layout.js';
+import { REVIEWER_EXCLUDED, TRANSCRIPTS_DIR } from '../../core/layout.js';
+export { REVIEWER_EXCLUDED };
 import { createHash } from 'node:crypto';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -58,13 +59,6 @@ export interface WorkingTreeReadParams {
   /** Paths left out of the read (after git's own ignore rules). The reviewer's hints exclude what it must never see. */
   readonly exclude?: RegExp;
 }
-
-/**
- * What a reviewer must never receive, even as a hint (PROCESS.md §2, §3): the
- * bookkeeper's run summaries and everything local (transcripts, logs, activity).
- * The task records, LLRs, design notes and findings stay — they are its inputs.
- */
-export const REVIEWER_EXCLUDED = /^process\/(output\/sessions\/|\.local\/)/;
 
 export const DEFAULT_WORKING_TREE_PARAMS: WorkingTreeReadParams = { maxFileBytes: 2_000_000 };
 

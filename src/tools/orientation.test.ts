@@ -4,10 +4,11 @@
  * the manager — plus prose-only and damaged-header records (never an error).
  */
 import { execFile as execFileCallback } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { doctor, init } from './init.js';
+import { parse } from 'csv-parse/sync';
 import { orient, renderAccounting, renderOrientation, renderPackContent } from './orient.js';
 
 const execFile = promisify(execFileCallback);
@@ -21,6 +22,8 @@ describe('init, doctor, orient on a temporary repository', () => {
     await mkdir(join(repo, 'src'), { recursive: true });
     await writeFile(join(repo, 'src/orders.ts'), 'export function settleOrder() { return 1; }\n');
     await writeFile(join(repo, 'src/orders.test.ts'), 'test("settles", () => {});\n');
+    await mkdir(join(repo, 'process/output/sessions'), { recursive: true });
+    await writeFile(join(repo, 'process/output/sessions/S-build-T-001-1.md'), 'Task: T-001\n\nThe builder reasoned at length.\n');
     await git(repo, 'add', '-A'); await git(repo, 'commit', '-q', '-m', 'base');
   });
   afterAll(async () => { await rm(repo, { recursive: true, force: true }); });
@@ -85,9 +88,14 @@ describe('init, doctor, orient on a temporary repository', () => {
     expect(revPaths).not.toContain('process/verification/reviews/R-T-001-1.md');
     expect(revPaths).toContain('process/output/findings/F-001.md');
     expect(rev.transitions.map((t) => t.to)).toEqual(['built']);
-    // reviewer: the diff is a pack file; never the transcript
+    // reviewer: the diff is a pack file; never the transcript, never a changed session summary (tracked or untracked)
+    await writeFile(join(repo, 'process/output/sessions/S-build-T-001-1.md'), 'Task: T-001\n\nThe builder reasoned at length: SECRET-REASONING.\n');
+    await writeFile(join(repo, 'process/output/sessions/S-build-T-001-2.md'), 'Task: T-001\n\nUNTRACKED-REASONING.\n');
     const review = await orient({ root: repo, role: 'reviewer', task: 'T-001' });
-    expect(review.files.find((f) => f.selector === 'diff')?.text).toContain('-export function settleOrder() { return 1; }');
+    const diff = review.files.find((f) => f.selector === 'diff')?.text ?? '';
+    expect(diff).toContain('-export function settleOrder() { return 1; }');
+    expect(diff).not.toContain('SECRET-REASONING');
+    expect(diff).not.toContain('UNTRACKED-REASONING');
     expect(review.never).toMatch(/transcript/);
     expect(review.files.some((f) => f.path.includes('.local'))).toBe(false);
     // trace-verifier at C: the tests the task names
@@ -105,6 +113,40 @@ describe('init, doctor, orient on a temporary repository', () => {
     const mg = await orient({ root: repo, role: 'manager', task: 'T-001' });
     expect(mg.files.map((f) => f.path)).toEqual(expect.arrayContaining(['process/PROCESS.md', 'process/output/tasks/T-001/status.md', 'process/output/findings/F-001.md', 'process/input/human-2026-11-30-09-24.txt']));
     expect(mg.files.some((f) => f.path.startsWith('src/'))).toBe(false);
+  });
+
+  it('a path a record names is delivered only from inside the repository; each missing reference is reported', async () => {
+    await writeFile(join(repo, '..', 'outside-' + repo.split('/').pop() + '.txt'), 'OUTSIDE\n');
+    const outsideRel = '../outside-' + repo.split('/').pop() + '.txt';
+    await symlink(join(repo, '..', 'outside-' + repo.split('/').pop() + '.txt'), join(repo, 'src/link.ts'));
+    await mkdir(join(repo, 'process/output/tasks/T-004'), { recursive: true });
+    await writeFile(join(repo, 'process/output/tasks/T-004/task.md'), `HLR: HLR-001, HLR-099\nFiles: src/orders.ts\nTests: ${outsideRel} src/link.ts src/missing.test.ts src/orders.test.ts\n\nProse.\n`);
+    await writeFile(join(repo, 'process/output/tasks/T-004/status.md'), 'State: built\nLevel: B\n\nLog:\n');
+    const cv = await orient({ root: repo, role: 'coverage-verifier', task: 'T-004' });
+    const delivered = cv.files.map((f) => f.path);
+    expect(delivered).toContain('src/orders.test.ts');
+    expect(delivered).not.toContain(outsideRel);
+    expect(delivered).not.toContain('src/link.ts');
+    expect(cv.files.some((f) => f.text.includes('OUTSIDE'))).toBe(false);
+    const notes = cv.missing.map((m) => m.note);
+    expect(notes).toContain(`${outsideRel} resolves outside the repository — not delivered`);
+    expect(notes).toContain('src/link.ts resolves outside the repository — not delivered');
+    expect(notes).toContain('src/missing.test.ts not found');
+    // one HLR exists, one does not: the first is delivered, the second reported by name
+    const rv = await orient({ root: repo, role: 'reviewer', task: 'T-004' });
+    expect(rv.files.map((f) => f.path)).toContain('process/input/hlr/HLR-001-settle.md');
+    expect(rv.missing.map((m) => m.note)).toContain('no file under process/input/hlr for HLR-099');
+  });
+
+  it('the accounting CSV round-trips through a CSV reader when a path holds a comma or a quote', async () => {
+    await writeFile(join(repo, 'process/input/hlr/HLR-099-a,b "c".md'), 'An odd name.\n');
+    const rv = await orient({ root: repo, role: 'reviewer', task: 'T-004' });
+    const csv = renderAccounting({ root: repo, role: 'reviewer', task: 'T-004' }, rv);
+    const rows = parse(csv, { columns: true }) as Record<string, string>[];
+    expect(rows.length).toBe(rv.files.length + 1);
+    for (const r of rows) expect(Object.keys(r)).toEqual(['role', 'task', 'purpose', 'selector', 'path', 'bytes', 'sha256']);
+    expect(rows.map((r) => r.path)).toContain('process/input/hlr/HLR-099-a,b "c".md');
+    expect(rows[rows.length - 1]).toMatchObject({ selector: 'total', bytes: String(rv.bytes) });
   });
 
   it('a prose-only status and a damaged header read as unknown; nothing fails', async () => {

@@ -46,9 +46,25 @@ export function readHeader(text: string): RecordHeader {
   return out;
 }
 
-/** The text with every ``` fenced block removed (their lines are examples, not statements). */
+/**
+ * The text with every fenced code block removed (their lines are examples, not statements). CommonMark fences:
+ * three or more backticks or tildes, indented by up to three spaces, closed by a fence of the same character at
+ * least as long; an unclosed fence runs to the end. Indented code blocks never start at column 0, so the
+ * column-0 marker scan above cannot read them.
+ */
 function withoutFences(text: string): string {
-  return text.replace(/^```[^\n]*\n[\s\S]*?^```[ \t]*$/gm, '');
+  const out: string[] = [];
+  let open: { ch: string; len: number } | undefined;
+  for (const line of text.split('\n')) {
+    const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    if (open === undefined) {
+      if (m && !(m[1]![0] === '`' && m[2]!.includes('`'))) open = { ch: m[1]![0]!, len: m[1]!.length };
+      else out.push(line);
+    } else if (m && m[1]![0] === open.ch && m[1]!.length >= open.len && m[2]!.trim() === '') {
+      open = undefined;
+    }
+  }
+  return out.join('\n');
 }
 
 /** The value of `key` (any case or spacing), or `undefined` when the record does not say. */

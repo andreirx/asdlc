@@ -40,4 +40,19 @@ Prose begins here. Result: not a header line.
     const text = 'Result: revise\n\nHow the bookkeeper writes:\n\n```\nFilled by bookkeeper <date>:\nCandidate: example+only\n```\n';
     expect(headerValue(readHeader(text), 'candidate')).toBeUndefined();
   });
+  it.each([
+    ['tilde fence', '~~~\nFilled by bookkeeper <date>:\nResult: approved\n~~~\n'],
+    ['four-backtick fence', '````md\nFilled by bookkeeper <date>:\nResult: approved\n````\n'],
+    ['fence indented by two spaces', '  ```\nFilled by bookkeeper <date>:\nResult: approved\n  ```\n'],
+    ['longer closing fence', '```\nFilled by bookkeeper <date>:\nResult: approved\n`````\n'],
+    ['unclosed fence runs to the end', '```\nFilled by bookkeeper <date>:\nResult: approved\n'],
+    ['a shorter fence inside does not close it', '````\n```\nFilled by bookkeeper <date>:\nResult: approved\n````\n'],
+  ])('a record with no verdict never acquires one from an example (%s)', (_name, example) => {
+    const text = 'Task: T-001\n\nNo verdict here. Example:\n\n' + example;
+    expect(headerValue(readHeader(text), 'Result')).toBeUndefined();
+  });
+  it('a filled line after a closed fence still fills', () => {
+    const text = 'Task: T-001\n\n```\nexample\n```\n\nFilled by bookkeeper 2026-11-30:\nCandidate: abc+def\n';
+    expect(headerValue(readHeader(text), 'candidate')).toBe('abc+def');
+  });
 });

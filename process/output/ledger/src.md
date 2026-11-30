@@ -183,3 +183,14 @@ and what the next session must know.
 - **Tasks from before `Start commit` (T-001 … T-006) stay stale** (F-021): their reviews name a `HEAD` baseline that
   is not the one their builder runs recorded, and T-003 has no builder run record. The gate on real records:
   `process/verification/outputs/T-010/live-gate.txt`.
+
+2026-11-30 (T-013, the provider's own reason for a failure). What the code does not say:
+
+- **The order of `error` in a failed run result (LLR-019).** Every adapter builds it as: a process error, then the
+  provider's own stated reason, then the adapter's protocol complaint, then raw stderr, then `Unknown error`. A new
+  adapter or a new stream event keeps that order. `run-role` and the run record show only the first line.
+- **Codex's error items are warnings.** `item.completed` with `item.type: "error"` comes in successful runs too (the
+  hook-trust notice, "Model metadata … not found"). Only `turn.failed` and top-level `error` events carry the reason.
+  Their message is often the API's JSON body as text; the sentence is its `error.message`.
+- **`Unknown error` after T-013** means the provider stated nothing on its stream or stderr. The raw log under
+  `process/.local/logs/` is then the only place to look.

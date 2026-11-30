@@ -24,3 +24,48 @@ What the LLR rests on (INSPECTION of source and of the raw logs; no command was 
   record the first line of the result's `error`: no change needed there.
 
 Checks: none run (no code changed in this run).
+
+## 2026-11-30, run T-013-builder-2 (purpose implement)
+
+Baseline: start commit `6de7327`; tree at `3570087` (the manager's records after round 1) when this run began. Nothing
+of another role's was in `src/`.
+
+### Changes, each to LLR-019
+
+- `src/adapters/providers/codex/adapter.ts`: `extractCodexJsonResponse` now also reads `providerError`, the message
+  of `turn.failed`, or else of the last top-level `error` event. `item.completed` error items are not read.
+  `codexErrorSentence` takes the inner `error.message` when the message text is such a JSON body; otherwise it
+  keeps the text. `buildResult`: `error` = process error → `providerError` → `protocolError` → stderr →
+  `Unknown error`. The status rule is not changed.
+- `src/adapters/providers/claude-code/adapter.ts`: `providerError` before `protocolError` (one line).
+- `src/adapters/providers/antigravity/adapter.ts`: on a non-zero exit, `resultError` before the `AGY_ERROR:` line
+  (one line).
+- Copilot: no change (LLR-019).
+- Tests: `src/adapters/providers/codex/adapter.test.ts` (new, 8 cases), `src/adapters/providers/claude-code/adapter.test.ts`
+  (new, 3 cases; the Claude adapter had no test file), one case and one fake mode (`errorexit1`) added to
+  `src/adapters/providers/antigravity/adapter.test.ts`, `src/tools/run-role-provider-error.test.ts` (new: the exit
+  criterion). `src/tools/test-fixtures.ts`: `FAKE_REPLAY` (a fake provider command that writes given lines and exits
+  with a given code), `RECORDED_MODEL_NOT_FOUND`, and `MODEL_NOT_FOUND_SENTENCE`. These are shared by the Codex and
+  `run-role` tests: a test file cannot import another test file without running its tests.
+
+### Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Fixture = recorded events | `npx tsx <check> …T-004-bookkeeper-1.events.txt` (script in the output) | 7 lines, identical | 7 lines, identical, exit 0 | EXECUTED | `process/verification/outputs/T-013/fixture-equals-recorded.txt` |
+| New tests fail before the fix | jest on the new tests in a temporary worktree at `3570087` (adapters unchanged) | the LLR-019 cases fail with `Unknown error` or the protocol complaint | 8 failed (all LLR-019 cases, each with `Unknown error` or the protocol complaint), 14 passed | EXECUTED | `process/verification/outputs/T-013/baseline-before-fix.txt` |
+| Typecheck | `npm run typecheck` | exit 0 | exit 0 | EXECUTED | `process/verification/outputs/T-013/typecheck.txt` |
+| Full suite, exit criterion included | `npm test` | all pass | 24 suites, 229 tests passed, exit 0 | EXECUTED | `process/verification/outputs/T-013/npm-test.txt` |
+
+Exit criterion (in `run-role-provider-error.test.ts`): the recorded lines, replayed by a fake `codex` behind the real
+Codex adapter, through `run-role` for the bookkeeper (`codex / gpt-6.1-luna`, as in the recorded run):
+- the result's `error` is `The 'gpt-6.1-luna' model is not supported when using Codex with a ChatGPT account.`;
+- the run record holds `The provider call ended: failed — The 'gpt-6.1-luna' model is not supported when using Codex
+  with a ChatGPT account.`;
+- the printed first line is `Run T-B-bookkeeper-1: failed — The 'gpt-6.1-luna' model …`;
+- `Unknown error` is in neither the record nor the printed output.
+
+NOT RUN: a live call to a provider. No real Codex, Claude or Antigravity call was made; the Claude and Antigravity
+stream lines in the tests follow their adapters' parsers and are not recorded failures. Copilot has no test (no
+change). `input/procedure.md` defines no test phase; `npm test` is the suite used. Temporary roots
+(`/private/tmp/T-013-*`, the baseline worktree) are removed.

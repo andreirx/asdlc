@@ -488,8 +488,9 @@ export class CodexAdapter implements ProviderRunnerPort {
 
     if (status === RunStatus.FAILED || status === RunStatus.TIMEOUT) {
       (result as { exitCode: number }).exitCode = execResult.exitCode;
+      // LLR-019: the provider's own message for the failure comes before any text the adapter makes up.
       (result as { error: string }).error =
-        execResult.error ?? response.protocolError ?? (execResult.stderr || 'Unknown error');
+        execResult.error ?? response.providerError ?? response.protocolError ?? (execResult.stderr || 'Unknown error');
     }
 
     return result;
@@ -526,13 +527,24 @@ interface ExecResult {
 interface CodexResponse {
   finalText: string;
   sessionId?: string;
+  /** The provider's own message for a failure (LLR-019): from `turn.failed`, else from the last `error` event. */
+  providerError?: string;
   protocolError?: string;
 }
 
-/** Extract only role-facing text and the native thread id from Codex JSONL. */
+/**
+ * Extract the role-facing text, the native thread id and the provider's own failure message from Codex JSONL.
+ * `item.completed` items of type `error` are not failure messages: Codex sends them as warnings in successful runs.
+ */
 function extractCodexJsonResponse(stdout: string): CodexResponse {
   let sessionId: string | undefined;
   let finalText = '';
+  let turnFailed: string | undefined;
+  let lastError: string | undefined;
+  const found = (): Pick<CodexResponse, 'sessionId' | 'providerError'> => {
+    const providerError = turnFailed ?? lastError;
+    return { ...(sessionId ? { sessionId } : {}), ...(providerError !== undefined ? { providerError } : {}) };
+  };
   for (const line of stdout.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed) continue;
@@ -540,13 +552,13 @@ function extractCodexJsonResponse(stdout: string): CodexResponse {
     try {
       value = JSON.parse(trimmed);
     } catch {
-      return { finalText, ...(sessionId ? { sessionId } : {}), protocolError: 'Codex session output contained a non-JSON event.' };
+      return { finalText, ...found(), protocolError: 'Codex session output contained a non-JSON event.' };
     }
     if (!value || typeof value !== 'object' || Array.isArray(value)) continue;
     const event = value as Record<string, unknown>;
     if (event.type === 'thread.started' && typeof event.thread_id === 'string') {
       if (sessionId !== undefined && sessionId !== event.thread_id) {
-        return { finalText, sessionId, protocolError: `Codex session output changed thread id from '${sessionId}' to '${event.thread_id}'.` };
+        return { finalText, ...found(), protocolError: `Codex session output changed thread id from '${sessionId}' to '${event.thread_id}'.` };
       }
       sessionId = event.thread_id;
     }
@@ -554,9 +566,35 @@ function extractCodexJsonResponse(stdout: string): CodexResponse {
       const item = event.item as Record<string, unknown>;
       if (item.type === 'agent_message' && typeof item.text === 'string') finalText = item.text;
     }
+    if (event.type === 'error' && typeof event.message === 'string') lastError = codexErrorSentence(event.message);
+    if (event.type === 'turn.failed' && event.error && typeof event.error === 'object' && !Array.isArray(event.error)) {
+      const message = (event.error as Record<string, unknown>).message;
+      if (typeof message === 'string') turnFailed = codexErrorSentence(message);
+    }
   }
   if (sessionId === undefined) {
-    return { finalText, protocolError: 'Codex session output did not identify a thread.' };
+    return { finalText, ...found(), protocolError: 'Codex session output did not identify a thread.' };
   }
-  return { finalText, sessionId };
+  return { finalText, ...found() };
+}
+
+/**
+ * The sentence of a Codex error message. Codex passes the API's error body on as the message text
+ * (`{"type":"error","status":400,"error":{"message":"The '<model>' model is not supported …"}}`); the sentence is its
+ * `error.message`. A message that is not such a JSON object is the sentence as it is.
+ */
+function codexErrorSentence(message: string): string {
+  try {
+    const body: unknown = JSON.parse(message);
+    if (body && typeof body === 'object' && !Array.isArray(body)) {
+      const error = (body as Record<string, unknown>).error;
+      if (error && typeof error === 'object' && !Array.isArray(error)) {
+        const inner = (error as Record<string, unknown>).message;
+        if (typeof inner === 'string' && inner.trim() !== '') return inner;
+      }
+    }
+  } catch {
+    // Not JSON: the message is the sentence.
+  }
+  return message;
 }

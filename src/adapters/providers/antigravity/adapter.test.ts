@@ -35,8 +35,9 @@ if (mode === 'noresult') process.exit(0);
 emit({ event: 'step_update', step_update: { conversation_id: cid, step_index: 0, state: 'DONE', step_type: 'user_input' } });
 if (mode === 'denied') {
   emit({ event: 'result', result: { conversation_id: cid, status: 'SUCCESS', response: '', duration_seconds: 1, num_turns: 1, usage: {}, denied_actions: [{ action: 'command', display_name: 'RunCommand' }] } });
-} else if (mode === 'error') {
+} else if (mode === 'error' || mode === 'errorexit1') {
   emit({ event: 'result', result: { conversation_id: cid, status: 'ERROR', response: '', error: 'model generation terminated', duration_seconds: 1, num_turns: 1, usage: {} } });
+  if (mode === 'errorexit1') process.exit(1);
 } else {
   emit({ event: 'result', result: { conversation_id: cid, status: 'SUCCESS', response: cfg.response || 'PONG\\n', duration_seconds: 1, num_turns: 1, usage: {} } });
 }
@@ -176,6 +177,14 @@ describe('AntigravityAdapter reviewed delivery', () => {
     const errored = await adapter().run(reviewedRequest().request);
     expect(errored.status).toBe('failed');
     expect(errored.error).toBe('model generation terminated');
+  });
+
+  test('LLR-019: exit 1 after a result event with an error, empty stderr: the result\'s error, not "Unknown error"', async () => {
+    await fakeBehaviour({ mode: 'errorexit1' });
+    const failed = await adapter().run(reviewedRequest().request);
+    expect(failed.status).toBe('failed');
+    expect(failed.exitCode).toBe(1);
+    expect(failed.error).toBe('model generation terminated');
   });
 
   test('protocol defects: a non-JSON line, a missing result event', async () => {

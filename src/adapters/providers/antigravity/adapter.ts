@@ -448,7 +448,8 @@ export class AntigravityAdapter implements ProviderRunnerPort {
       status = RunStatus.TIMEOUT;
     } else if (execResult.exitCode !== 0 || execResult.error) {
       status = RunStatus.FAILED;
-      failure = execResult.error ?? agyErrorLine(execResult.stderr) ?? (execResult.stderr || 'Unknown error');
+      // LLR-019: the provider's own message (its result event's error, then its AGY_ERROR line) before raw stderr.
+      failure = execResult.error ?? response.resultError ?? agyErrorLine(execResult.stderr) ?? (execResult.stderr || 'Unknown error');
     } else if (response.protocolError) {
       status = RunStatus.FAILED;
       failure = response.protocolError;

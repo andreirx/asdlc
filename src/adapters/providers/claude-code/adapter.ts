@@ -701,8 +701,9 @@ export class ClaudeAdapter implements ProviderRunnerPort {
     // Add failure details if applicable
     if (status === RunStatus.FAILED || status === RunStatus.TIMEOUT) {
       (result as { exitCode: number }).exitCode = execResult.exitCode;
+      // LLR-019: the provider's own message for the failure comes before any text the adapter makes up.
       (result as { error: string }).error =
-        execResult.error ?? response.protocolError ?? response.providerError ?? (execResult.stderr || 'Unknown error');
+        execResult.error ?? response.providerError ?? response.protocolError ?? (execResult.stderr || 'Unknown error');
     }
 
     return result;

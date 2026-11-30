@@ -1,0 +1,3 @@
+$ npx tsx /private/tmp/T-013-fixture-check.mts process/verification/outputs/T-013/codex-model-not-found-T-004-bookkeeper-1.events.txt
+stored lines: 7; fixture lines: 7; identical: true
+exit: 0

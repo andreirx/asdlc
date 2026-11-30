@@ -1,0 +1,22 @@
+baseline commit: 3570087f0afb5d4fc7d741bc0e90f234a2b2e999; adapters unchanged, new tests copied in
+FAIL src/adapters/providers/claude-code/adapter.test.ts
+    Expected: "API Error: 404 model: claude-x not found"
+    Received: "Claude session output did not identify a session."
+FAIL src/tools/run-role-provider-error.test.ts
+    Expected: "The 'gpt-6.1-luna' model is not supported when using Codex with a ChatGPT account."
+    Received: "Unknown error"
+FAIL src/adapters/providers/codex/adapter.test.ts
+    Expected: "The 'gpt-6.1-luna' model is not supported when using Codex with a ChatGPT account."
+    Received: "Unknown error"
+    Expected: "The 'gpt-6.1-luna' model is not supported when using Codex with a ChatGPT account."
+    Received: "Unknown error"
+    Expected: "stream disconnected before completion"
+    Received: "Unknown error"
+    Expected: "You have hit your usage limit."
+    Received: "Unknown error"
+    Expected: "The 'gpt-6.1-luna' model is not supported when using Codex with a ChatGPT account."
+    Received: "Codex session output did not identify a thread."
+FAIL src/adapters/providers/antigravity/adapter.test.ts
+    Expected: "model generation terminated"
+    Received: "Unknown error"
+Tests:       8 failed, 14 passed, 22 total

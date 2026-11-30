@@ -1,0 +1,28 @@
+
+> asdlc@0.1.0 test
+> node --experimental-vm-modules node_modules/jest/bin/jest.js src/tools/run-role.test.ts --verbose
+
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in <repo>/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:7119) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/tools/run-role.test.ts
+  run-role with a fake provider
+    ✓ LLR-001, LLR-002: one provider call with the whole pack; the run record carries the accounting at launch and after (238 ms)
+    ✓ T-008: the provider request carries orient's "Not resolved" notices, a possible member is reported and not delivered (it sorts last) (221 ms)
+    ✓ T-008: the provider request carries orient's "Not resolved" notices, a possible member is reported and not delivered (it sorts first) (215 ms)
+    ✓ LLR-001: --dry-run and a role with no assignment launch nothing and write nothing (218 ms)
+    ✓ LLR-003, LLR-008 c/d: fresh <id>, continued <id>, --fresh; an identical finished run is not repeated without --again (451 ms)
+    ✓ LLR-004: the candidate moves with the files in scope and with nothing else (505 ms)
+    ✓ LLR-004, LLR-006 (task.md 2026-11-30, the snapshot removed): a reviewer reads the working tree at the root; its record names the tree's candidate; the reviewer's message becomes the record (735 ms)
+    ✓ R-T-003-1 correction 9 (task.md 2026-11-30): a conversation id recorded with another provider is not sent; the next run starts fresh and replaces it (404 ms)
+    ✓ LLR-006: the bookkeeper gets the transcript of the run it is given and its message becomes S-<runId>.md (167 ms)
+    ✓ LLR-007, LLR-008 a: a held working-tree lock or a run in progress launches nothing (230 ms)
+    ✓ R-T-003-1 correction 1: an escaping Candidate in a run record, task id or run id removes and launches nothing outside its folder (258 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       11 passed, 11 total
+Snapshots:   0 total
+Time:        3.845 s, estimated 6 s
+Ran all test suites matching /src\/tools\/run-role.test.ts/i.

@@ -225,3 +225,12 @@ and what the next session must know.
 - **"Names the task" is one rule, `textNamesId` (`core/gate`).** The gate (decisions, waivers) and `orient`
   (decisions) use it; `T-9` is not named by `T-90`, `T-9:trace` or `T-9.1`.
 - The ledger line of T-004 round 2 "`orient` does not follow this rule yet (F-017)" no longer applies.
+
+2026-11-30 (T-008 revise round, after R-T-008-1). Corrections to the T-008 lines above:
+
+- **`run-role` now passes "Not resolved" to the role.** The line above "`run-role` does not pass 'Not resolved' to the
+  role" no longer applies. The task context ends with the pack's notices exactly as `orient` prints them
+  (`renderNotResolved`, `tools/orient`), all kinds alike. They are text only: not a pack file, not in the accounting,
+  not in the run record.
+- **A new notice alone does not make a run new.** "Nothing has changed" still compares the accounting only. A session
+  that knows a notice appeared or went away (a key damaged or filled) and gets "already completed" uses `--again`.

@@ -38,7 +38,7 @@ import { parseStatus, START_COMMIT_KEY, withStatusLine, type Purpose, type Role 
 import { sourceName } from '../core/candidate.js';
 import { BLANK_START_COMMIT, candidateOfTask, currentCandidateOfTask, headCommit } from './candidate.js';
 import { releaseLock, renewLock, takeLock, type TakeResult } from './lock.js';
-import { newest, orient, renderAccounting, renderPackContent } from './orient.js';
+import { newest, orient, renderAccounting, renderNotResolved, renderPackContent } from './orient.js';
 
 export interface RunRoleArgs {
   readonly root: string;
@@ -220,6 +220,7 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
   const prior = otherProvider !== undefined ? undefined : stored;
   const session = provider.sessionSupport === 'explicit-id' ? (prior !== undefined ? { kind: 'resume' as const, sessionId: prior } : { kind: 'fresh' as const }) : undefined;
 
+  const notResolved = renderNotResolved(pack);
   const context = [
     '=== task context (from run-role)',
     `Run ${id} · task ${task} · role ${role}${args.purpose ? ` · purpose ${args.purpose}` : ''}.`,
@@ -228,6 +229,8 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
     ...(blankStart !== undefined ? [blankStart] : []),
     ...(placeAt !== undefined ? [`Your final message is the record. The runner writes it, unchanged, to ${placeAt}; do not write that file yourself.`] : []),
     ...(role === 'builder' ? ['Your working directory is the repository root. When you end, the runner computes the candidate identity from the tree and writes it into the run record.'] : []),
+    // What the pack could not resolve, as orient prints it: a headless role sees the gaps of its pack (T-008).
+    ...(notResolved !== '' ? ['', notResolved.trimEnd()] : []),
   ].join('\n');
   const request: RunRequest = {
     runId: id, taskId: task, role,

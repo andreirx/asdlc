@@ -101,6 +101,31 @@ describe('run-role with a fake provider', () => {
     expect((await read('process/output/tasks/T-B/status.md')).startsWith('State: specified\n')).toBe(true); // run-role never changes State
   });
 
+  // T-008, disposition after R-T-008-1: the "Not resolved" notices orient produces are in the role's context; the record
+  // whose key cannot be read is not delivered, and the accounting is unchanged. Both name orders of the two LLRs.
+  for (const swapped of [false, true]) {
+    it(`T-008: the provider request carries orient's "Not resolved" notices, a possible member is reported and not delivered (${swapped ? 'it sorts first' : 'it sorts last'})`, async () => {
+      const [readable, unreadable] = swapped ? ['LLR-002.md', 'LLR-001.md'] : ['LLR-001.md', 'LLR-002.md'];
+      await write(`process/output/llr/${readable}`, 'Parent: HLR-000\nTask: T-B\n\n# readable — settleOrder returns 2\n');
+      await write(`process/output/llr/${unreadable}`, '# UNREADABLE-LLR-TEXT — prose only\n');
+      const args = { root: repo, role: 'builder' as const, task: 'T-B', purpose: 'implement' as const };
+      const expected = renderAccounting(args, await orient(args));
+      const out = ran(await runRole(args, deps()));
+      const input = stdinOf(claude.calls[0]!);
+      expect(input).toMatch(new RegExp(`=== process/output/llr/${readable.replace('.', '\\.')} \\(sha256:[0-9a-f]{64}\\)\n`));
+      expect(input).not.toContain(`=== process/output/llr/${unreadable}`);
+      expect(input).not.toContain('UNREADABLE-LLR-TEXT');
+      expect(input).toContain('\nNot resolved (reported, not an error):\n');
+      expect(input).toContain(`\n  llrs: process/output/llr/${unreadable} gives no readable Task; it may belong in this pack — not delivered (→ bookkeeper)\n`);
+      expect(input).toContain('\n  depslice: tools/depgraph not built yet (T-006)\n'); // every kind of notice alike
+      // the notices come after the task context's own lines, as text, not as a pack file
+      expect(input.indexOf('Not resolved (reported, not an error):')).toBeGreaterThan(input.indexOf('=== task context (from run-role)'));
+      const record = await read(out.runRecord);
+      expect(accountingOf(record)).toBe(expected);
+      expect(accountingOf(record)).not.toContain(unreadable);
+    });
+  }
+
   it('LLR-001: --dry-run and a role with no assignment launch nothing and write nothing', async () => {
     const before = (await execFile('git', ['-C', repo, 'status', '--porcelain'])).stdout;
     const dry = await runRole({ root: repo, role: 'builder', task: 'T-B', purpose: 'implement', dryRun: true }, deps());

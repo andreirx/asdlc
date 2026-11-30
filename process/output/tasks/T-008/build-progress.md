@@ -46,3 +46,36 @@ manager's choice (run T-008-builder-1, DECISION_REQUIRED).
 
 For the trace: `task.md` names no `Tests`. The tests of this task are `src/tools/gate.test.ts` (names LLR-020) and
 `src/tools/orientation.test.ts` (names LLR-021).
+
+## Round: revise (run T-008-builder-3), after R-T-008-1
+
+Baseline: `fa0bb5e`. Contract: task.md, "disposition by the manager after R-T-008-1": `run-role` adds the notices
+that `orient` already produces, all kinds alike, as lines of text; the delivered files and their accounting do not
+change; a record that could not be read is still not delivered. One test at the provider request, a readable and an
+unreadable record in both orders. LLR-020 and LLR-021 passed in R-T-008-1 and are not changed.
+
+The rule: the role's context carries the pack's "Not resolved" section exactly as `orient` prints it (one function,
+`renderNotResolved`, used by both).
+
+### Changes, each to its requirement
+
+| File | Hunk | Serves |
+|---|---|---|
+| `src/tools/orient.ts` | `renderNotResolved(o)`: the heading and one line per notice, or empty; `renderOrientation` prints it in the same place as before (same text) | the disposition: the same notices as `orient` |
+| `src/tools/run-role.ts` | the task context ends with a blank line and `renderNotResolved(pack)` when there are notices; nothing else in the request, the run record or the accounting changes | the disposition |
+| `src/tools/run-role.test.ts` | two cases (both name orders) at the fake provider's request | the disposition's test |
+
+### Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| The new test fails before the change | separate worktree at `fa0bb5e` (`/private/tmp/T-008-baseline-r`, removed after), the new `run-role.test.ts` copied in, `npm test -- src/tools/run-role.test.ts -t "T-008"` | both cases fail on the "Not resolved" assertion | 2 failed, both at line 118 (the notice heading); the delivery assertions before it held; exit 1 | EXECUTED | `process/verification/outputs/T-008/revise-run-role-test-on-baseline.txt` |
+| run-role tests after the change | `npm test -- src/tools/run-role.test.ts --verbose` | all pass | 11 passed, exit 0 | EXECUTED | `process/verification/outputs/T-008/revise-run-role-tests.txt` |
+| Types | `npm run typecheck` | 0 errors | exit 0 | EXECUTED | `process/verification/outputs/T-008/revise-typecheck.txt` |
+| Whole suite | `npm test` | all pass | 24 suites, 253 tests passed, exit 0 | EXECUTED | `process/verification/outputs/T-008/revise-test.txt` |
+| A live `run-role` | not run | — | — | NOT RUN | it would launch a provider; `--dry-run` does not print the context. The test drives the shipped `runRole` up to the provider port |
+
+What the test asserts, at the request the provider receives: the readable LLR is delivered as a framed file; the
+unreadable one is not framed and its text is absent; the "Not resolved" heading and the possible-member line are in
+the context, after the task context's first line; an existing notice of another kind (`depslice`) is there too; the
+run record's accounting equals `orient`'s and does not name the unreadable file.

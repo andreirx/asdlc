@@ -240,6 +240,15 @@ export function renderAccounting(args: OrientArgs, o: Orientation): string {
   return [row(['role', 'task', 'purpose', 'selector', 'path', 'bytes', 'sha256']), ...rows, row([...head, 'total', `${o.files.length} files`, o.bytes, ''])].join('\n') + '\n';
 }
 
+/**
+ * The pack's "Not resolved" notices as `orient` prints them: a heading and one line per notice; empty when there are
+ * none. `run-role` puts the same text into the role's context (task.md of T-008, disposition after R-T-008-1).
+ */
+export function renderNotResolved(o: Orientation): string {
+  if (o.missing.length === 0) return '';
+  return ['Not resolved (reported, not an error):', ...o.missing.map((m) => `  ${m.selector}: ${m.note}`)].join('\n') + '\n';
+}
+
 export function renderOrientation(args: OrientArgs, o: Orientation): string {
   const lines: string[] = [];
   lines.push(`Role ${args.role} · task ${args.task} · state ${o.state} · level ${o.level}${args.purpose ? ` · purpose ${args.purpose}` : ''}`);
@@ -248,7 +257,8 @@ export function renderOrientation(args: OrientArgs, o: Orientation): string {
   lines.push('```csv');
   lines.push(renderAccounting(args, o).trimEnd());
   lines.push('```');
-  if (o.missing.length) { lines.push(''); lines.push('Not resolved (reported, not an error):'); for (const m of o.missing) lines.push(`  ${m.selector}: ${m.note}`); }
+  const notResolved = renderNotResolved(o);
+  if (notResolved !== '') { lines.push(''); lines.push(notResolved.trimEnd()); }
   lines.push('');
   lines.push(`Never in this pack: ${o.never || '—'}`);
   lines.push('');

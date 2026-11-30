@@ -39,3 +39,12 @@ by instance: for "carried" it checks every row of COVERAGE.md against the text o
 in the draft's behaviour or acceptance, not only in its citation); for "one owner" it checks every acceptance
 section for an obligation another draft owns. It lists what it checked. A third review that finds another instance
 of these classes freezes the scope: the drafts go to the owner as they are, with the remaining instances listed.
+
+## 2026-11-30 — the owner's disposition (appended by the manager)
+
+The owner's words: `process/input/human-2026-11-30-20-54.txt`. The 38 drafts are not adopted. `HLR-000-asdlc.md`
+stays the requirement. What is wrong with this task, and where: the owner asked for HLR-000 split into its basic
+ideas, no more and no less (`human-2026-11-30-18-38.txt`). This task statement added to that: an acceptance section
+in every draft, source citations, `COVERAGE.md`, `OPEN.md`, and the seventeen older drafts as a start. Three review
+cycles then enforced those additions and the drafts grew to low-level detail. No further builder or reviewer run is
+made on this task. The drafts stay under `drafts/` as a record; the owner keeps a copy in `process/proposals/`.

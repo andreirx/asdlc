@@ -1,8 +1,10 @@
-State: proposed
+State: specified
 Level: C
 Owner: none
-Builder conversation: none
+Builder conversation: b3df0391-fe96-4cdf-823e-7eca0f7c9cdc
 Reviewer conversation: none
+Start commit: 6de7327cb8703aa2204eae64143dfbc907f54e6b
 
 Log:
 - 2026-11-30 proposed (manager session; F-016 item 2; the owner agreed, human-2026-11-30-19-16.txt; level C: a small fix inside the bootstrap, the owner's merge gate kept as for the tasks of DEC-002)
+- 2026-11-30 proposed → specified (run T-013-builder-1 through run-role, claude/claude-opus-5-5, purpose specify: LLR-019, builder commit 4d4f821; the builder is called next with purpose implement)

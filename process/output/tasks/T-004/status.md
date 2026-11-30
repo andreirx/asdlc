@@ -1,4 +1,4 @@
-State: revise
+State: built
 Level: C
 Owner: none
 Builder conversation: 5dd12349-c346-412c-9062-fb06f5de319d
@@ -12,3 +12,4 @@ Log:
 - 2026-11-30 built → revise (review R-T-004-1, codex/gpt-6.1-sol, separate read-only fresh session: Result revise, two required corrections — a newer rejecting record must supersede an older approval; an unreadable key must stay unknown and not become a finding or a pass. Both are in the class the task addresses (the gate must be trusted; format never fails work), so the next cycle runs without a question to the owner)
 - 2026-11-30 revise → built (run T-004-builder-3 through run-role, purpose revise, builder commits e407756 and 1b1d0dc: both corrections of R-T-004-1; the manager re-ran typecheck (0 errors) and the suite (183 tests); a reviewer session, purpose re-review, is called with the diff from the start commit 83b0f9c)
 - 2026-11-30 built → revise (review R-T-004-2, codex/gpt-6.1-sol, separate read-only fresh session: correction 1 of R-T-004-1 closed, the four format cases closed, one more instance of the unknown-key class required; second cycle on that class, noted in task.md; the next cycle runs)
+- 2026-11-30 revise → built (run T-004-builder-4 through run-role, purpose revise, builder commits 102d424 and e62a372: the unknown-key class closed with one rule, every gathering place listed in the report; F-017 opened by the builder for orient; the manager re-ran typecheck (0 errors) and the suite (186 tests); bookkeeper runs 2–5 wrote S-T-004-builder-1…4; a reviewer session, purpose re-review, is called)

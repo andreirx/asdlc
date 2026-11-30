@@ -8,3 +8,4 @@ Start commit: 4ef52f99320d7997dcf7f43942092830961163e5
 Log:
 - 2026-11-30 proposed (manager session; fix task for F-015)
 - 2026-11-30 proposed → specified (run T-007-builder-1 through run-role, purpose specify: LLR-015…LLR-017 and a dated correction to LLR-004, builder commit 6c0c8bd; F-018 answered by the manager: the PROCESS.md key row and candidate sentence are changed by the manager in both copies, and Start commit is written here by hand because this task's first run came before the code that records it)
+- 2026-11-30 stays specified: run T-007-builder-2 (implement, builder commit 6c1d5f1) completed; the manager's re-run of the suite shows 197 pass and 1 fail — the failure of F-019, which exists at HEAD since the manager's commit 32cc0cb; the correction is added to task.md and the builder is launched again before the task is called built

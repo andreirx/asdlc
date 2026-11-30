@@ -92,3 +92,42 @@ refusal (free lock, dead pid, `worktree`, a task lock, `../x`), the wait that ex
 
 Not covered by a test: the 30-s wait of `stop` at its real length (tested at 100 ms); SIGTERM before the provider call
 (exit 143; inspection only); a deadline-free run of more than 5 min (D-2; inspection only).
+
+## 2026-11-30 — run T-009-builder-3, purpose revise (round 1, after R-T-009-1)
+
+Baseline: `4236c69` (HEAD at launch). Pre-existing tree change, not mine: `process/output/tasks/T-009/runs/T-009-builder-3.md`.
+The round does the manager's five items (task.md, disposition after R-T-009-1) and no more. Review item 3 is not
+done, by that disposition.
+
+| Disposition item (review item) | Change | Rule that closes the class |
+|---|---|---|
+| 1 (1) | `stopRun(root, runId, say, opts)` (`src/tools/stop.ts`): the paragraph goes to `say` before the signal; the returned text is the second message. The CLI passes `process.stdout.write`. | Nothing is sent before what is stopped has been written. |
+| 2 (2, in part) | `stop` sends nothing when the record has `Ended` (exit 1, says the outcome and that run-role is releasing the lock). After the release it reports the record's `Outcome`: `cancelled` exit 0; any other outcome "the run ended by itself before the stop took effect; nothing was stopped", exit 1; no `Ended` "Outcome: unknown …", exit 1. Not done: limiting the stop to the provider-call interval. | `stop` reports what the record says, never "stopped" from the lock release alone. |
+| 3 (4) | The notice refresh writes `<record>.md.new` and renames it onto the record (`src/tools/run-role.ts`). Every reader of `runs/` takes `*.md` names only (`core/candidate`, `tools/gate`, `newestRunNumber`). | A record rewritten while a run goes on is replaced whole, by rename. |
+| 4 (5, in part) | In the four adapters the deadline is `request.timeout` only; the `defaultTimeout` config field is removed (no caller set it: `grep -rn defaultTimeout src template`). One valid `completed` case added (Claude adapter, valid stream output, no timeout). | An adapter arms a deadline only when the request gives one. |
+| 5 (6, in part) | No renewal starts once the run is releasing (`releasing` flag); renewals in flight are settled (`await Promise.all(renewals)`) before the locks are released. A renewal that rejects, or returns `no-lock` or `not-the-holder`, while the run goes on is passed to `RunRoleDeps.warn` (the CLI: standard error) and kept as a note of the finished record. The `.catch(() => undefined)` of the implement round is gone. | A lock is released only after its renewals have settled; a failed renewal is said, never discarded. |
+
+Checks (all on the working tree of this run):
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Full suite | `npm test` | all pass | 27 suites, 282 tests pass (4 new, the stop unit cases extended) | EXECUTED | `process/verification/outputs/T-009/revise1-npm-test.txt` |
+| Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | EXECUTED | `…/revise1-typecheck-build.txt` |
+| Timing-sensitive suites, five repeats | jest on `run-role-time-limit`, `stop`, adapters `stop` | 27 pass each time | 27 pass, five times | EXECUTED | `…/revise1-repeat-timing.txt` |
+| End to end (the implement round's script, unchanged) | `zsh …/implement-e2e-stop.sh <checkout>` | paragraph before the result; `Outcome: cancelled`; stop exit 0; provider gone; no lock left | as expected | EXECUTED | `…/revise1-e2e-stop.txt` |
+
+What each new or changed test asserts:
+- `stop.test.ts`, unit: the order of the `say` call and the signal (`['say Stopping run …', 'terminate 4242']`); the
+  returned text holds only the record path and outcome; a run that ends `completed` while the stop waits → exit 1 and
+  "ended by itself"; an ended record with a held lock and a live pid → nothing said, nothing sent, exit 1.
+- `run-role-time-limit.test.ts`: every read of the record during 500 ms of refreshes (limit 50 ms, refresh every 50 ms)
+  has the same accounting block, and `runs/` holds only `T-B-builder-1.md` afterwards; twelve runs ending at 40–73 ms
+  around renewals every 50 ms release both locks with no warning and no renewal note; with the worktree lock folder made
+  read-only during the call, `warn` gets "Lock renewal of worktree failed … EACCES …" and the finished record holds the
+  same line.
+- adapters `stop.test.ts`: a Claude command with valid output and no timeout ends `completed` with its text.
+
+Limits of these checks: the refresh test reads while renames happen; it cannot show a torn read of the old in-place
+write would have happened on this machine (the old code was not run against it). The twelve-run test shows no failure
+at the end of a run; it cannot force a renewal to be exactly in flight at the release. The 30-s wait of `stop` and a
+run of more than 5 min stay as in the implement round (not tested at their real length).

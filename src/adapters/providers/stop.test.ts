@@ -102,3 +102,14 @@ describe.each(ADAPTERS)('%s adapter', (_name, make, group) => {
     expect(result.status).not.toBe('cancelled');
   }, 20_000);
 });
+
+describe('the Claude adapter, no timeout and no stop request', () => {
+  it('a short command with valid output ends completed (LLR-023 D-2: no deadline is armed; inspection of the four adapters)', async () => {
+    const path = join(dir, 'claude');
+    await writeFile(path, `#!/bin/sh\ncat > /dev/null\nsleep 0.3\necho '{"type":"system","subtype":"init","session_id":"s-1"}'\necho '{"type":"result","result":"done","session_id":"s-1"}'\n`);
+    await chmod(path, 0o755);
+    const result = await new ClaudeAdapter({ logsDir: join(dir, 'logs'), promptRoot: dir, command: path }, store, clock).run(request(undefined));
+    expect(result.status).toBe('completed');
+    expect(result.outputArtifacts[0]?.content).toBe('done');
+  }, 20_000);
+});

@@ -29,7 +29,7 @@
  * @maturity PROTOTYPE
  */
 
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { ClockPort } from '../application/ports/clock.js';
 import type { ProviderRunnerPort, RunRequest, RunResult } from '../application/ports/provider-runner.js';
@@ -72,6 +72,11 @@ export interface RunRoleDeps {
    * time keeps its default effect. A test aborts `signal` itself.
    */
   readonly stop?: StopRequest;
+  /**
+   * Where a line for the coordinating session goes while the run goes on (the CLI: standard error). Today: a lock
+   * renewal that failed (T-009). The same line is in the finished run record when it failed before the record was written.
+   */
+  readonly warn?: (line: string) => void;
 }
 
 export interface StopRequest {
@@ -320,13 +325,35 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
       const log = join(root, activityRelPath(id));
       const activity: RecentActivity = await stat(log).then(async () => ({ kind: 'events' as const, events: await readActivityEvents(root, id) }), () => ({ kind: 'no-log' as const }));
       const notice = pastLimitNotice({ runId: id, limitMs, source: limitSource, started: launch.started, passedAt, asOf: deps.clock.now(), activity });
-      if (!callEnded) await writeFile(join(root, recordPath), renderRunRecord(launch, undefined, notice), 'utf-8');
+      if (callEnded) return;
+      // Written beside the record and renamed into place: a reader, or a restart after a crash, sees one whole version
+      // (the accounting block decides whether an unfinished run is repeated). The `.new` name is not a `<runId>.md`.
+      const next = join(root, `${recordPath}.new`);
+      await writeFile(next, renderRunRecord(launch, undefined, notice), 'utf-8');
+      await rename(next, join(root, recordPath));
     }).catch(() => { /* a notice that cannot be written is tried again at the next renewal */ });
   };
+
+  // Lock renewals (LLR-007 leases). None is started once the run is releasing its locks, and those in flight are
+  // settled before the release: a renewal never meets a lock folder the release has moved. A renewal that fails while
+  // the run goes on is told to the session (`warn`) and kept for the finished record.
+  let releasing = false;
+  const renewals = new Set<Promise<void>>();
+  const renewalFailures: string[] = [];
+  const renewalFailed = (name: string, why: string): void => {
+    const line = `Lock renewal of ${name} failed at ${deps.clock.now()} (${why}); the run goes on. Unless a later renewal succeeds, the lock lapses one lease (${leaseMs / 1000} s) after its last renewal, and another run-role may then take it.`;
+    renewalFailures.push(line);
+    deps.warn?.(line);
+  };
   const renewal = setInterval(() => {
-    // A renewal still in flight when the run ends meets a lock folder that the release has moved away: its write or
-    // rename fails, and nothing is left to renew. It is dropped; uncaught, it ended the process (T-009, short leases).
-    for (const l of held) void renewLock(root, l.name, l.token, { lengthMs: leaseMs }).catch(() => undefined);
+    if (releasing) return;
+    for (const l of held) {
+      const r: Promise<void> = renewLock(root, l.name, l.token, { lengthMs: leaseMs }).then(
+        (result) => { if (result !== 'done') renewalFailed(l.name, result === 'no-lock' ? 'the lock is gone' : 'the lock has another holder now'); },
+        (cause: unknown) => { renewalFailed(l.name, cause instanceof Error ? cause.message : String(cause)); },
+      ).finally(() => { renewals.delete(r); });
+      renewals.add(r);
+    }
     if (passedAt !== undefined) writeNotice();
   }, Math.max(50, Math.floor(leaseMs / 3)));
   let limitTimer: ReturnType<typeof setTimeout> | undefined;
@@ -391,14 +418,17 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
       if (current !== undefined) await writeFile(statusPath, withStatusLine(current, key, keep), 'utf-8');
     }
 
+    notes.push(...renewalFailures);
     const error = thrown ?? result?.error;
     const end: RunEnd = { ended: deps.clock.now(), outcome, conversation, candidate, error, notes };
     await writeFile(join(root, recordPath), renderRunRecord(launch, end), 'utf-8');
     return { kind: 'ran', runId: id, repeated, status: outcome, runRecord: recordPath, conversation, candidate, placed, error, notes };
   } finally {
     callEnded = true;
+    releasing = true;
     if (limitTimer !== undefined) clearTimeout(limitTimer);
     clearInterval(renewal);
+    await Promise.all(renewals); // settled before the outer finally releases the locks
     deps.stop?.signal.removeEventListener('abort', onStop);
     deps.stop?.running?.(false);
   }

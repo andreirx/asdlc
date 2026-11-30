@@ -249,3 +249,16 @@ and what the next session must know.
 - **A stopped Codex, Antigravity or Copilot run can hang** while a command the provider started is still running
   (F-023). `stop` then says the lock is still held after 30 s; the session looks with `ps`.
 - **Lock renewals in `run-role` may fail at the run's end**, when the release has moved the folder; they are dropped.
+
+2026-11-30 (T-009 revise round 1, after R-T-009-1). Corrections to the T-009 lines above:
+
+- **Lock renewals are no longer dropped.** The line above "Lock renewals in `run-role` may fail at the run's end … they
+  are dropped" no longer applies. No renewal starts once the run is releasing, and those in flight are settled before
+  the release. A renewal that fails while the run goes on is printed on run-role's standard error and kept in the
+  finished record ("Lock renewal of <name> failed at …"). A session that sees it checks the lock with `lock status`:
+  after one lease without a renewal, another run-role may take the lock while this run still goes on.
+- **`asdlc stop` reports the record, not the release.** It sends nothing to a run whose record has `Ended`, and it exits
+  0 only when the record then reads `cancelled`. "the run ended by itself before the stop took effect" means the
+  provider had already returned: the run's own outcome stands.
+- **The notice refresh writes `<runId>.md.new` beside the record and renames it.** A `.md.new` file left in `runs/`
+  means run-role died between the two steps; it can be deleted.

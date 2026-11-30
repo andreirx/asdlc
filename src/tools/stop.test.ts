@@ -55,9 +55,11 @@ describe('asdlc stop', () => {
 
   it('refuses, changes nothing and exits 1 when there is nothing to stop; exits 2 on a name that is not plain', async () => {
     const sent: number[] = [];
+    const said: string[] = [];
+    const say = (text: string): void => { said.push(text); };
     const terminate = (pid: number): void => { sent.push(pid); };
 
-    const free = await stopRun(repo, 'T-B-builder-1', { terminate });
+    const free = await stopRun(repo, 'T-B-builder-1', say, { terminate });
     expect(free).toEqual({ exit: 1, text: 'Nothing stopped: run T-B-builder-1 is not running (its lock is free); no run record has that name.\n' });
 
     await mkdir(join(repo, 'process/output/tasks/T-B/runs'), { recursive: true });
@@ -65,44 +67,68 @@ describe('asdlc stop', () => {
     await takeLock(repo, 'T-B-builder-1', { owner: 'run-role T-B-builder-1', pid: 999_999, isAlive: () => false });
     await takeLock(repo, 'worktree', { owner: 'run-role T-B-builder-1' });
     const before = await locks();
-    const gone = await stopRun(repo, 'T-B-builder-1', { terminate, isAlive: () => false });
+    const gone = await stopRun(repo, 'T-B-builder-1', say, { terminate, isAlive: () => false });
     expect(gone.exit).toBe(1);
     expect(gone.text).toBe('Nothing stopped: the run-role process 999999 of run T-B-builder-1 is gone; its record process/output/tasks/T-B/runs/T-B-builder-1.md has no Ended line. The provider may still run: look for it with ps (ledger src.md, T-003 correction 2).\n');
 
-    const tree = await stopRun(repo, 'worktree', { terminate });
+    const tree = await stopRun(repo, 'worktree', say, { terminate });
     expect(tree.exit).toBe(1);
     expect(tree.text).toContain('Nothing stopped: lock worktree is held by run-role T-B-builder-1, not by run-role worktree.');
 
     await takeLock(repo, 'T-B', { owner: 'manager session' });
-    expect((await stopRun(repo, 'T-B', { terminate })).text).toContain('lock T-B is held by manager session, not by run-role T-B.');
+    expect((await stopRun(repo, 'T-B', say, { terminate })).text).toContain('lock T-B is held by manager session, not by run-role T-B.');
 
-    const bad = await stopRun(repo, '../x', { terminate });
+    const bad = await stopRun(repo, '../x', say, { terminate });
     expect(bad.exit).toBe(2);
     expect(bad.text).toMatch(/^Nothing stopped: .*not a plain name/);
 
+    // a record that already has Ended, its lock still held by a live run-role (it is releasing): nothing is sent
+    await writeFile(join(repo, 'process/output/tasks/T-B/runs/T-B-builder-2.md'), 'Role: builder\nStarted: s\nEnded: e\nOutcome: completed\n\n# Run T-B-builder-2\n');
+    await takeLock(repo, 'T-B-builder-2', { owner: 'run-role T-B-builder-2', pid: 4242 });
+    const ended = await stopRun(repo, 'T-B-builder-2', say, { terminate, isAlive: () => true });
+    expect(ended).toEqual({ exit: 1, text: 'Nothing stopped: run T-B-builder-2 has ended (its record process/output/tasks/T-B/runs/T-B-builder-2.md has Ended line, Outcome completed); its lock is still held by run-role (process 4242), which is releasing it. Nothing was sent.\n' });
+
     expect(sent).toEqual([]);
-    expect(await locks()).toEqual([...before, 'T-B'].sort());
+    expect(said).toEqual([]);
+    expect(await locks()).toEqual([...before, 'T-B', 'T-B-builder-2'].sort());
   });
 
-  it('names the time limit the run passed, waits for the release, then prints the outcome (unit, no real process)', async () => {
+  it('says what it stops before the signal, then the outcome; a run that ends by itself first is reported as such (unit, no real process)', async () => {
     await mkdir(join(repo, 'process/output/tasks/T-B/runs'), { recursive: true });
     const path = join(repo, 'process/output/tasks/T-B/runs/T-B-builder-3.md');
     await writeFile(path, 'Role: builder\nProvider: codex\nModel: gpt-6.1-sol\nStarted: 2026-11-30T20:04:10Z\n\n# Run T-B-builder-3\n\nPast its time limit: this run passed its limit of 30 min at 2026-11-30T20:34:10Z and is still running. It was not stopped.\nTo stop it: asdlc stop T-B-builder-3\n');
     const lock = await takeLock(repo, 'T-B-builder-3', { owner: 'run-role T-B-builder-3', pid: 4242, isAlive: () => true });
     if (lock.kind !== 'taken') throw new Error(lock.kind);
+    const events: string[] = [];
     const terminate = async (pid: number): Promise<void> => {
-      expect(pid).toBe(4242);
+      events.push(`terminate ${pid}`);
       await writeFile(path, 'Role: builder\nProvider: codex\nModel: gpt-6.1-sol\nStarted: 2026-11-30T20:04:10Z\nEnded: e\nOutcome: cancelled\n\n# Run T-B-builder-3\n');
       await releaseLock(repo, 'T-B-builder-3', lock.token);
     };
-    const out = await stopRun(repo, 'T-B-builder-3', { isAlive: () => true, terminate: (pid) => { void terminate(pid); }, pollMs: 10 });
-    expect(out).toEqual({ exit: 0, text: 'Stopping run T-B-builder-3: task T-B, builder, codex / gpt-6.1-sol, started 2026-11-30T20:04:10Z, past its time limit of 30 min since 2026-11-30T20:34:10Z. Sending SIGTERM to run-role (process 4242); it stops the provider and finishes the run record.\n'
-      + 'Run record: process/output/tasks/T-B/runs/T-B-builder-3.md\nOutcome: cancelled\n' });
+    const out = await stopRun(repo, 'T-B-builder-3', (text) => { events.push(`say ${text}`); }, { isAlive: () => true, terminate: (pid) => { void terminate(pid); }, pollMs: 10 });
+    // what is stopped is said first, before the signal; the result is the second message
+    expect(events).toEqual([
+      'say Stopping run T-B-builder-3: task T-B, builder, codex / gpt-6.1-sol, started 2026-11-30T20:04:10Z, past its time limit of 30 min since 2026-11-30T20:34:10Z. Sending SIGTERM to run-role (process 4242); it stops the provider and finishes the run record.\n',
+      'terminate 4242',
+    ]);
+    expect(out).toEqual({ exit: 0, text: 'Run record: process/output/tasks/T-B/runs/T-B-builder-3.md\nOutcome: cancelled\n' });
+
+    // the run ends by itself (completed) while the stop waits: stop reports that outcome, and that nothing was stopped
+    await writeFile(path, 'Role: builder\nProvider: codex\nModel: gpt-6.1-sol\nStarted: 2026-11-30T20:04:10Z\n\n# Run T-B-builder-3\n');
+    const again = await takeLock(repo, 'T-B-builder-3', { owner: 'run-role T-B-builder-3', pid: 4242 });
+    if (again.kind !== 'taken') throw new Error(again.kind);
+    const finishes = async (): Promise<void> => {
+      await writeFile(path, 'Role: builder\nProvider: codex\nModel: gpt-6.1-sol\nStarted: 2026-11-30T20:04:10Z\nEnded: e\nOutcome: completed\n\n# Run T-B-builder-3\n');
+      await releaseLock(repo, 'T-B-builder-3', again.token);
+    };
+    const natural = await stopRun(repo, 'T-B-builder-3', () => undefined, { isAlive: () => true, terminate: () => { void finishes(); }, pollMs: 10 });
+    expect(natural).toEqual({ exit: 1, text: 'Run record: process/output/tasks/T-B/runs/T-B-builder-3.md\nOutcome: completed — the run ended by itself before the stop took effect; nothing was stopped.\n' });
 
     // a run-role that does not release its lock: stop says so after the wait, and sends nothing more
+    await writeFile(path, 'Role: builder\nProvider: codex\nModel: gpt-6.1-sol\nStarted: 2026-11-30T20:04:10Z\n\n# Run T-B-builder-3\n');
     await takeLock(repo, 'T-B-builder-3', { owner: 'run-role T-B-builder-3', pid: 4242 });
     const sent: number[] = [];
-    const held = await stopRun(repo, 'T-B-builder-3', { isAlive: () => true, terminate: (pid) => { sent.push(pid); }, waitMs: 100, pollMs: 10 });
+    const held = await stopRun(repo, 'T-B-builder-3', () => undefined, { isAlive: () => true, terminate: (pid) => { sent.push(pid); }, waitMs: 100, pollMs: 10 });
     expect(held.exit).toBe(1);
     expect(held.text).toContain('The run lock is still held by run-role (process 4242) after 0.1 s. Nothing more was sent.');
     expect(sent).toEqual([4242]);

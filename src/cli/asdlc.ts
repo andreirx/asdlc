@@ -36,7 +36,8 @@ const USAGE = `Usage:
         The time limit is the Timeouts sentence of process/input/assignments.md (20 min when it cannot be read). A run past it
         is not stopped: its run record and "lock status <runId>" say so, with its newest activity.
   asdlc stop <runId> [--root <dir>]                 stops one run: says what it stops, sends SIGTERM to its run-role, which
-        stops the provider and records Outcome: cancelled. Exit 0 stopped; 1 nothing stopped or still held after 30 s.
+        stops the provider and records Outcome: cancelled. Exit 0 cancelled; 1 nothing stopped, the run ended
+        by itself first, or still held after 30 s.
   asdlc lock take <name> --owner <who> [--hours <n>] | renew <name> --token <t> [--hours <n>] | release <name> --token <t> | status <name>   [--root <dir>]
         <name> is a task id, "worktree" or a run id
   asdlc gate --task <T-###> [--enforce] [--root <dir>]
@@ -105,6 +106,7 @@ async function main(argv: string[]): Promise<number> {
       const outcome = await runRole(args, {
         providers: providers(root), clock: new SystemClock(), ...(lease > 0 ? { leaseMs: lease * 1000 } : {}),
         stop: { signal: stop.signal, running: (yes) => { providerRunning = yes; } },
+        warn: (line) => { process.stderr.write(`${line}\n`); },
       }).finally(() => { process.off('SIGTERM', onTerm); });
       process.stdout.write(renderRunRole(args, outcome));
       return 0;
@@ -125,7 +127,8 @@ async function main(argv: string[]): Promise<number> {
     case 'stop': {
       const [runId] = rest;
       if (!runId || runId.startsWith('--')) { process.stderr.write(USAGE); return 2; }
-      const o = await stopRun(root, runId);
+      // LLR-024: what is stopped is printed before the signal; the result follows as a second message.
+      const o = await stopRun(root, runId, (text) => { process.stdout.write(text); });
       (o.exit === 2 ? process.stderr : process.stdout).write(o.text);
       return o.exit;
     }

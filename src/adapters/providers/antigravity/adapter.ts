@@ -72,9 +72,6 @@ export interface AntigravityAdapterConfig {
   /** Antigravity CLI command (default: 'agy') */
   readonly command?: string;
 
-  /** A deadline in ms for a run whose request gives none. Absent: no deadline (LLR-023, D-2). */
-  readonly defaultTimeout?: number;
-
   /** Grace period before SIGKILL after SIGTERM (default: 5000 = 5 sec) */
   readonly killGracePeriod?: number;
 }
@@ -270,8 +267,6 @@ export class AntigravityAdapter implements ProviderRunnerPort {
     onStdout?: (chunk: Buffer) => void,
     stop?: AbortSignal
   ): Promise<ExecResult> {
-    const effectiveTimeout = timeout ?? this.config.defaultTimeout;
-
     return new Promise((resolve, reject) => {
       let proc: ChildProcess;
       try {
@@ -304,10 +299,10 @@ export class AntigravityAdapter implements ProviderRunnerPort {
       };
 
       // A deadline only when one is given (LLR-023): run-role's time limit is a point to check progress, not a kill.
-      const termTimer = effectiveTimeout === undefined ? undefined : setTimeout(() => {
+      const termTimer = timeout === undefined ? undefined : setTimeout(() => {
         timedOut = true;
         stopProcess();
-      }, effectiveTimeout);
+      }, timeout);
 
       // A stop request (LLR-024): the same sequence; the run ends `cancelled`.
       let stopped = false;

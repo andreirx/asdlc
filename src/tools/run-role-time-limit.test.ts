@@ -4,7 +4,7 @@
  * real-process stop is in stop.test.ts.
  */
 import { execFile as execFileCallback } from 'node:child_process';
-import { appendFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { appendFile, chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { ProviderRunnerPort, RunRequest, RunResult } from '../application/ports/provider-runner.js';
@@ -211,5 +211,47 @@ describe('run-role: the time limit (T-009)', () => {
     expect(await pastLimitNoticeOfLock(repo, await readLock(repo, 'T-B-builder-9'))).toBeUndefined();
     await writeFile(join(repo, 'process/output/tasks/T-B/runs/T-B-builder-9.md'), `Role: builder\nStarted: s\n\n# Run T-B-builder-9\n\n${paragraph}`);
     expect(await pastLimitNoticeOfLock(repo, await readLock(repo, 'T-B-builder-9'))).toBe(paragraph);
+  });
+
+  it('the notice refresh replaces the record whole: every read while it is rewritten has the accounting; no file is left beside it (R-T-009-1 item 4)', async () => {
+    const reads: string[] = [];
+    claude.behave = async (request) => {
+      await writeEvents(request.runId, [ev(request.runId, '2026-11-30T12:00:02.000Z', 'read', { tool: 'Read', path: 'src/orders.ts' })]);
+      for (const end = Date.now() + 500; Date.now() < end;) { reads.push(await record()); await sleep(2); } // the limit passes at 50 ms; a refresh every 50 ms
+      return RunStatus.COMPLETED;
+    };
+    ran(await runRole({ ...args, root: repo }, { providers: { claude }, clock, timeLimitMs: 50, leaseMs: 150 }));
+    const accounting = accountingOf(await record());
+    expect(reads.filter((r) => r.includes('Past its time limit')).length).toBeGreaterThan(5);
+    for (const r of reads) expect(accountingOf(r)).toBe(accounting);
+    expect(await readdir(join(repo, 'process/output/tasks/T-B/runs'))).toEqual(['T-B-builder-1.md']);
+  });
+
+  it('a run that ends while renewals are due releases its locks with no failed renewal (R-T-009-1 item 6)', async () => {
+    const warned: string[] = [];
+    for (let i = 0; i < 12; i++) {
+      claude.behave = async () => { await sleep(40 + 3 * i); return RunStatus.COMPLETED; }; // ends near a renewal (every 50 ms)
+      const out = ran(await runRole({ ...args, root: repo, again: true }, { providers: { claude }, clock, timeLimitMs: 10_000, leaseMs: 150, warn: (l) => warned.push(l) }));
+      expect(await readLock(repo, out.runId)).toBeUndefined();
+      expect(await readLock(repo, 'worktree')).toBeUndefined();
+      expect(await read(out.runRecord)).not.toContain('Lock renewal');
+    }
+    expect(warned).toEqual([]);
+  });
+
+  it('a renewal that fails while the provider still runs is told to the session and kept in the record (R-T-009-1 item 6)', async () => {
+    const warned: string[] = [];
+    const lockDir = join(repo, 'process/.local/locks/worktree');
+    claude.behave = async () => {
+      await chmod(lockDir, 0o555); // the owner file can no longer be replaced: the renewal fails
+      try { await sleep(200); } finally { await chmod(lockDir, 0o755); }
+      return RunStatus.COMPLETED;
+    };
+    const out = ran(await runRole({ ...args, root: repo }, { providers: { claude }, clock, timeLimitMs: 10_000, leaseMs: 150, warn: (l) => warned.push(l) }));
+    expect(out.status).toBe(RunStatus.COMPLETED);
+    expect(warned.length).toBeGreaterThan(0);
+    expect(warned[0]).toMatch(/^Lock renewal of worktree failed at \S+ \(.*EACCES.*\); the run goes on\. Unless a later renewal succeeds, the lock lapses one lease \(0\.15 s\) after its last renewal, and another run-role may then take it\.$/);
+    expect(await read(out.runRecord)).toContain(`\n${warned[0]}\n`);
+    expect(await readLock(repo, 'worktree')).toBeUndefined();
   });
 });

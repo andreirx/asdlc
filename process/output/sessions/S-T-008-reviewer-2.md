@@ -1,0 +1,1 @@
+I cannot produce the session summary from the supplied transcript. The bookkeeper role requires the run record’s provider, model, start/end, and file list. The transcript gives some of these, but not the run record path or files read and edited. The orient command also failed with `EPERM`, so I could not verify the task pack. No repository files were changed.

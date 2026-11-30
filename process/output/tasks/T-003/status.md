@@ -1,4 +1,4 @@
-State: verified
+State: accepted
 Level: C
 Owner: manager session (bootstrap exception F-008; the lock tool is this task's deliverable)
 Builder conversation: caaffb6e-c15e-4ca2-8ee9-b6da37cfbc81
@@ -21,3 +21,4 @@ Log:
 - 2026-11-30 stays reviewed (waiver W-005 for T-003:trace:LLR-005 adopted by the owner, human-2026-11-30-21-12.txt; gate: 0 findings counted; the trace-verifier is called next)
 - 2026-11-30 reviewed → verified (run T-003-trace-verifier-1 through run-role, codex/gpt-6.1-sol: V-trace-T-003-1, Result verified; gate: 0 findings counted, four waived by W-002…W-005; waits for the owner's merge decision)
 - 2026-11-30 stays verified (the owner's merge decision DEC-005 is placed, acceptance check passes; the gate counts one finding, T-003:verified:trace-verification: V-trace-T-003-1 names the candidate at commit 62eae67 and the task's candidate has since changed with HEAD, because T-003 has no Start commit and no builder run record — the same cause as W-002; the content digest is the same, 2ec3779…; waiver W-006 asked of the owner)
+- 2026-11-30 verified → accepted (the owner's merge decision DEC-005; waiver W-006 adopted, human-2026-11-30-21-27.txt; gate: 0 findings counted, five waived by W-002…W-006)

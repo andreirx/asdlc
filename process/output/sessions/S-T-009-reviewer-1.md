@@ -1,0 +1,3 @@
+I cannot produce the session summary from the supplied transcript. The bookkeeper role permits only transcription and requires the run’s start/end details, provider/model, edited files, and open items to come from the run record or transcript. The supplied reviewer transcript has those details for the reviewer run, but not for `T-009-bookkeeper-3`.
+
+The required orientation command also failed with `listen EPERM`; I did not retry or inspect repository files because the bookkeeper role forbids that. Please provide the bookkeeper run record or transcript so I can format the summary without inventing details.

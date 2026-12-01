@@ -120,3 +120,27 @@ repository carries it (live gate above).
 
 Not covered: rule 2 (product boundaries) and the non-path parts of rule 1 are reported as not judged (LLR-038); the
 live repository has no failure-modes file, so the severity reading is shown by unit and fixture tests only.
+
+## 2026-12-01 — revise round 1 (run T-024-builder-7, after R-T-024-1)
+
+All four required changes and the decision of task.md are made; each closes its class with one rule (DDD-003, entry
+of this round). Files: `src/core/record.ts`, `src/core/level.ts`, `src/tools/level.ts`, `src/core/gate.ts`,
+`src/tools/gate.ts` and the three test files. The round-1 tests of `src/core/level.test.ts` were adapted to the new
+input and comparison shapes (`scope` carries its reason; `compareLevel` takes `DecisionsRead`; every comparison holds
+`possible`, so `toEqual` became `toMatchObject` on four lines); no expected verdict changed. One gate test helper fix:
+the new change-3 test removes the `src/b` it added before going back to the passing fixture.
+
+| Change | Rule | Tests |
+|---|---|---|
+| 1, CRLF | the one fence reader gives each line without its line end | `src/core/level.test.ts` "change 1"; `src/tools/level.test.ts` "change 1"; `src/tools/gate.test.ts` "R-T-024-1 change 1" (the review's false pass) |
+| 2, failed reads | only `ENOENT`/`ENOTDIR` is absence; any other failure is an unread fact | `src/core/level.test.ts` three "change 2" tests; `src/tools/level.test.ts` four "change 2" tests (mode 000, skipped as root); `src/tools/gate.test.ts` "R-T-024-1 change 2" |
+| 3, damaged rule | a rule naming the task's level with no readable level is a possible decision; possible decisions are listed whatever the verdict | `src/core/level.test.ts` "change 3"; `src/tools/gate.test.ts` "R-T-024-1 change 3" |
+| 4, facts named | every section with its lines and every graph gap with its file and line is printed | `src/core/level.test.ts` "change 4" |
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Suite | `npm test` | pass | 34 suites, 468 tests passed (454 + 6 pure, 5 command, 3 gate); exit 0 | EXECUTED | `process/verification/outputs/T-024/npm-test-r1.txt` |
+| Type check | `npm run typecheck` | 0 errors | exit 0 | EXECUTED | `process/verification/outputs/T-024/typecheck-r1.txt` |
+| Live: level and gate on the nine tasks of the implement round, in a `T-024-*` copy | `level --task <T>`, `gate --task <T>` | the same results as `live-level.txt` and `live-gate.txt` | the same, every task | EXECUTED | `process/verification/outputs/T-024/live-r1.txt` §1 |
+| Live: the review's CRLF case on the real tree (copy only) | `levels.md` with `- src/critical/`, LF then CRLF; `gate --task T-024` | the same finding both times | `finding`, proposal A, recorded B, both | EXECUTED | `process/verification/outputs/T-024/live-r1.txt` §2 |
+| Live: the review's unreadable DEC-019 (copy only, mode 000) | `level --task T-013`, `gate --task T-013` | unknown, naming DEC-019; no finding | unknown, DEC-019 named with EACCES, in both | EXECUTED | `process/verification/outputs/T-024/live-r1.txt` §3 |

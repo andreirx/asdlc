@@ -48,15 +48,16 @@ export function readHeader(text: string): RecordHeader {
 }
 
 /**
- * The lines of `text` outside every fenced code block, each with its 1-based line number (DDD-003 D-5). CommonMark
- * fences: three or more backticks or tildes, indented by up to three spaces, closed by a fence of the same character
- * at least as long; an unclosed fence runs to the end. The fence lines themselves are left out. One rule for "inside a
- * fence" serves the header reader below and `level` (which names lines by number).
+ * The lines of `text` outside every fenced code block, each with its 1-based line number and without its line end
+ * (DDD-003 D-5; R-T-024-1 change 1: a CRLF file reads as its LF form, line for line). CommonMark fences: three or more
+ * backticks or tildes, indented by up to three spaces, closed by a fence of the same character at least as long; an
+ * unclosed fence runs to the end. The fence lines themselves are left out. One rule for "inside a fence" and for the
+ * line end serves the header reader below and `level` (which names lines by number).
  */
 export function linesOutsideFences(text: string): { readonly line: number; readonly text: string }[] {
   const out: { line: number; text: string }[] = [];
   let open: { ch: string; len: number } | undefined;
-  text.split('\n').forEach((line, i) => {
+  text.split('\n').map((l) => l.replace(/\r$/, '')).forEach((line, i) => {
     const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (open === undefined) {
       if (m && !(m[1]![0] === '`' && m[2]!.includes('`'))) open = { ch: m[1]![0]!, len: m[1]!.length };

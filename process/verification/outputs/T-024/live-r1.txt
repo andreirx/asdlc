@@ -1,0 +1,30 @@
+# T-024 revise round 1, live, in a T-024 copy of the tree at bf924e0 plus the uncommitted revise round (/tmp/T-024-live-r1/repo)
+
+## 1. asdlc level and the gate's level check on the tasks of the implement round (unchanged expectations)
+T-024: level — T-024: proposal B; recorded B.
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+T-003: level — T-003: proposal B; recorded C.
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-002-asdlc-level.md (level T-003 = C) |
+T-013: level — T-013: proposal B; recorded C.
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-019-level-T-013-T-020-T-021.md (level T-013 = C) |
+T-020: level — T-020: proposal B; recorded C.
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-019-level-T-013-T-020-T-021.md (level T-020 = C) |
+T-021: level — T-021: proposal B; recorded C.
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-019-level-T-013-T-020-T-021.md (level T-021 = C) |
+T-006: level — T-006: proposal B; recorded B.
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+T-014: level — T-014: proposal D; recorded C.
+| level | specified | pass | proposal D, recorded C: the recorded level is at least the proposal |
+T-000: level — T-000: proposal D; recorded C.
+| level | specified | pass | proposal D, recorded C: the recorded level is at least the proposal |
+T-012: level — T-012: proposal D; recorded C.
+| level | specified | pass | proposal D, recorded C: the recorded level is at least the proposal |
+
+## 2. R-T-024-1 change 1 on the real tree: process/input/levels.md (copy only) with irreversible: - src/critical/, LF then CRLF; the gate on T-024 (Level B)
+LF:   | level | specified | finding | proposal A, recorded B: lower, and no decision lowers it |
+CRLF: | level | specified | finding | proposal A, recorded B: lower, and no decision lowers it |
+
+## 3. R-T-024-1 change 2 on the real tree: DEC-019 made unreadable (chmod 000, copy only); asdlc level and the gate on T-013
+Recorded
+  unknown: the recorded level is lower than the proposal, and whether a decision lowers it is unknown: process/input/decisions/DEC-019-level-T-013-T-020-T-021.md could not be read (EACCES: permission denied, open '/private/tmp/T-024-live-r1/repo/process/input/decisions/DEC-019-level-T-013-T-020-T-021.md')
+| level | specified | unknown | proposal B, recorded C: the recorded level is lower than the proposal, and whether a decision lowers it is unknown: process/input/decisions/DEC-019-level-T-013-T-020-T-021.md could not be read (EACCES: permission denied, open '/private/tmp/T-024-live-r1/repo/process/input/decisions/DEC-019-level-T-013-T-020-T-021.md') |

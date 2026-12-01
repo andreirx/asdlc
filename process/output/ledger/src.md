@@ -451,3 +451,11 @@ and what the next session must know.
 - **The template's `- (paths)` is skipped as a placeholder** in `levels.md`; any parenthesised list item is.
 - **A failure-modes file is read only inside `process/input/failure-modes/`** (`readInside` with `within`); a link to
   another folder is reported as not read, and the module's severity is then unknown ("at least" the reach level).
+
+2026-12-01 (T-024 revise round 1, after R-T-024-1). What the code does not say:
+
+- **`linesOutsideFences` gives lines without their line end.** A new reader that matches line patterns with `$` uses it;
+  in JavaScript `.` does not match `\r`, so a CRLF file read through `split('\n')` alone fails every `(.*)$` pattern.
+- **`gatherLevelInput(root, task)` reads `task.md` and the decisions itself**; the gate's own `decisions` and task
+  record are not what the `level` check uses. A failed read there is unread data in `LevelInput`, never absence.
+- **The comparison always carries its possible decisions**; the gate lists them as unknown keys even when the check passes.

@@ -3,7 +3,7 @@
  * Every fixture is a temporary `T-024-*` directory, removed afterwards.
  */
 import { execFile as execFileCallback } from 'node:child_process';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
@@ -119,12 +119,62 @@ describe('LLR-037 through the reading: the failure-modes file', () => {
     const repo = await fixture({ ...BASE, 'process/input/other/src.md': '## M\nSeverity: D\n' });
     await mkdir(join(repo, 'process/input/failure-modes'), { recursive: true });
     await symlink(join(repo, 'process/input/other/src.md'), join(repo, 'process/input/failure-modes/src.md'));
-    const input = await gatherLevelInput(repo, ['src/a/x.ts']);
+    const input = await gatherLevelInput(repo, 'T-9');
     const read = input.failureModes.get('process/input/failure-modes/src.md');
     expect(read).toMatchObject({ kind: 'unreadable' });
     expect(read?.kind === 'unreadable' && read.reason).toContain('outside process/input/failure-modes/');
     expect((await level(repo)).text).toMatch(/proposal at least B[\s\S]*severity unknown \(could not be read/);
     // Without `within`, readInside reads the same link as before (impact's behavior).
     expect(await readInside(await realpath(repo), repo, 'process/input/failure-modes/src.md')).toMatchObject({ kind: 'text' });
+  });
+});
+
+describe('R-T-024-1 through the reading', () => {
+  const asRoot = process.getuid?.() === 0; // root reads a mode-000 file
+  const locked: string[] = [];
+  afterAll(async () => { for (const p of locked) await chmod(p, 0o755).catch(() => undefined); });
+  const lock = async (p: string): Promise<void> => { locked.push(p); await chmod(p, 0o000); };
+
+  it('change 1: a CRLF levels.md gives the same proposal as its LF form', async () => {
+    const repo = await fixture(BASE, { level: 'B', taskFiles: 'src/' });
+    await write(repo, 'process/input/levels.md', '# Levels\r\n\r\nirreversible:\r\n  - src/critical/\r\n');
+    expect((await level(repo)).text.split('\n')[0]).toBe('level — T-9: proposal A; recorded B.');
+  });
+  it('change 2: an unreadable status.md is named, not taken for an absent task', async () => {
+    if (asRoot) return;
+    const repo = await fixture(BASE);
+    await lock(join(repo, TASK, 'status.md'));
+    const t = (await level(repo)).text;
+    expect(t).not.toContain('there is no task to judge');
+    expect(t.split('\n')[0]).toBe('level — T-9: proposal B; recorded unknown.');
+    expect(t).toContain(`${TASK}/status.md could not be read`);
+  });
+  it('change 2: an unreadable task.md makes the proposal unknown with its reason, not "names no Files"', async () => {
+    if (asRoot) return;
+    const repo = await fixture(BASE);
+    await lock(join(repo, TASK, 'task.md'));
+    const t = (await level(repo)).text;
+    expect(t).toContain(`proposal unknown`);
+    expect(t).toContain(`${TASK}/task.md could not be read`);
+  });
+  it('change 2: an unreadable decision, or an unlisted decisions folder, makes "no decision lowers it" unknown', async () => {
+    if (asRoot) return;
+    const repo = await fixture(BASE);
+    await write(repo, 'process/input/decisions/DEC-019.md', 'Rules: level T-9 = C\n\nLowered.\n');
+    expect((await level(repo)).text).toContain('lowered by process/input/decisions/DEC-019.md');
+    await lock(join(repo, 'process/input/decisions/DEC-019.md'));
+    const t = (await level(repo)).text;
+    expect(t).toMatch(/Recorded\n  unknown: .*process\/input\/decisions\/DEC-019\.md could not be read/);
+    await chmod(join(repo, 'process/input/decisions/DEC-019.md'), 0o644);
+    await lock(join(repo, 'process/input/decisions'));
+    expect((await level(repo)).text).toMatch(/Recorded\n  unknown: .*process\/input\/decisions could not be listed/);
+  });
+  it('change 2: a stat failure on a scope path is recorded as a fact, not read as "not a directory"', async () => {
+    if (asRoot) return;
+    const repo = await fixture(BASE, { taskFiles: 'locked/inner' });
+    await mkdir(join(repo, 'locked'));
+    await lock(join(repo, 'locked'));
+    const input = await gatherLevelInput(repo, 'T-9');
+    expect('unknown' in input.scope ? undefined : input.scope[0]).toMatchObject({ given: 'locked/inner', kindUnknown: expect.stringContaining('EACCES') });
   });
 });

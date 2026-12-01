@@ -186,3 +186,34 @@ with the time a gate run takes on this repository; `npm test` and `npm run typec
   `src/tools/level.test.ts`), and `readInside` without `within` reads that link as before.
 - One detail the note did not state: `gatherLevelInput` stats a scope path for "existing directory" only when it is not
   absolute, so `/abs/x` is never looked up outside the root.
+
+## 2026-12-01 — entry (T-024 revise round 1, run T-024-builder-7, after R-T-024-1)
+
+The four required changes and the decision of task.md (disposition of R-T-024-1), as built. Each closes its class with
+one rule.
+
+1. **One line end (change 1).** `linesOutsideFences` (`core/record`, D-5) now gives each line without its line end, so
+   a CRLF file reads as its LF form, line for line. Every reader of `level` (sections, `Severity` lines, the
+   `irreversible:` list) goes through it. Consequence for the D-5 preservation line: `withoutFences`'s output now has no
+   `\r`; its one user, the bookkeeper-filled header regex, trims its value, so `readHeader` reads the same headers
+   (`src/core/record.test.ts` passes unchanged).
+2. **A failed read is never absence (change 2).** Rule: in `level`'s inputs, only `ENOENT`/`ENOTDIR` mean absent; any
+   other failure is a fact the policy treats as unread. Where it applies:
+   - `levels.md` unreadable: for a scope with a path, an unread item that could give A (the decision taken in task.md:
+     a lower bound, possibly A; what the other facts prove stands).
+   - `task.md` and `status.md` unreadable: named with the reason (`gatherLevelInput` now reads `task.md` itself, so the
+     command and the gate use one reading; the command names an unreadable `status.md` instead of "no task").
+   - a decision file not read, or the folder not listed: a possible decision (below), so "no decision lowers it" is
+     never concluded over it.
+   - a scope path whose `stat` failed: `ScopePath.kindUnknown`; the graph settles the kind when it lists the path as a
+     source file or lists source files under it; otherwise the path is unread and could give A.
+   `LevelInput` gains `decisions: DecisionsRead` (texts, unreadable, unlisted), and `scope` carries the reason it is
+   unknown; `core/gate` compares with `f.level.decisions`.
+3. **Possible decisions (change 3).** `levelRulesOf` returns the readable levels and the rules that name the task's level
+   with no readable level (`level T-024 = Z`); `possibleDecisions` lists those, the decisions with no readable `Rules`
+   that name the task, and the unread ones. The comparison carries them whatever its verdict; the command prints them
+   under "Unknown" and the gate lists them as unknown keys.
+4. **The facts that explain the proposal (change 4).** `SeverityRead` carries its sections (heading, line, each
+   `Severity` line read and each unreadable line); "Facts read" prints them. Each unresolved or non-literal import,
+   unreadable file and file with syntax errors is its own unread item with file and line, and the comparison's unknown
+   reason names the items that could raise the level.

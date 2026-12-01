@@ -1,50 +1,71 @@
 /**
  * The level's policy, pure (LLR-036 … LLR-040, DDD-003). `tools/level` reads the scope's paths, the source facts,
- * `levels.md` and the failure-modes files and hands them in as plain data (`LevelInput`); this module decides which
- * modules the scope names, what each rule of `levels.md` gives, the severities, the proposal and whether it is a lower
- * bound, the comparison with the recorded level and the lowering decisions, and renders the text. It reads no file and
- * calls no process. `asdlc level` and the gate's `level` check both call it: one computation, two callers (LLR-040).
+ * `levels.md`, the failure-modes files and the decisions and hands them in as plain data (`LevelInput`); this module
+ * decides which modules the scope names, what each rule of `levels.md` gives, the severities, the proposal and whether
+ * it is a lower bound, the comparison with the recorded level and the lowering decisions, and renders the text. It reads
+ * no file and calls no process. `asdlc level` and the gate's `level` check both call it: one computation, two callers
+ * (LLR-040).
  *
- * One rule closes the class of a level too low in silence (LLR-038): what the tool cannot read is never taken as
- * "nothing there". It makes the proposal "at least" (naming the item and the highest level it could give) or unknown.
+ * One rule closes the class of a level too low in silence (LLR-038; R-T-024-1 change 2): what the tool could not read
+ * is never taken as "nothing there". It makes the proposal "at least" (naming the item and the highest level it could
+ * give), or the comparison unknown (naming the input), or the proposal unknown; a verdict that readable facts already
+ * settle stands.
  *
  * @module core
  * @maturity PROTOTYPE
  */
 
-import { buildGraph, byString, foldPath, graphModuleOf, hasSourceExtension, incompleteItemCount, isRelativeSpecifier, isTestFile, resolveRelative, SCOPE, type DepGraph, type SourceFacts } from './depgraph.js';
+import { buildGraph, byString, foldPath, graphModuleOf, hasSourceExtension, isRelativeSpecifier, isTestFile, resolveRelative, SCOPE, type DepGraph, type SourceFacts, type UnresolvedImport } from './depgraph.js';
 import { failureModesFileOf } from './impact.js';
 import { headerValue, linesOutsideFences, readHeader, textNamesId } from './record.js';
 import { LEVELS, type Level } from './task.js';
 
 // ---------------------------------------------------------------- input
 
-/** A path of the task's `Files`, with whether it is an existing directory under the root (LLR-035, LLR-036). */
+/**
+ * A path of the task's `Files`. `isExistingDirectory`: a `stat` under the root found a directory. `kindUnknown`: the
+ * `stat` failed for another reason than absence (the reason); the graph may still settle the kind (R-T-024-1 change 2).
+ */
 export interface ScopePath {
   readonly given: string;
   readonly isExistingDirectory: boolean;
+  readonly kindUnknown?: string;
 }
 
 /** What a read of a human file found: the text, a confirmed absence, or why it could not be read. */
 export type FileRead = { readonly kind: 'text'; readonly text: string } | { readonly kind: 'absent' } | { readonly kind: 'unreadable'; readonly reason: string };
 
-/** Everything the proposal needs, as facts `tools/level` gathered (DDD-003 D-2: a failed read is a fact here). */
+/** A decision record that was read. */
+export interface DecisionText { readonly path: string; readonly text: string }
+
+/** The decisions under `process/input/decisions/`, with what could not be read (R-T-024-1 change 2). */
+export interface DecisionsRead {
+  readonly texts: readonly DecisionText[];
+  readonly unreadable: readonly { readonly path: string; readonly reason: string }[];
+  /** The folder could not be listed (not absent): the reason. */
+  readonly unlisted?: string;
+}
+
+/** Everything the proposal and the comparison need, as facts `tools/level` gathered (D-2: a failed read is a fact here). */
 export interface LevelInput {
-  /** The words of `task.md`'s `Files`; `undefined`: `task.md` is absent or names no `Files`. */
-  readonly scope: readonly ScopePath[] | undefined;
+  /** The paths of `task.md`'s `Files`, or why there are none to judge (absent, no `Files`, or `task.md` unreadable). */
+  readonly scope: readonly ScopePath[] | { readonly unknown: string };
   readonly source: SourceFacts;
   /** `process/input/levels.md`. */
   readonly levelsFile: FileRead;
   /** The failure-modes file of each touched module (`failureModesFilesToRead`), by repository path. */
   readonly failureModes: ReadonlyMap<string, FileRead>;
+  readonly decisions: DecisionsRead;
 }
 
+export const NO_FILES = 'task.md names no Files';
 const LEVELS_FILE = 'process/input/levels.md';
 const rank = (l: Level): number => LEVELS.indexOf(l);
 const highest = (ls: readonly Level[]): Level | undefined => ls.reduce<Level | undefined>((a, b) => (a === undefined || rank(b) > rank(a) ? b : a), undefined);
 const sorted = (xs: Iterable<string>): string[] => [...xs].sort(byString);
 const list = (xs: readonly string[]): string => (xs.length === 0 ? 'none' : xs.join(', '));
 const dirOf = (path: string): string => graphModuleOf(path);
+const scopePaths = (s: LevelInput['scope']): readonly ScopePath[] => ('unknown' in s ? [] : s);
 
 // ---------------------------------------------------------------- LLR-036: the change
 
@@ -59,6 +80,10 @@ export interface PathReading {
   readonly touchedFiles: readonly string[];
   /** Why the path names no module, when it names none. */
   readonly none?: string;
+  /** The path's kind could not be read and the graph does not settle it: it may name any module (R-T-024-1 change 2). */
+  readonly unclassified?: string;
+  /** A note on how the kind was settled from the graph. */
+  readonly note?: string;
 }
 
 const ENDS_AS_DIRECTORY = /(^|\/)\.{0,2}$/;
@@ -68,7 +93,9 @@ export const NAMES_NO_MODULE_NOW = 'names no module now; a source file written u
  * LLR-036: the modules and source files a path of `Files` names. A directory (ending in `/`, `.` or `..`, or an existing
  * directory) names the graph modules at or below it; a source file that is not a test file names the module of its
  * directory, new or not; anything else names no module, with the reason. An absolute path, or one that leaves the
- * root, names nothing (`foldPath` does not reject a leading `/`, so this function does: B-T-024-1, D-3).
+ * root, names nothing (`foldPath` does not reject a leading `/`, so this function does: B-T-024-1, D-3). When the
+ * path's kind could not be read, the graph settles it where it can (a source file, or a folder that holds source
+ * files); otherwise the path is unclassified.
  */
 export function scopePathNames(path: ScopePath, modules: readonly string[], sourceFiles: readonly string[]): PathReading {
   const given = path.given;
@@ -76,16 +103,23 @@ export function scopePathNames(path: ScopePath, modules: readonly string[], sour
   if (given.startsWith('/')) return { ...empty, none: 'an absolute path; it names nothing in the repository' };
   const p = foldPath(given);
   if (p === undefined) return { ...empty, none: 'it leaves the repository' };
-  if (ENDS_AS_DIRECTORY.test(given) || path.isExistingDirectory || p === '.') {
-    const inDir = (x: string): boolean => p === '.' || x === p || x.startsWith(`${p}/`);
-    const named = modules.filter(inDir);
-    const files = sourceFiles.filter((f) => p === '.' || f.startsWith(`${p}/`));
-    return named.length === 0 ? { ...empty, none: NAMES_NO_MODULE_NOW } : { given, modules: named, newModules: [], touchedFiles: sorted(files) };
+  let isDirectory = ENDS_AS_DIRECTORY.test(given) || path.isExistingDirectory || p === '.';
+  let note: string | undefined;
+  if (!isDirectory && path.kindUnknown !== undefined) {
+    if (sourceFiles.includes(p)) note = `its kind could not be read (${path.kindUnknown}); the graph lists it as a source file`;
+    else if (modules.includes(p) || sourceFiles.some((f) => f.startsWith(`${p}/`))) { isDirectory = true; note = `its kind could not be read (${path.kindUnknown}); the graph lists source files under it`; }
+    else return { ...empty, unclassified: `its kind could not be read (${path.kindUnknown}) and the graph does not settle it` };
   }
-  if (!hasSourceExtension(p)) return { ...empty, none: 'not a source file' };
-  if (isTestFile(p)) return { ...empty, none: 'a test file' };
+  const withNote = <T extends object>(r: T): T => (note === undefined ? r : { ...r, note });
+  if (isDirectory) {
+    const named = modules.filter((x) => p === '.' || x === p || x.startsWith(`${p}/`));
+    const files = sourceFiles.filter((f) => p === '.' || f.startsWith(`${p}/`));
+    return named.length === 0 ? withNote({ ...empty, none: NAMES_NO_MODULE_NOW }) : withNote({ given, modules: named, newModules: [], touchedFiles: sorted(files) });
+  }
+  if (!hasSourceExtension(p)) return withNote({ ...empty, none: 'not a source file' });
+  if (isTestFile(p)) return withNote({ ...empty, none: 'a test file' });
   const m = dirOf(p);
-  return modules.includes(m) ? { given, modules: [m], newModules: [], touchedFiles: [p] } : { given, modules: [], newModules: [m], touchedFiles: [p] };
+  return withNote(modules.includes(m) ? { given, modules: [m], newModules: [], touchedFiles: [p] } : { given, modules: [], newModules: [m], touchedFiles: [p] });
 }
 
 /** The touched modules (existing and new) of a scope, in order, and each path's reading. */
@@ -99,19 +133,27 @@ export function readScope(scope: readonly ScopePath[], graph: DepGraph, sourceFi
  * The failure-modes files `tools/level` must read: one per first segment of the touched modules (LLR-037 "Which
  * file", `failureModesFileOf`). Empty when there is no scope or no graph.
  */
-export function failureModesFilesToRead(scope: readonly ScopePath[] | undefined, source: SourceFacts): string[] {
-  if (scope === undefined || source.kind !== 'read') return [];
+export function failureModesFilesToRead(scope: LevelInput['scope'], source: SourceFacts): string[] {
+  if ('unknown' in scope || source.kind !== 'read') return [];
   const { touched } = readScope(scope, buildGraph(source), source.sourceFiles);
   return sorted(new Set(touched.map(failureModesFileOf).filter((f): f is string => f !== undefined)));
 }
 
 // ---------------------------------------------------------------- LLR-037: severity
 
-/** The severity a failure-modes file gives (LLR-037 and its corrections). */
+/** One failure-mode section as read: its heading, its readable severities with their lines, its unreadable lines. */
+export interface SectionRead {
+  readonly heading: string;
+  readonly line: number;
+  readonly severities: readonly { readonly level: Level; readonly line: number }[];
+  readonly unreadable: readonly number[];
+}
+
+/** The severity a failure-modes file gives (LLR-037 and its corrections), with the sections it rests on. */
 export type SeverityRead =
-  | { readonly kind: 'exact'; readonly level: Level; readonly notes: readonly string[] }
-  | { readonly kind: 'at-least'; readonly level: Level; readonly why: readonly string[]; readonly notes: readonly string[] }
-  | { readonly kind: 'unknown'; readonly reason: string; readonly notes: readonly string[] };
+  | { readonly kind: 'exact'; readonly level: Level; readonly notes: readonly string[]; readonly sections: readonly SectionRead[] }
+  | { readonly kind: 'at-least'; readonly level: Level; readonly why: readonly string[]; readonly notes: readonly string[]; readonly sections: readonly SectionRead[] }
+  | { readonly kind: 'unknown'; readonly reason: string; readonly notes: readonly string[]; readonly sections: readonly SectionRead[] };
 
 const HEADING = /^#{2,6}[ \t]/;
 const SEVERITY_LINE = /^[ \t]*(?:(?:[-*+]|\d+\.)[ \t]+)?(?:\*\*|_)?severity(?:\*\*|_)?[ \t]*:(.*)$/i;
@@ -124,46 +166,46 @@ function severityValue(raw: string): Level | undefined {
   return m ? (m[1]!.toUpperCase() as Level) : undefined;
 }
 
-interface Section { readonly heading: string; readonly line: number; readonly readable: Level[]; readonly unreadable: number[] }
+/** A section as the output names it: `"## Stale" (line 3)`. */
+export const sectionName = (s: { heading: string; line: number }): string => `"${s.heading}" (line ${s.line})`;
 
 /**
  * LLR-037: the severity of a failure-modes file's text. Exact only when every failure-mode section (a `##`…`######`
  * heading) holds a readable `Severity` line and none holds an unreadable one; otherwise "at least" the worst read, each
- * section that lacks one named; unknown when nothing readable is there. Fenced code is left out.
+ * section that lacks one named; unknown when nothing readable is there. Fenced code is left out; LF and CRLF read alike.
  */
 export function readSeverity(text: string): SeverityRead {
   const lines = linesOutsideFences(text);
-  const sections: Section[] = [];
+  const sections: { heading: string; line: number; severities: { level: Level; line: number }[]; unreadable: number[] }[] = [];
   const outsideReadable: Level[] = [];
   const outsideUnreadable: number[] = [];
   const outsideLines: number[] = [];
   for (const { line, text: t } of lines) {
-    if (HEADING.test(t)) { sections.push({ heading: t.trim(), line, readable: [], unreadable: [] }); continue; }
+    if (HEADING.test(t)) { sections.push({ heading: t.trim(), line, severities: [], unreadable: [] }); continue; }
     const m = SEVERITY_LINE.exec(t);
     if (!m) continue;
     const v = severityValue(m[1]!);
     const at = sections[sections.length - 1];
     if (at === undefined) { outsideLines.push(line); if (v !== undefined) outsideReadable.push(v); else outsideUnreadable.push(line); continue; }
-    if (v !== undefined) at.readable.push(v); else at.unreadable.push(line);
+    if (v !== undefined) at.severities.push({ level: v, line }); else at.unreadable.push(line);
   }
-  const named = (s: Section): string => `"${s.heading}" (line ${s.line})`;
   if (sections.length === 0) {
     const worst = highest(outsideReadable);
     const unread = outsideUnreadable.map((n) => `line ${n}: a Severity line that cannot be read`);
-    if (worst === undefined) return { kind: 'unknown', reason: unread.length > 0 ? `no failure-mode heading, and no readable Severity line (${unread.join('; ')})` : 'no failure-mode heading and no Severity line', notes: [] };
-    return { kind: 'at-least', level: worst, why: ['the file has no failure-mode heading (DEC-020)', ...unread], notes: [] };
+    if (worst === undefined) return { kind: 'unknown', reason: unread.length > 0 ? `no failure-mode heading, and no readable Severity line (${unread.join('; ')})` : 'no failure-mode heading and no Severity line', notes: [], sections };
+    return { kind: 'at-least', level: worst, why: ['the file has no failure-mode heading (DEC-020)', ...unread], notes: [], sections };
   }
   const notes = [
     ...outsideLines.map((n) => `line ${n}: a Severity line outside any failure mode, not counted`),
-    ...sections.filter((s) => s.readable.length > 1).map((s) => `${named(s)}: more than one Severity line; the worst counts`),
+    ...sections.filter((s) => s.severities.length > 1).map((s) => `${sectionName(s)}: more than one Severity line; the worst counts`),
   ];
-  const worst = highest(sections.flatMap((s) => s.readable));
+  const worst = highest(sections.flatMap((s) => s.severities.map((x) => x.level)));
   const why = sections.flatMap((s) => {
-    if (s.readable.length === 0 && s.unreadable.length === 0) return [`${named(s)}: no Severity line`];
-    return s.unreadable.map((n) => `${named(s)}: line ${n}, a Severity line that cannot be read`);
+    if (s.severities.length === 0 && s.unreadable.length === 0) return [`${sectionName(s)}: no Severity line`];
+    return s.unreadable.map((n) => `${sectionName(s)}: line ${n}, a Severity line that cannot be read`);
   });
-  if (worst === undefined) return { kind: 'unknown', reason: `no readable Severity line in any failure mode (${why.join('; ')})`, notes };
-  return why.length === 0 ? { kind: 'exact', level: worst, notes } : { kind: 'at-least', level: worst, why, notes };
+  if (worst === undefined) return { kind: 'unknown', reason: `no readable Severity line in any failure mode (${why.join('; ')})`, notes, sections };
+  return why.length === 0 ? { kind: 'exact', level: worst, notes, sections } : { kind: 'at-least', level: worst, why, notes, sections };
 }
 
 // ---------------------------------------------------------------- LLR-038: rule 1
@@ -241,6 +283,26 @@ function firstImporter(source: Extract<SourceFacts, { kind: 'read' }>, touched: 
   return undefined;
 }
 
+const unresolvedText = (u: UnresolvedImport): string => (u.specifier === null ? `${u.file}:${u.line}: the specifier is not a single string literal` : `${u.file}:${u.line}: '${u.specifier}' resolves to no source file`);
+
+/** Each item that makes the graph incomplete (LLR-034, correction), with its file and line (R-T-024-1 change 4). */
+function graphGaps(graph: DepGraph): string[] {
+  return [
+    ...graph.unresolved.map(unresolvedText),
+    ...graph.unreadable.map((u) => `${u.path}: could not be read (${u.reason})`),
+    ...graph.syntaxErrors.map((f) => `${f}: read with syntax errors; its imports may be incomplete`),
+  ];
+}
+
+/** The facts lines of one failure-modes file's sections: each heading with its line and each Severity line read. */
+function sectionFacts(file: string, s: SeverityRead): string[] {
+  return s.sections.map((x) => {
+    const read = x.severities.map((v) => `Severity ${v.level} (line ${v.line})`);
+    const bad = x.unreadable.map((n) => `an unreadable Severity line (line ${n})`);
+    return `${file}: ${sectionName(x)}: ${[...read, ...bad].join(', ') || 'no Severity line'}`;
+  });
+}
+
 /** LLR-038: the proposed level of the change `input.scope` names, with its reasons. */
 export function proposeLevel(input: LevelInput): Proposal {
   const reasons: Reason[] = [];
@@ -248,16 +310,20 @@ export function proposeLevel(input: LevelInput): Proposal {
   const unknown: string[] = [];
   const unread: UnreadItem[] = [];
   const unknownSeverityFiles: string[] = [];
+  const paths0 = scopePaths(input.scope);
 
-  // Rule 1: paths, judged whatever the graph says.
+  // Rule 1: paths, judged whatever the graph says. An unreadable levels.md proves no absence of a match: for a scope
+  // that has a path, it is an unread item that could give A (R-T-024-1, the decision taken in task.md).
   if (input.levelsFile.kind === 'absent') facts.push(`${LEVELS_FILE}: not found; levels.md rule 1 gives nothing`);
-  else if (input.levelsFile.kind === 'unreadable') facts.push(`${LEVELS_FILE}: could not be read (${input.levelsFile.reason}); levels.md rule 1 gives nothing`);
-  else {
+  else if (input.levelsFile.kind === 'unreadable') {
+    facts.push(`${LEVELS_FILE}: could not be read (${input.levelsFile.reason})`);
+    if (paths0.length > 0) unread.push({ text: `${LEVELS_FILE} could not be read (${input.levelsFile.reason}): an irreversible: item may match the scope`, couldGive: 'A' });
+  } else {
     const irr = irreversibleItems(input.levelsFile.text);
     if (!irr.found) facts.push(`${LEVELS_FILE}: no irreversible: line; levels.md rule 1 gives nothing`);
     else facts.push(`${LEVELS_FILE} irreversible: ${list(irr.items)}`);
     for (const p of irr.placeholders) facts.push(`${LEVELS_FILE} irreversible: ${p}: not read as a path (placeholder)`);
-    for (const path of input.scope ?? []) {
+    for (const path of paths0) {
       for (const item of irr.items) {
         const o = overlap(path.given, item);
         if (o === undefined) continue;
@@ -267,33 +333,41 @@ export function proposeLevel(input: LevelInput): Proposal {
     }
   }
   const ruleOneA = reasons.some((r) => r.source === 'rule 1');
-  const done = (base: { kind: 'unknown'; reason: string }): Proposal => {
-    unknown.unshift(base.reason);
-    return ruleOneA ? { kind: 'level', level: 'A', reasons, facts, unknownSeverityFiles, unknown } : { ...base, reasons, facts, unknownSeverityFiles, unknown };
+  const done = (reason: string): Proposal => {
+    unknown.unshift(reason);
+    for (const u of unread) unknown.push(`${u.text}; it could give ${u.couldGive}`);
+    return ruleOneA ? { kind: 'level', level: 'A', reasons, facts, unknownSeverityFiles, unknown } : { kind: 'unknown', reason, reasons, facts, unknownSeverityFiles, unknown };
   };
 
-  if (input.scope === undefined) return done({ kind: 'unknown', reason: 'task.md names no Files' });
+  if ('unknown' in input.scope) return done(input.scope.unknown);
   const source = input.source;
-  if (source.kind === 'unknown') return done({ kind: 'unknown', reason: `the file list is unknown (${source.reason})` });
-  if (source.kind === 'not-root') return done({ kind: 'unknown', reason: `${source.root} is not the root of its git repository (the root is ${source.repositoryRoot})` });
+  if (source.kind === 'unknown') return done(`the file list is unknown (${source.reason})`);
+  if (source.kind === 'not-root') return done(`${source.root} is not the root of its git repository (the root is ${source.repositoryRoot})`);
 
   const graph = buildGraph(source);
   const { paths, touched, newModules } = readScope(input.scope, graph, source.sourceFiles);
   facts.unshift(`Facts, read from the import statements of the source files and the files named. ${SCOPE}`);
   for (const r of paths) {
-    if (r.none !== undefined) { facts.push(`${r.given}: ${r.none}`); continue; }
+    const note = r.note === undefined ? '' : ` (${r.note})`;
+    if (r.unclassified !== undefined) {
+      facts.push(`${r.given}: ${r.unclassified}`);
+      unread.push({ text: `${r.given}: ${r.unclassified}; it may name any module`, couldGive: 'A' });
+      continue;
+    }
+    if (r.none !== undefined) { facts.push(`${r.given}: ${r.none}${note}`); continue; }
     const named = [...r.modules, ...r.newModules.map((m) => `${m} (new: no source file there yet)`)];
-    facts.push(`${r.given}: names ${named.length === 1 ? 'the module' : `${named.length} modules:`} ${named.join(', ')}`);
+    facts.push(`${r.given}: names ${named.length === 1 ? 'the module' : `${named.length} modules:`} ${named.join(', ')}${note}`);
   }
 
-  // Severity per touched module, by its failure-modes file.
+  // Severity per touched module, by its failure-modes file; the sections and lines it rests on are facts (change 4).
   const severityOf = new Map<string, SeverityRead | { kind: 'absent' }>();
   for (const file of sorted(new Set(touched.map(failureModesFileOf).filter((f): f is string => f !== undefined)))) {
     const read = input.failureModes.get(file);
     const covered = touched.filter((m) => failureModesFileOf(m) === file);
     if (read === undefined || read.kind === 'absent') { severityOf.set(file, { kind: 'absent' }); facts.push(`${file}: not found; dependency reach is used for ${list(covered)}`); continue; }
-    const s: SeverityRead = read.kind === 'unreadable' ? { kind: 'unknown', reason: `could not be read (${read.reason})`, notes: [] } : readSeverity(read.text);
+    const s: SeverityRead = read.kind === 'unreadable' ? { kind: 'unknown', reason: `could not be read (${read.reason})`, notes: [], sections: [] } : readSeverity(read.text);
     severityOf.set(file, s);
+    facts.push(...sectionFacts(file, s));
     for (const n of s.notes) facts.push(`${file}: ${n}`);
     if (s.kind === 'exact') { facts.push(`${file}: severity ${s.level}, every failure mode read`); reasons.push({ source: 'failure modes', level: s.level, text: `failure modes (${s.level}): ${file} gives ${s.level} for ${list(covered)}` }); }
     if (s.kind === 'at-least') {
@@ -325,9 +399,11 @@ export function proposeLevel(input: LevelInput): Proposal {
   }
   if (touched.length === 0) facts.push('the scope names no module: the reach rules give nothing');
 
-  // Lower bound: the graph may hide a dependent (it can give B), a severity not fully read (it can give A).
-  const incomplete = incompleteItemCount(graph);
-  if (incomplete > 0) unread.unshift({ text: `the graph is incomplete: ${incomplete} import(s) or file(s) could not be resolved (see asdlc depgraph, "Not followed" and "Not resolved")`, couldGive: 'B' });
+  // Lower bound: each item that may hide a dependent can give B; a severity not fully read, an unread levels.md or an
+  // unclassified path can give A. Every item is named with its file and line (change 4).
+  const gaps = graphGaps(graph);
+  for (const g of gaps) facts.push(`graph incomplete: ${g}`);
+  unread.unshift(...gaps.map((g) => ({ text: `the graph is incomplete: ${g}`, couldGive: 'B' as Level })));
   const level = highest(reasons.map((r) => r.level)) ?? 'D';
   if (level !== 'A' && unread.length > 0) {
     for (const u of unread) unknown.push(`${u.text}; it could give ${u.couldGive}`);
@@ -350,39 +426,71 @@ export function firstReason(p: Proposal): Reason | undefined {
 
 // ---------------------------------------------------------------- LLR-039: the comparison
 
-/** A decision record, as the gate already holds them. */
-export interface DecisionText { readonly path: string; readonly text: string }
-
-/** The levels a `Rules` value lowers `task` to: the rules `level <T> = <L>` among those separated by `;` or `,` (D-7). */
-export function levelRulesOf(rules: string | undefined, task: string): Level[] {
+/**
+ * The rules of a `Rules` value (separated by `;` or `,`) that concern `task`'s level (D-7): `level <T> = <L>` gives L;
+ * a rule that names the task's level and gives no readable L (`level T-9 = Z`) is unreadable (R-T-024-1 change 3).
+ * `T-9` is not named by `level T-90 = C`.
+ */
+export function levelRulesOf(rules: string | undefined, task: string): { readonly levels: readonly Level[]; readonly unreadable: readonly string[] } {
   const esc = task.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const rule = new RegExp(`^level\\s+${esc}\\s*=\\s*([abcd])$`, 'i');
-  return (rules ?? '').split(/[;,]/).map((r) => rule.exec(r.trim())?.[1]?.toUpperCase() as Level | undefined).filter((l): l is Level => l !== undefined);
+  const names = new RegExp(`^level\\s+${esc}(?=\\s|=|$)`, 'i');
+  const exact = new RegExp(`^level\\s+${esc}\\s*=\\s*([abcd])$`, 'i');
+  const levels: Level[] = [];
+  const unreadable: string[] = [];
+  for (const r of (rules ?? '').split(/[;,]/).map((x) => x.trim())) {
+    if (!names.test(r)) continue;
+    const m = exact.exec(r);
+    if (m) levels.push(m[1]!.toUpperCase() as Level); else unreadable.push(r);
+  }
+  return { levels, unreadable };
 }
 
-export type Comparison =
+/** A decision that may lower the task's level and could not be read as doing so or not: the file and why. */
+export interface PossibleDecision { readonly path: string; readonly why: string }
+
+/** Every possible lowering decision (R-T-024-1 changes 2 and 3), listed whatever the verdict. */
+export function possibleDecisions(d: DecisionsRead, task: string): PossibleDecision[] {
+  const out: PossibleDecision[] = [];
+  for (const x of d.texts) {
+    const rules = headerValue(readHeader(x.text), 'Rules');
+    if (rules === undefined) { if (textNamesId(x.text, task)) out.push({ path: x.path, why: `names ${task} and gives no readable Rules` }); continue; }
+    for (const r of levelRulesOf(rules, task).unreadable) out.push({ path: x.path, why: `its rule "${r}" names ${task}'s level and gives no readable level` });
+  }
+  for (const u of d.unreadable) out.push({ path: u.path, why: `could not be read (${u.reason})` });
+  if (d.unlisted !== undefined) out.push({ path: 'process/input/decisions', why: `could not be listed (${d.unlisted})` });
+  return out.sort((a, b) => byString(a.path, b.path) || byString(a.why, b.why));
+}
+
+export type Comparison = (
   | { readonly kind: 'at-least' }
   | { readonly kind: 'lowered'; readonly decision: string; readonly rule: string }
   | { readonly kind: 'lower' }
-  | { readonly kind: 'unknown'; readonly reason: string; readonly possible: readonly string[] };
+  | { readonly kind: 'unknown'; readonly reason: string }
+) & { readonly possible: readonly PossibleDecision[] };
 
-/** LLR-039: the recorded level against the proposal, with the lowering decisions. */
-export function compareLevel(p: Proposal, recorded: Level | undefined, decisions: readonly DecisionText[], task: string): Comparison {
-  const possible = sorted(decisions.filter((d) => headerValue(readHeader(d.text), 'Rules') === undefined && textNamesId(d.text, task)).map((d) => d.path));
-  if (p.kind === 'unknown') return { kind: 'unknown', reason: `the proposal is unknown: ${p.reason}`, possible: [] };
-  if (recorded === undefined) return { kind: 'unknown', reason: 'the Level of status.md could not be read', possible: [] };
+/**
+ * LLR-039: the recorded level against the proposal, with the lowering decisions. `recordedUnknown`: why the recorded
+ * level could not be read, when `status.md` itself could not be (the `Level` line unreadable otherwise).
+ */
+export function compareLevel(p: Proposal, recorded: Level | undefined, decisions: DecisionsRead, task: string, recordedUnknown?: string): Comparison {
+  const possible = possibleDecisions(decisions, task);
+  if (p.kind === 'unknown') return { kind: 'unknown', reason: `the proposal is unknown: ${p.reason}`, possible };
+  if (recorded === undefined) return { kind: 'unknown', reason: recordedUnknown ?? 'the Level of status.md could not be read', possible };
   if (rank(recorded) >= rank(p.level)) {
     if (p.lowerBound && rank(recorded) < rank(p.lowerBound.couldGive)) {
-      return { kind: 'unknown', reason: `the recorded level ${recorded} is at least the proposal's ${p.level}, which is a lower bound; what could not be read could give ${p.lowerBound.couldGive}`, possible: [] };
+      const items = p.lowerBound.items.filter((u) => rank(u.couldGive) > rank(recorded)).map((u) => u.text);
+      return { kind: 'unknown', reason: `the recorded level ${recorded} is at least the proposal's ${p.level}, which is a lower bound; what could not be read could give ${p.lowerBound.couldGive}: ${items.join('; ')}`, possible };
     }
-    return { kind: 'at-least' };
+    return { kind: 'at-least', possible };
   }
-  for (const d of [...decisions].sort((a, b) => byString(a.path, b.path))) {
-    const lowered = levelRulesOf(headerValue(readHeader(d.text), 'Rules'), task).find((l) => rank(l) <= rank(recorded));
-    if (lowered !== undefined) return { kind: 'lowered', decision: d.path, rule: `level ${task} = ${lowered}` };
+  for (const d of [...decisions.texts].sort((a, b) => byString(a.path, b.path))) {
+    const lowered = levelRulesOf(headerValue(readHeader(d.text), 'Rules'), task).levels.find((l) => rank(l) <= rank(recorded));
+    if (lowered !== undefined) return { kind: 'lowered', decision: d.path, rule: `level ${task} = ${lowered}`, possible };
   }
-  if (possible.length > 0) return { kind: 'unknown', reason: `the recorded level is lower than the proposal, and ${possible.join(', ')} name${possible.length === 1 ? 's' : ''} ${task} with no readable Rules: whether a decision lowers it is unknown`, possible };
-  return { kind: 'lower' };
+  if (possible.length > 0) {
+    return { kind: 'unknown', reason: `the recorded level is lower than the proposal, and whether a decision lowers it is unknown: ${possible.map((x) => `${x.path} ${x.why}`).join('; ')}`, possible };
+  }
+  return { kind: 'lower', possible };
 }
 
 export function comparisonText(c: Comparison): string {
@@ -396,19 +504,19 @@ export function comparisonText(c: Comparison): string {
 
 // ---------------------------------------------------------------- the text
 
-/** LLR-039: the plain text `asdlc level --task` prints. */
-export function renderLevel(task: string, p: Proposal, recorded: Level | undefined, c: Comparison): string {
+/** LLR-039: the plain text `asdlc level --task` prints. `notes` are facts the command read itself (an unreadable status.md). */
+export function renderLevel(task: string, p: Proposal, recorded: Level | undefined, c: Comparison, notes: readonly string[] = []): string {
   const out = [`level — ${task}: proposal ${proposalWord(p)}; recorded ${recorded ?? 'unknown'}.`, '', 'Reasons'];
   if (p.reasons.length === 0) out.push(p.kind === 'unknown' ? `  none: ${p.reason}` : '  none: no rule gave a level, so the proposal is D');
   for (const r of p.reasons) out.push(`  ${r.text}`);
   out.push('', 'Facts read');
-  for (const f of p.facts) out.push(`  ${f}`);
+  for (const f of [...notes, ...p.facts]) out.push(`  ${f}`);
   out.push('', 'Not judged by the tool');
   for (const n of NOT_JUDGED) out.push(`  ${n}`);
-  if (p.unknown.length > 0 || (c.kind === 'unknown' && c.possible.length > 0)) {
+  if (p.unknown.length > 0 || c.possible.length > 0) {
     out.push('', 'Unknown');
     for (const u of p.unknown) out.push(`  ${u}`);
-    if (c.kind === 'unknown') for (const d of c.possible) out.push(`  ${d}: names ${task} and gives no readable Rules (→ bookkeeper)`);
+    for (const d of c.possible) out.push(`  ${d.path}: ${d.why} (→ bookkeeper)`);
   }
   out.push('', 'Recorded', `  ${comparisonText(c)}`);
   return `${out.join('\n')}\n`;

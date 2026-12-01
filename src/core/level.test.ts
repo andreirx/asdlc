@@ -2,7 +2,7 @@
  * T-024: the pure policy of `level` on plain facts (LLR-036 … LLR-039 and their corrections; DDD-003). No repository.
  */
 import type { ImportFact, SourceFacts } from './depgraph.js';
-import { compareLevel, irreversibleItems, NAMES_NO_MODULE_NOW, overlap, proposalWord, proposeLevel, readSeverity, renderLevel, scopePathNames, failureModesFilesToRead, type DecisionText, type FileRead, type LevelInput, type Proposal } from './level.js';
+import { compareLevel, irreversibleItems, NAMES_NO_MODULE_NOW, NO_FILES, overlap, proposalWord, proposeLevel, readSeverity, renderLevel, scopePathNames, failureModesFilesToRead, type DecisionsRead, type DecisionText, type FileRead, type LevelInput, type Proposal } from './level.js';
 import { linesOutsideFences } from './record.js';
 import { buildGraph } from './depgraph.js';
 
@@ -24,10 +24,11 @@ const LLR031 = {
 const WITH_CRITICAL = { ...LLR031, 'src/critical/x.ts': [], 'src/critical/y.ts': [], 'src2/a.ts': [] } as Record<string, (string | null)[]>;
 const DIRS = new Set(['src', 'src/a', 'src/a/b', 'src/d', 'lib', 'types', 'docs', 'docs/release', 'src/critical', 'src2', 'new1']);
 
-function input(scope: string[] | undefined, opts: { source?: SourceFacts; levels?: string | FileRead; fm?: Record<string, string | FileRead> } = {}): LevelInput {
+function input(scope: string[] | undefined, opts: { source?: SourceFacts; levels?: string | FileRead; fm?: Record<string, string | FileRead>; kindUnknown?: Record<string, string> } = {}): LevelInput {
   const levelsFile: FileRead = opts.levels === undefined ? { kind: 'absent' } : typeof opts.levels === 'string' ? { kind: 'text', text: opts.levels } : opts.levels;
   const failureModes = new Map<string, FileRead>(Object.entries(opts.fm ?? {}).map(([k, v]) => [k, typeof v === 'string' ? { kind: 'text', text: v } : v]));
-  return { scope: scope?.map((given) => ({ given, isExistingDirectory: DIRS.has(given.replace(/\/$/, '')) })), source: opts.source ?? facts(LLR031), levelsFile, failureModes };
+  const paths = scope?.map((given) => ({ given, isExistingDirectory: !opts.kindUnknown?.[given] && DIRS.has(given.replace(/\/$/, '')), ...(opts.kindUnknown?.[given] ? { kindUnknown: opts.kindUnknown[given]! } : {}) }));
+  return { scope: paths ?? { unknown: NO_FILES }, source: opts.source ?? facts(LLR031), levelsFile, failureModes, decisions: { texts: [], unreadable: [] } };
 }
 const lvl = (p: Proposal): string => proposalWord(p);
 const why = (p: Proposal): string => p.reasons.map((r) => r.text).join('\n');
@@ -69,7 +70,7 @@ describe('LLR-036: the change level judges', () => {
   });
   it('no Files: the proposal is unknown, "task.md names no Files"', () => {
     const p = proposeLevel(input(undefined));
-    expect(p).toMatchObject({ kind: 'unknown', reason: 'task.md names no Files' });
+    expect(p).toMatchObject({ kind: 'unknown', reason: NO_FILES });
   });
 });
 
@@ -195,29 +196,30 @@ describe('LLR-038: the proposal', () => {
 
 describe('LLR-039: the comparison and the text', () => {
   const dec = (path: string, text: string): DecisionText => ({ path, text });
+  const ds = (...texts: DecisionText[]): DecisionsRead => ({ texts, unreadable: [] });
   const B = proposeLevel(input(['src/a/x.ts']));
   it('lower, lowered, not lowered by another task, a possible member, a raise', () => {
-    expect(compareLevel(B, 'C', [], 'T-9')).toEqual({ kind: 'lower' });
-    expect(compareLevel(B, 'C', [dec('process/input/decisions/DEC-001.md', 'Rules: gate T-9 merge approved, level T-9 = C\n')], 'T-9')).toEqual({ kind: 'lowered', decision: 'process/input/decisions/DEC-001.md', rule: 'level T-9 = C' });
-    expect(compareLevel(B, 'C', [dec('d/DEC-002.md', 'Rules: level T-90 = C\n')], 'T-9')).toEqual({ kind: 'lower' });
-    const possible = compareLevel(B, 'C', [dec('d/DEC-003.md', 'The owner lowers T-9 to C.\n')], 'T-9');
-    expect(possible).toMatchObject({ kind: 'unknown', possible: ['d/DEC-003.md'] });
-    expect(compareLevel(B, 'A', [], 'T-9')).toEqual({ kind: 'at-least' });
+    expect(compareLevel(B, 'C', ds(), 'T-9')).toMatchObject({ kind: 'lower' });
+    expect(compareLevel(B, 'C', ds(dec('process/input/decisions/DEC-001.md', 'Rules: gate T-9 merge approved, level T-9 = C\n')), 'T-9')).toMatchObject({ kind: 'lowered', decision: 'process/input/decisions/DEC-001.md', rule: 'level T-9 = C' });
+    expect(compareLevel(B, 'C', ds(dec('d/DEC-002.md', 'Rules: level T-90 = C\n')), 'T-9')).toMatchObject({ kind: 'lower' });
+    const possible = compareLevel(B, 'C', ds(dec('d/DEC-003.md', 'The owner lowers T-9 to C.\n')), 'T-9');
+    expect(possible).toMatchObject({ kind: 'unknown', possible: [{ path: 'd/DEC-003.md' }] });
+    expect(compareLevel(B, 'A', ds(), 'T-9')).toMatchObject({ kind: 'at-least' });
   });
   it('an unreadable Level: unknown; a lower bound judged against what it could give', () => {
-    expect(compareLevel(B, undefined, [], 'T-9').kind).toBe('unknown');
+    expect(compareLevel(B, undefined, ds(), 'T-9').kind).toBe('unknown');
     const atLeastD = proposeLevel(input(['src/d/y.ts'], { source: facts({ ...LLR031, 'lib/v.ts': ['./gone.js'] }) }));
-    expect(compareLevel(atLeastD, 'D', [], 'T-9').kind).toBe('unknown');
-    expect(compareLevel(atLeastD, 'B', [], 'T-9').kind).toBe('at-least');
+    expect(compareLevel(atLeastD, 'D', ds(), 'T-9').kind).toBe('unknown');
+    expect(compareLevel(atLeastD, 'B', ds(), 'T-9').kind).toBe('at-least');
   });
   it('round 4: rule 1 through the comparison', () => {
     const a = proposeLevel(input(['src/'], { source: facts(WITH_CRITICAL), levels: 'irreversible:\n  - src/critical/\n' }));
     expect(lvl(a)).toBe('A');
-    expect(compareLevel(a, 'B', [], 'T-9')).toEqual({ kind: 'lower' });
-    expect(compareLevel(a, 'B', [dec('d/DEC-004.md', 'Rules: level T-9 = B\n')], 'T-9').kind).toBe('lowered');
+    expect(compareLevel(a, 'B', ds(), 'T-9')).toMatchObject({ kind: 'lower' });
+    expect(compareLevel(a, 'B', ds(dec('d/DEC-004.md', 'Rules: level T-9 = B\n')), 'T-9').kind).toBe('lowered');
   });
   it('the text: opening line, the sections in order, Unknown only when there is something', () => {
-    const t = renderLevel('T-9', B, 'C', compareLevel(B, 'C', [], 'T-9'));
+    const t = renderLevel('T-9', B, 'C', compareLevel(B, 'C', ds(), 'T-9'));
     expect(t.split('\n')[0]).toBe('level — T-9: proposal B; recorded C.');
     const order = ['Reasons', 'Facts read', 'Not judged by the tool', 'Recorded'].map((h) => t.split('\n').indexOf(h));
     expect(order).toEqual([...order].sort((x, y) => x - y));
@@ -225,13 +227,91 @@ describe('LLR-039: the comparison and the text', () => {
     expect(t).toContain('the recorded level is lower than the proposal, and no decision lowers it');
     expect(t).toContain('levels.md rule 2 (A)');
     const u = proposeLevel(input(['src/a/x.ts'], { fm: { [FM]: 'Severity: C\n' } }));
-    expect(renderLevel('T-9', u, 'C', compareLevel(u, 'C', [], 'T-9'))).toContain('\nUnknown\n');
-    expect(renderLevel('T-9', B, 'C', compareLevel(B, 'C', [], 'T-9'))).toBe(t);
+    expect(renderLevel('T-9', u, 'C', compareLevel(u, 'C', ds(), 'T-9'))).toContain('\nUnknown\n');
+    expect(renderLevel('T-9', B, 'C', compareLevel(B, 'C', ds(), 'T-9'))).toBe(t);
   });
 });
 
 describe('DDD-003 D-5: one fence reader keeps line numbers', () => {
   it('lines outside fences, with their numbers', () => {
     expect(linesOutsideFences('a\n```\nb\n```\nc\n~~~~\nd\n')).toEqual([{ line: 1, text: 'a' }, { line: 5, text: 'c' }]);
+  });
+});
+
+describe('R-T-024-1: corrections', () => {
+  const dec = (path: string, text: string): DecisionText => ({ path, text });
+  const ds = (texts: DecisionText[], extra: Partial<DecisionsRead> = {}): DecisionsRead => ({ texts, unreadable: [], ...extra });
+  const crlf = (t: string): string => t.replace(/\n/g, '\r\n');
+
+  it('change 1: LF and CRLF read the same: severity, its line numbers, the fenced example, the irreversible list', () => {
+    const t = '# src\n\n## Stale\nSeverity: C\n## Missing\nSeverity: A\n```\nSeverity: D\n```\n';
+    expect(readSeverity(crlf(t))).toEqual(readSeverity(t));
+    expect(readSeverity(crlf(t))).toMatchObject({ kind: 'exact', level: 'A', sections: [{ heading: '## Stale', line: 3, severities: [{ level: 'C', line: 4 }] }, { heading: '## Missing', line: 5 }] });
+    const levels = '# Levels\n\nirreversible:\n  - src/critical/\n\nParameters\n';
+    expect(irreversibleItems(crlf(levels))).toEqual(irreversibleItems(levels));
+    const p = (text: string) => proposeLevel(input(['src/'], { source: facts(WITH_CRITICAL), levels: text }));
+    expect(lvl(p(crlf(levels)))).toBe('A');
+    expect(p(crlf(levels)).reasons).toEqual(p(levels).reasons);
+  });
+
+  it('change 2 (decision of task.md): an unreadable levels.md is an unread item that could give A; it settles nothing below A', () => {
+    const p = proposeLevel(input(['src/a/x.ts'], { levels: { kind: 'unreadable', reason: 'EACCES: permission denied' } }));
+    expect(lvl(p)).toBe('at least B');
+    expect(p.kind === 'level' && p.lowerBound?.couldGive).toBe('A');
+    expect(p.unknown.join()).toContain('process/input/levels.md could not be read (EACCES: permission denied)');
+    expect(compareLevel(p, 'B', ds([]), 'T-9').kind).toBe('unknown');
+    expect(compareLevel(p, 'A', ds([]), 'T-9').kind).toBe('at-least');
+    expect(compareLevel(p, 'C', ds([]), 'T-9').kind).toBe('lower'); // below the proven B: settled by the readable facts
+    const absent = proposeLevel(input(['src/a/x.ts'], { levels: { kind: 'absent' } }));
+    expect(lvl(absent)).toBe('B'); // confirmed absence: rule 1 gives nothing
+  });
+
+  it('change 2: a path whose kind could not be read is settled by the graph where it can be, otherwise named as unread', () => {
+    const dir = proposeLevel(input(['src'], { kindUnknown: { src: 'EACCES' } }));
+    expect(lvl(dir)).toBe('B');
+    expect(dir.facts.join()).toContain('the graph lists source files under it');
+    const file = proposeLevel(input(['src/d/y.ts'], { kindUnknown: { 'src/d/y.ts': 'EACCES' } }));
+    expect(lvl(file)).toBe('D');
+    expect(file.facts.join()).toContain('the graph lists it as a source file');
+    const none = proposeLevel(input(['zzz'], { kindUnknown: { zzz: 'EACCES' } }));
+    expect(lvl(none)).toBe('at least D');
+    expect(none.kind === 'level' && none.lowerBound?.couldGive).toBe('A');
+    expect(none.unknown.join()).toContain('zzz: its kind could not be read (EACCES)');
+  });
+
+  it('change 2: a decision not read, or a folder not listed, is not proof that no decision lowers the level', () => {
+    const B = proposeLevel(input(['src/a/x.ts']));
+    const unread = compareLevel(B, 'C', ds([], { unreadable: [{ path: 'process/input/decisions/DEC-019.md', reason: 'EACCES' }] }), 'T-9');
+    expect(unread.kind).toBe('unknown');
+    expect(unread.kind === 'unknown' && unread.reason).toContain('process/input/decisions/DEC-019.md could not be read (EACCES)');
+    expect(compareLevel(B, 'C', ds([], { unlisted: 'EACCES' }), 'T-9')).toMatchObject({ kind: 'unknown', possible: [{ path: 'process/input/decisions', why: 'could not be listed (EACCES)' }] });
+    const settled = compareLevel(B, 'C', ds([dec('d/DEC-001.md', 'Rules: level T-9 = C\n')], { unreadable: [{ path: 'd/DEC-002.md', reason: 'EACCES' }] }), 'T-9');
+    expect(settled).toMatchObject({ kind: 'lowered', possible: [{ path: 'd/DEC-002.md' }] });
+  });
+
+  it('change 3: a rule naming the task with an unreadable level is a possible member; every possible member is listed whatever the verdict', () => {
+    const B = proposeLevel(input(['src/a/x.ts']));
+    const damaged = compareLevel(B, 'C', ds([dec('d/DEC-005.md', 'Rules: level T-9 = Z\n')]), 'T-9');
+    expect(damaged).toMatchObject({ kind: 'unknown', possible: [{ path: 'd/DEC-005.md', why: expect.stringContaining('"level T-9 = Z"') }] });
+    const beside = compareLevel(B, 'C', ds([dec('d/DEC-005.md', 'Rules: level T-9 = Z\n'), dec('d/DEC-006.md', 'Rules: level T-9 = C\n')]), 'T-9');
+    expect(beside).toMatchObject({ kind: 'lowered', decision: 'd/DEC-006.md', possible: [{ path: 'd/DEC-005.md' }] });
+    expect(compareLevel(B, 'C', ds([dec('d/DEC-007.md', 'Rules: level T-90 = Z\n')]), 'T-9')).toMatchObject({ kind: 'lower', possible: [] });
+    const D = proposeLevel(input(['src/d/y.ts']));
+    const prose = compareLevel(D, 'D', ds([dec('d/DEC-008.md', 'The owner keeps T-9 at D.\n')]), 'T-9');
+    expect(prose).toMatchObject({ kind: 'at-least', possible: [{ path: 'd/DEC-008.md', why: 'names T-9 and gives no readable Rules' }] });
+    expect(renderLevel('T-9', D, 'D', prose)).toContain('\nUnknown\n  d/DEC-008.md: names T-9 and gives no readable Rules (→ bookkeeper)');
+  });
+
+  it('change 4: the output names each section with its lines, and each unresolved import with its file and line', () => {
+    const sev = proposeLevel(input(['src/a/x.ts'], { fm: { [FM]: '## Stale\nSeverity: C\n## Missing\nSeverity: B\n' } }));
+    expect(lvl(sev)).toBe('B');
+    expect(sev.facts).toEqual(expect.arrayContaining([`${FM}: "## Stale" (line 1): Severity C (line 2)`, `${FM}: "## Missing" (line 3): Severity B (line 4)`]));
+    const imports = new Map<string, readonly ImportFact[]>([...facts(LLR031).imports, ['demo/src.ts', [{ specifier: './gone.js', line: 7 }, { specifier: null, line: 13 }]]]);
+    const p = proposeLevel(input(['src/d/y.ts'], { source: { ...facts(LLR031), sourceFiles: [...Object.keys(LLR031), 'demo/src.ts'], imports } }));
+    expect(lvl(p)).toBe('at least D');
+    const text = renderLevel('T-9', p, 'D', compareLevel(p, 'D', ds([]), 'T-9'));
+    expect(text).toContain("demo/src.ts:7: './gone.js' resolves to no source file");
+    expect(text).toContain('demo/src.ts:13: the specifier is not a single string literal');
+    expect(text).toMatch(/Recorded\n  unknown: .*demo\/src\.ts:7.*demo\/src\.ts:13/);
   });
 });

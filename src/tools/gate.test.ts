@@ -902,6 +902,50 @@ describe('gate (T-004)', () => {
       expect((await gate()).result?.checks.map((c) => c.name)).not.toContain('level against dependency reach');
     });
 
+    it('R-T-024-1 change 1: a CRLF levels.md gives the same finding as its LF form (the review\'s false pass)', async () => {
+      await passingTask({ levels: '# Levels\r\n\r\nirreversible:\r\n  - src/critical/\r\n' });
+      await write('src/critical/x.ts', 'export const x = 1;\n');
+      const f = (await gate()).result?.findings.find((x) => x.id === `${T}:level`);
+      expect(f?.text).toMatch(/^level C is lower than the proposal A of asdlc level \(levels\.md rule 1/);
+    });
+
+    it('R-T-024-1 change 3: a damaged rule for T-9 is unknown, never a finding; every possible decision is listed whatever the verdict', async () => {
+      await passingTask();
+      await twoModules();
+      await write('process/input/decisions/DEC-003.md', `Rules: level ${T} = Z\n\nThe owner keeps T-9 low.\n`);
+      let o = await gate();
+      expect(o.result?.checks.find((c) => c.name === 'level')?.result).toBe('unknown');
+      expect(o.result?.unknown).toContainEqual({ record: 'process/input/decisions/DEC-003.md', key: 'Rules' });
+      expect(o.result?.findings.map((x) => x.id)).not.toContain(`${T}:level`);
+      await write('process/input/decisions/DEC-004.md', `Rules: level ${T} = C\n\nThe owner lowers T-9 to C.\n`);
+      o = await gate();
+      expect(o.result?.checks.find((c) => c.name === 'level')?.result).toBe('pass');
+      expect(o.result?.unknown).toContainEqual({ record: 'process/input/decisions/DEC-003.md', key: 'Rules' });
+      await rm(join(repo, 'process/input/decisions/DEC-003.md'));
+      await rm(join(repo, 'process/input/decisions/DEC-004.md'));
+      await write(`${TASK}/task.md`, TASK_MD);
+      await rm(join(repo, 'src/b'), { recursive: true }); // back to the passing fixture: one module, D proposed
+      await write('process/input/decisions/DEC-005.md', `The owner keeps ${T} where it is.\n`);
+      o = await gate();
+      expect(o.result?.checks.find((c) => c.name === 'level')?.result).toBe('pass');
+      expect(o.result?.unknown).toContainEqual({ record: 'process/input/decisions/DEC-005.md', key: 'Rules' });
+    });
+
+    it('R-T-024-1 change 2: an unreadable lowering decision makes the check unknown, not a finding', async () => {
+      if (process.getuid?.() === 0) return; // root reads a mode-000 file
+      await passingTask();
+      await twoModules();
+      const dec = join(repo, 'process/input/decisions/DEC-019.md');
+      await write('process/input/decisions/DEC-019.md', `Rules: level ${T} = C\n\nLowered.\n`);
+      expect((await levelCheck())?.result).toBe('pass');
+      await chmod(dec, 0o000);
+      try {
+        const o = await gate();
+        expect(o.result?.checks.find((c) => c.name === 'level')).toMatchObject({ result: 'unknown', detail: expect.stringContaining('DEC-019.md could not be read') });
+        expect(o.result?.findings.map((x) => x.id)).not.toContain(`${T}:level`);
+      } finally { await chmod(dec, 0o644); }
+    });
+
     it('REQ-6 through the gate: a scope that contains an irreversible item proposes A', async () => {
       await passingTask({ levels: '# Levels\n\nirreversible:\n  - src/critical/\n' });
       await write('src/critical/x.ts', 'export const x = 1;\n');

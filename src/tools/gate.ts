@@ -130,7 +130,7 @@ export async function gatherFacts(root: string, task: string, now: string): Prom
     inputChanges: await inputChanges(root, runs, now),
     decisions: await records(root, `${INPUT_DIR}/decisions`, (n) => n.endsWith('.md') && n !== 'README.md'),
     waivers: await records(root, `${INPUT_DIR}/waivers`, (n) => /^W-.*\.md$/.test(n)),
-    level: await gatherLevelInput(root, filesKnown ? headerList(taskHeader, 'Files') : undefined),
+    level: await gatherLevelInput(root, task),
     impact: await readFile(join(root, impactFileOf(task)), 'utf-8').then(
       (text) => ({ path: impactFileOf(task), text }),
       (cause: { code?: unknown; message?: unknown }) => (['ENOENT', 'ENOTDIR'].includes(String(cause.code)) ? undefined : { path: impactFileOf(task), unreadable: String(cause.message ?? cause).split('\n')[0] ?? 'unknown error' })),

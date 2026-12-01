@@ -488,10 +488,11 @@ export function evaluateGate(f: GateFacts): GateResult {
   // finding is a criterion of the task's first transition out of proposed at its recorded level.
   {
     const proposal = proposeLevel(f.level);
-    const cmp = compareLevel(proposal, level, f.decisions, T);
+    const cmp = compareLevel(proposal, level, f.level.decisions, T);
     const first: State = level === 'D' ? 'built' : 'specified';
     for (const file of proposal.unknownSeverityFiles) unknown.push({ record: file, key: 'Severity' });
-    if (cmp.kind === 'unknown') for (const d of cmp.possible) unknown.push({ record: d, key: 'Rules' });
+    // Every possible lowering decision is listed whatever the verdict (R-T-024-1 change 3).
+    for (const d of cmp.possible) unknown.push({ record: d.path, key: d.path.endsWith('.md') ? 'Rules' : 'decision files (not listed)' });
     const shown = `proposal ${proposalWord(proposal)}, recorded ${level}`;
     if (cmp.kind === 'at-least') check('level', first, 'pass', `${shown}: the recorded level is at least the proposal`);
     else if (cmp.kind === 'lowered') check('level', first, 'pass', `${shown}: lowered by ${cmp.decision} (${cmp.rule})`);

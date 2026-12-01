@@ -315,3 +315,32 @@ The two helper scripts live in a temporary folder, removed with the clone; each 
 
 - F-040 point 3, R-T-027-1 change 5, the unescaped C matcher: as recorded in round 6.
 - task.md still has no `Tests` line (the manager's).
+
+## Round 8, revise (run T-027-builder-8), 2026-12-01, after R-T-027-3
+
+Baseline: HEAD d273680 (state `revise`). Already in the working tree before this run, not this run's work:
+`process/output/tasks/T-027/runs/T-027-builder-8.md` (untracked, written by run-role).
+
+The disposition (task.md): one line, the residual of R-T-027-2 change 1. The rule: the folding result decides whether
+a path is inside the repository (`insideRepository` returns false for an absolute path and for one `foldPath` cannot
+fold inside), not the start of its spelling.
+
+### Changes
+
+- `src/core/trace.ts`: `insideRepository` uses `foldPath`.
+- `src/core/trace.test.ts`: `./../a.test.ts` and `sub/../../a.test.ts` are outside, `sub/../src/a.test.ts` is inside.
+- `src/tools/gate.test.ts`: one case at the gathering boundary — both escaping spellings are recorded "not a path inside
+  the repository … not read" (no lookup), the check `unknown`, no trace finding; `sub/../src/a.test.ts` links.
+- Records: LLR-051 dated entry.
+
+### Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Suite | `npm test` (through bash, exit kept) | pass | 36 suites, 592 tests passed, exit 0 | EXECUTED | `process/verification/outputs/T-027/revise4-test.txt` |
+| Typecheck | `npm run typecheck` | exit 0 | exit 0 | EXECUTED | `process/verification/outputs/T-027/revise4-typecheck.txt` |
+| The gate of every task, before and after | `npx tsx gate-all.mts <clone>` before and after, then `npx tsx compare.mts` (temporary clone, fixed clock) | no new finding | 37 tasks, 0 changed, 0 new findings | EXECUTED | `process/verification/outputs/T-027/revise4-gate-compare.txt` |
+| The task's exit: `asdlc trace --task T-026` at B | same clone | the same body as round 7 | the same, byte for byte (`diff` without the first line) | EXECUTED | `process/verification/outputs/T-027/revise4-live-trace-T-026.txt` |
+
+The failure before the fix is the reviewer's reproduction (R-T-027-3: one lookup and five false findings for
+`./../example.test.ts`); this run did not reproduce it on the old code.

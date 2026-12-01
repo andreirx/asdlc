@@ -146,7 +146,8 @@ export function repoPath(path: string): string {
  * is reported as written and never read, so no other file's text is credited to it.
  */
 export function insideRepository(path: string): boolean {
-  return !path.startsWith('/') && path !== '..' && !path.startsWith('../');
+  // the folding decides, not the start of the spelling: `./../x` and `sub/../../x` leave the repository (R-T-027-3)
+  return !path.startsWith('/') && foldPath(path) !== undefined;
 }
 
 /**

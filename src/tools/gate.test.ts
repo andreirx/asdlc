@@ -1613,6 +1613,18 @@ describe('gate (T-004)', () => {
       expect((await traceCheck()).ids).toEqual([`${T}:trace:test:src/a.test.ts`]);
     });
 
+    it('R-T-027-3, gathered: Tests "./../example.test.ts sub/../../example.test.ts" is never looked up: unknown, no trace finding; "sub/../src/a.test.ts" folds inside and links', async () => {
+      await passingTask();
+      await write(`${TASK}/task.md`, TASK_MD.replace('Tests: src/a.test.ts', 'Tests: ./../example.test.ts sub/../../example.test.ts'));
+      await setStatus('accepted', 'B');
+      const facts = (await gatherFacts(repo, T, '2026-11-30T12:00:00.000Z'))!;
+      const outside = { kind: 'unreadable', reason: 'not a path inside the repository (absolute, or leaving it); not read' };
+      expect([...facts.traceDepth.testFiles]).toEqual([['./../example.test.ts', outside], ['sub/../../example.test.ts', outside]]);
+      expect(await traceCheck()).toMatchObject({ result: 'unknown', ids: [] });
+      await write(`${TASK}/task.md`, TASK_MD.replace('Tests: src/a.test.ts', 'Tests: sub/../src/a.test.ts'));
+      expect(await traceCheck()).toMatchObject({ result: 'pass', ids: [], detail: 'LLR-901 → src/a.ts → src/a.test.ts' });
+    });
+
     it('R-T-027-2 change 2, gathered: Tests: unknown opens no file named unknown at B and A, and the C read is not run at B; at C the result is unchanged', async () => {
       await passingTask({ committed: { unknown: "it('unrelated', () => {});\n" } });
       await write(`${TASK}/task.md`, TASK_MD.replace('Tests: src/a.test.ts', 'Tests: unknown'));

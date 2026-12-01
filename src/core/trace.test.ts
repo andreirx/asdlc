@@ -346,6 +346,8 @@ describe('T-027 core/trace (LLR-051, LLR-052, LLR-053)', () => {
 
     it('change 1: an absolute or repository-escaping Tests path is kept as written, and is not a repository path', () => {
       expect([insideRepository('src/a.test.ts'), insideRepository('/src/a.test.ts'), insideRepository('../a.test.ts'), insideRepository('..')]).toEqual([true, false, false, false]);
+      // R-T-027-3: the folding decides — a path that leaves the repository after folding is outside, one that folds back inside is not
+      expect([insideRepository('./../a.test.ts'), insideRepository('sub/../../a.test.ts'), insideRepository('sub/../src/a.test.ts')]).toEqual([false, false, true]);
       expect(testsListedAtDepth('Tests: /src/a.test.ts ./src/b.test.ts ../c.test.ts\n')).toEqual(['/src/a.test.ts', 'src/b.test.ts', '../c.test.ts']);
     });
 

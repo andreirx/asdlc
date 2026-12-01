@@ -1,0 +1,32 @@
+# T-027 revise 4: asdlc trace --task T-026 (the task's exit), temporary clone with this round's src change applied
+
+$ npx tsx src/cli/asdlc.ts trace --task T-026
+# Trace — T-026 (level B: HLR → LLR → code → test)
+
+Written by `asdlc trace`; rewritten at each run. A link is a fact: the file names the requirement. It is not proof
+that the code implements it or that the test's assertions check it; the trace verifier judges that.
+
+The change: since the start commit c79952cf7df6b5f705c6fe20f5d0a6c8c8c1ecc4.
+
+| Requirement | HLR | Code naming it | Test files naming it | Chain |
+|---|---|---|---|---|
+| T-026 (the task) | HLR-000 | — | src/tools/gate.test.ts | linked |
+| LLR-048 | HLR-000 | src/core/gate.ts | src/tools/gate.test.ts | linked |
+| LLR-049 | HLR-000 | src/core/gate.ts | src/tools/gate.test.ts | linked |
+| LLR-050 | HLR-000 | src/core/gate.ts | src/tools/gate.test.ts | linked |
+
+## Derived (reported upward)
+
+- Code with no requirement of the task: src/cli/asdlc.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/record.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/trace.ts:1 — flagged derived
+- Code with no requirement of the task: src/tools/depgraph.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/gate.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/impact.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/trace.ts:1 — not flagged derived
+- Test with no requirement: src/core/record.test.ts:27 'a record with no header, a damaged header, or extra keys reads without error' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:33 'a line the bookkeeper appended later in the record fills a missing key only' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:39 'a bookkeeper block quoted inside a fenced example is prose' — not flagged derived
+
+Written to process/verification/trace/T-026.md.
+exit 0

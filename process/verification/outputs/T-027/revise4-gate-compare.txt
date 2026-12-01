@@ -1,0 +1,5 @@
+# T-027 revise 4 (R-T-027-3): the gate of every task, before (HEAD d273680) and after this round's src change, same clone, fixed clock; per task: exit, finding ids, trace check
+
+## before.txt → after.txt
+37 tasks; 0 changed; 0 new finding(s).
+

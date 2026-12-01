@@ -17,3 +17,15 @@ T-025 for tests that do name their LLR (`describe('LLR-040: …'`), because `tex
 The manager takes the rebuttal: at B and A the step from LLR to test is LLR-011's link, computed once and used for
 the row and for the findings; the other steps use `textNamesId`; D-5 gets the rebutter's sentence that says so and
 names the known difference. `textNamesId` is not changed in this task. Design approval is not asked now (DEC-012).
+
+## 2026-12-01 — the manager: disposition of F-040 (corrects the entry above)
+
+The entry above kept `textNamesId` unchanged. The build shows the cost: accepted T-035 gets a false
+`trace:nocode:LLR-046` (the code says `// LLR-046: both halves …`), and 319 test cases under a
+`describe('LLR-nnn: …')` title are listed as tests with no requirement. The rebutter's option (a) is taken now: an id
+followed by `:` and then white space or the end of the text names the id; an id followed by `:` and another character
+(`T-9:trace…`, a finding id) still does not. One rule, in `textNamesId`, with the LLR that states it corrected by a
+dated entry and the callers of `textNamesId` checked for a changed result on this repository's records (the gate of
+every task before and after, stored). After it, the step from LLR to test at B and A can use `textNamesId` too, as the
+challenger asked, if the stored comparison shows no new finding; otherwise it stays LLR-011's link. This round comes
+before the review.

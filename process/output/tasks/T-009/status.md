@@ -1,4 +1,4 @@
-State: verified
+State: accepted
 Level: C
 Owner: none
 Builder conversation: 0a1c7f43-c95f-45c4-a40c-a362a6fdcfe7
@@ -18,3 +18,4 @@ Log:
 - 2026-11-30 built → reviewed (run T-009-reviewer-4 through run-role, codex/gpt-6.2-astra: R-T-009-4, Result approved for the candidate of builder run T-009-builder-5; one non-blocking follow-up, the usage text of `asdlc stop`, appended to F-023; Tests line added by the manager; bookkeeper, trace, then the trace-verifier)
 - 2026-11-30 reviewed → verified (run T-009-trace-verifier-1 through run-role, codex/gpt-6.1-sol: V-trace-T-009-1, Result verified for the current candidate; waits for the owner's merge decision)
 - 2026-11-30 stays verified (gate: 16 evidence findings on the test report. Thirteen name an output that exists, in the form `…/name.txt` that the gate does not read — finding F-024, task T-020. Three, lines 27, 28 and 75, are claims quoted in the report with no stored file. Asked of the owner with the merge decision)
+- 2026-12-01 verified → accepted (the owner's merge decision DEC-010-merge-T-009.md, human-2026-12-01-10-51.txt; waivers W-016, W-017, W-018 for report lines 27, 28, 75; 13 evidence findings stay counted until T-020 corrects the gate, F-024)

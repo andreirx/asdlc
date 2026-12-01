@@ -564,3 +564,8 @@ and what the next session must know.
 - **`assignments.md` is read on every gate run.** The gate lists it as unknown (`reviewer (Default column)`) only at
   B or A, and only before an approved deciding review exists. A fresh repository whose template table has no reviewer
   pair will see that entry on every B task in progress.
+
+2026-12-01 (T-026 implement, correction to the line above). The words "A fresh repository whose template table has no
+reviewer pair will see that entry on every B task in progress" are wrong: `template/process/input/assignments.md`
+line 14 names `codex / gpt-6.1-sol` for the reviewer. The entry appears only where the owner removed or emptied that
+cell, or removed the file.

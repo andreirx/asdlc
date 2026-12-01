@@ -1,0 +1,49 @@
+# T-027 specify baseline (1ecda22, 2026-12-01T17:48:04Z)
+
+## 1. T-026: Start commit c79952cf7df6b5f705c6fe20f5d0a6c8c8c1ecc4; changed source/test files since then (LLR-041 reading, tracked):
+- src/core/gate.ts : names of T-026's requirements: LLR-048 LLR-049 LLR-050 T-026 
+- src/tools/gate.test.ts : names of T-026's requirements: LLR-048 LLR-049 LLR-050 T-026 
+- src/tools/gate.ts : names of T-026's requirements: T-026 
+
+## 2. LLR files whose text holds 'DERIVED PROPOSAL':
+process/output/llr/LLR-031.md
+
+## 3. Parent lines of all LLRs (distinct values):
+  50 Parent: HLR-000
+
+## 4. test calls (it/test) in src/tools/gate.test.ts whose own line names no LLR-/T-/HLR- id (rough line grep, enclosing describe not considered):
+56
+
+## 5. describe calls in src/tools/gate.test.ts that name no id:
+95:  describe('the passing task', () => {
+433:  describe('the other oracles', () => {
+
+## 6. textNamesId (src/core/record.ts) on review-correction words (npx tsx, EXECUTED):
+"R-T-026-1 change 1"  names T-026: false
+"(T-026)"             names T-026: true
+"gate (T-004)"        names T-004: true
+src/tools/gate.ts names T-026 only as "R-T-026-1 change 1" (line 126): by textNamesId it names no requirement of
+T-026, so at B it is a changed source file listed as derived (no finding at B).
+
+## 7. Every it/test call of src/tools/gate.test.ts lies inside describe('gate (T-004)', …) (line 39), so by the
+inherited-title rule each test case names T-004, a task with a record: none is a test with no requirement.
+
+## 8. Today's trace and gate trace check of T-026 (level B, traced at C depth), in a temporary clone of HEAD (EXECUTED):
+$ npx tsx src/cli/asdlc.ts trace --task T-026
+# Trace — T-026 (level C: task → test)
+
+Written by `asdlc trace`; rewritten at each run. A link is a fact: the test file names the requirement. It is not
+proof that the test's assertions check it; the trace verifier judges that.
+
+| Requirement | Test files naming it | Link |
+|---|---|---|
+| T-026 (the task) | src/tools/gate.test.ts | linked |
+| LLR-048 | src/tools/gate.test.ts | linked |
+| LLR-049 | src/tools/gate.test.ts | linked |
+| LLR-050 | src/tools/gate.test.ts | linked |
+
+Written to process/verification/trace/T-026.md.
+exit 0
+$ npx tsx src/cli/asdlc.ts gate --task T-026 | grep "| trace"
+| trace | verified | pass | LLR-048 → src/tools/gate.test.ts; LLR-049 → src/tools/gate.test.ts; LLR-050 → src/tools/gate.test.ts |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-026-1.md: Result verified, current candidate, newest |

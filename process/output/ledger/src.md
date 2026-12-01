@@ -585,3 +585,13 @@ cell, or removed the file.
 - **At B and A, "independence not shown" needs every run file read.** A run file that cannot be read may be the one
   that placed the review, so the check is then `unknown`. A session that sees "could not be read and may have"
   repairs the file's permissions (or the bookkeeper the record), then reruns the gate.
+
+2026-12-01 (T-027 specify, the trace at B and A). What the next session must know before it designs and builds:
+
+- **Two granularities on purpose.** Forward links (LLR → code, LLR → test) are file-level, as LLR-011's; the reverse
+  direction reads test cases (jest `it`/`test` with their enclosing `describe` titles), because one test file holds
+  many tasks' tests (LLR-052). A test case linked to any existing requirement is not "a test with no requirement".
+- **`textNamesId` does not see "T-026" in "R-T-026-1".** Review-correction comments do not name the task; a changed
+  file that names its task only that way is listed as derived (`specify-baseline.txt` §6).
+- **The `DERIVED` flag is a capital whole word, not `textNamesId`**, which refuses "DERIVED:" (LLR-052).
+- **The reverse direction is a finding at A only;** at B it is listed (LLR-053, point 1 of the specify report).

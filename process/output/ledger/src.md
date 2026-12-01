@@ -579,3 +579,9 @@ cell, or removed the file.
   in `acceptance`, the word is still taken as a value (F-039).
 - **No builder run at all is `unknown` at B and A**, never `pass`. A level-B task reviewed before any builder run
   record exists cannot pass independence.
+
+2026-12-01 (T-026 revise round 2, after R-T-026-2). What the code does not say:
+
+- **At B and A, "independence not shown" needs every run file read.** A run file that cannot be read may be the one
+  that placed the review, so the check is then `unknown`. A session that sees "could not be read and may have"
+  repairs the file's permissions (or the bookkeeper the record), then reruns the gate.

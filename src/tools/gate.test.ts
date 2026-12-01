@@ -1276,15 +1276,36 @@ describe('gate (T-004)', () => {
         expect(once(o.result?.unknown, REVIEWER1, 'Conversation')).toBe(1);
       });
 
-      it('change 3: with no placing run, a builder run without Model is still listed beside the "not shown" finding', async () => {
+      it('change 3 (and R-T-026-2 change 2): with no placing run, a builder run without Model or Conversation is still listed beside the "not shown" finding', async () => {
         await passingTask();
         await setStatus('accepted', 'B');
         await unlink(join(repo, REVIEWER1));
-        await write(BUILDER1, builderRun().replace(/^Model: .*\n/m, ''));
+        await write(BUILDER1, builderRun('fresh unknown', 'unknown'));
         const o = await gate();
         expect(o.result?.findings.map((x) => x.id)).toEqual([`${T}:independence:R-T-9-1`]);
         expect(o.result?.findings[0]?.text).toMatch(/independence not shown/);
         expect(once(o.result?.unknown, BUILDER1, 'Model')).toBe(1);
+        expect(once(o.result?.unknown, BUILDER1, 'Conversation')).toBe(1);
+      });
+
+      it('R-T-026-2 change 1: the placing run file cannot be read → unknown and listed once, not "not shown"; all files readable and none placed it → the finding, and a waiver clears it', async () => {
+        await passingTask();
+        await setStatus('accepted', 'B');
+        await chmod(join(repo, REVIEWER1), 0o000);
+        try {
+          const o = await gate();
+          expect(o.result?.findings).toEqual([]);
+          expect(o.code).toBe(0);
+          expect(o.result?.checks.find((c) => c.name === 'independence')).toMatchObject({ result: 'unknown', detail: `no readable run record placed ${REVIEW}; ${REVIEWER1} could not be read and may have` });
+          expect(once(o.result?.unknown, REVIEWER1, '(file could not be read)')).toBe(1);
+        } finally { await chmod(join(repo, REVIEWER1), 0o644); }
+        await write(REVIEWER1, reviewerRun().replace(/^The role's final message.*\n/m, ''));
+        const r = await gate();
+        expect(r.result?.findings.map((x) => x.id)).toEqual([`${T}:independence:R-T-9-1`]);
+        expect(r.result?.findings[0]?.text).toMatch(/independence not shown/);
+        expect(r.code).toBe(1);
+        await write('process/input/waivers/W-001.md', `Finding: ${T}:independence:R-T-9-1\n\nThe owner reviewed T-9 in person.\n`);
+        expect((await gate()).code).toBe(0);
       });
 
       it('the same rule before a review (LLR-050): a run file that cannot be read is listed beside the warning', async () => {

@@ -1,0 +1,37 @@
+# Live gate after T-026 revise round 2 — a clone of HEAD 94809b3 in /tmp/T-026-live.*, with this run's src/core/gate.ts and src/tools/gate.ts copied in (and T-026's run records); the clone was removed after
+
+## npx tsx src/cli/asdlc.ts gate --task T-023
+exit 0
+State accepted · Level B · current candidate af0b6ad78139cd4dbea6d7db176844c1a8ba786a+f191aea2d67821a2bdffced7f20d05f3b5a2e82ae1a954da1fb011ee7507945c (builder run T-023-builder-7)
+| independence | reviewed | pass | R-T-023-3: separate session 01a231c7-8168-7613-8f57-26582f59ec6a; model gpt-6.2-astra, used by no builder run of T-023 |
+
+## npx tsx src/cli/asdlc.ts gate --task T-024
+exit 0
+State accepted · Level B · current candidate 1a1b4e0037b0c505bde591d55e9c9fcc46ee1cd1+8645c9631c6f04737720a9c6237dd8e741c5280727073bacf21d94994927ee7a (builder run T-024-builder-8)
+| independence | reviewed | pass | R-T-024-3: separate session 01a23244-f787-7811-a91b-d04e9e7f205d; model gpt-6.2-astra, used by no builder run of T-024 |
+
+## npx tsx src/cli/asdlc.ts gate --task T-025
+exit 0
+State accepted · Level B · current candidate 7758593412c3908440663e9350732dc5d748ed8a+03b7c30f41fd6f58ba92be716f6373425b9754d1d0058921103500ef1bd7f762 (builder run T-025-builder-7)
+| independence | reviewed | pass | R-T-025-3: separate session 01a23211-a086-7f80-afc2-18a2b6b3262b; model gpt-6.2-astra, used by no builder run of T-025 |
+
+## npx tsx src/cli/asdlc.ts gate --task T-035
+exit 0
+State accepted · Level B · current candidate 2217f6c64ecd40357c1ccde00e604879312c246d+d43fbc1d4a094fe69bddd6c5acf2752d6b32cda25a87d2b5caf71dd64778e7f5 (builder run T-035-builder-3)
+| independence | reviewed | pass | R-T-035-1: separate session 01a2326d-0805-7c33-92f4-f1a291751409; model gpt-6.1-sol, used by no builder run of T-035 |
+
+## npx tsx src/cli/asdlc.ts gate --task T-036
+exit 0
+State accepted · Level B · current candidate 68805dbfc963ee59f19376daf23716c1d414b172+53b6a8b931788dd2142cc45937a8e7cb276a94b4d86f89b6dc6b3db69505f36a (builder run T-036-builder-4)
+| independence | reviewed | pass | R-T-036-1: separate session 01a2328c-54d1-72f1-ae19-018593370fe3; model gpt-6.1-sol, used by no builder run of T-036 |
+
+## npx tsx src/cli/asdlc.ts gate --task T-026
+exit 0
+State revise · Level B · current candidate c79952cf7df6b5f705c6fe20f5d0a6c8c8c1ecc4+f00c98ed77b99c41cd688fb51397fea24745c0a62cc2a0f7948e42a8e815be80 (builder run T-026-builder-5)
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+
+## T-036 with T-036-reviewer-1.md made unreadable (chmod 000) in the clone — R-T-026-2 change 1
+exit 0 (--enforce)
+| independence | reviewed | unknown | no readable run record placed process/verification/reviews/R-T-036-1.md; process/output/tasks/T-036/runs/T-036-reviewer-1.md could not be read and may have |
+- process/output/tasks/T-036/runs/T-036-reviewer-1.md: (file could not be read)
+lines naming the finding T-036:independence: 0

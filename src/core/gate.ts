@@ -485,13 +485,19 @@ export function evaluateGate(f: GateFacts): GateResult {
     const builderIds = new Set<string>(builderRuns.map((r) => conversationId(headerValue(head(r), 'Conversation'))).filter((x): x is string => x !== undefined));
     const statusBuilder = headerValue(status, 'Builder conversation');
     if (statusBuilder && statusBuilder.toLowerCase() !== 'none') builderIds.add(statusBuilder);
-    if (BA) listRunEvidence(placer);
+    if (BA) {
+      listRunEvidence(placer);
+      // R-T-026-2 change 2: a builder conversation that cannot be read is listed also when no run placed the review.
+      for (const r of builderRuns) if (conversationId(headerValue(head(r), 'Conversation')) === undefined) unknown.push({ record: r.path, key: 'Conversation' });
+    }
     // The reviewer half (LLR-010 at C; LLR-048 at B and A). Its findings are made here; its result is reported below.
     const reviewerHalf = ((): Half => {
       if (!placer) {
         // A reviewer run that did not finish may have placed it before its record was finished (ledger, correction 10).
         const unfinished = f.runs.filter((r) => (roleAt(r) === undefined || roleAt(r) === 'reviewer') && headerValue(head(r), 'Ended') === undefined);
         if (unfinished.length > 0) return { result: 'unknown', detail: `no finished run record placed ${approved.path}; ${unfinished.map((r) => r.path).join(', ')} did not finish and may have` };
+        // R-T-026-2 change 1: at B and A, a run file that could not be read may be the one that placed the review.
+        if (BA && f.unreadableRuns.length > 0) return { result: 'unknown', detail: `no readable run record placed ${approved.path}; ${f.unreadableRuns.join(', ')} could not be read and may have` };
         find(`independence:${rid}`, 'reviewed', `independence not shown: no run record placed ${approved.path}`);
         return { result: 'finding', detail: `${rid}: not shown` };
       }

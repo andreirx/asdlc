@@ -188,3 +188,42 @@ were removed.
 - The unreadable-file tests use `chmod 000`. Run as root, the file stays readable and those two tests would fail. The
   suite already uses `chmod` the same way.
 - The same weakness at C and in `acceptance`: F-039, not corrected here.
+
+## Round 6, revise (run T-026-builder-6), 2026-12-01, after R-T-026-2 (revise, two corrections of the same class)
+
+Baseline: HEAD 94809b3. Already in the working tree before this run, not this run's work:
+`process/output/tasks/T-026/runs/T-026-builder-6.md` (untracked, written by run-role).
+
+The rule of round 5 is unchanged. These are its two remaining instances, both in the no-placer path at B and A.
+It is recorded in DDD-006, correction of this date.
+
+### Files changed and why
+
+- `src/core/gate.ts`
+  - The no-placer path at B and A: a run file that could not be read makes the reviewer half `unknown`, not "not
+    shown" (R-T-026-2 change 1).
+  - The approved-review listing at B and A: each builder run's unreadable `Conversation` is listed before the
+    placing run is looked for (R-T-026-2 change 2).
+- `src/tools/gate.test.ts`
+  - The no-placer listing test now also asserts the builder's `Conversation` once (change 2).
+  - A new test sets the two cases side by side (change 1). In one, the placing file cannot be read: `unknown`,
+    listed once, `--enforce` 0. In the other, every file is readable and none placed the review: the finding,
+    `--enforce` 1, cleared by a waiver.
+- `process/output/design/DDD-006-independence-b-a.md`: a dated correction.
+
+### Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| The two tests fail on round 5's code | a worktree of HEAD 94809b3 with the new `gate.test.ts`; `npm test -s -- src/tools/gate.test.ts -t R-T-026-1` | the two tests of R-T-026-2 fail; the eight earlier tests pass | 2 failed, 8 passed | EXECUTED | `process/verification/outputs/T-026/revise-2-baseline.txt` |
+| Full suite | `npm test -s` | every suite passes; no expectation weakened | 34 suites, 512 tests passed (511 + 1 new), exit 0 | EXECUTED | `process/verification/outputs/T-026/revise-2-test-full.txt` |
+| Types | `npm run -s typecheck` | exit 0 | exit 0 | EXECUTED | `process/verification/outputs/T-026/revise-2-typecheck.txt` |
+| Live gate, and the reviewer's reproduction | `npx tsx src/cli/asdlc.ts gate --task <T>` in a temporary clone for T-023, T-024, T-025, T-035, T-036 and T-026. Then T-036 with `T-036-reviewer-1.md` set to `chmod 000`, with `--enforce`. | B tasks pass; T-026 not evaluated; the T-036 reproduction gives `unknown`, the file listed once, no finding, exit 0 | as expected | EXECUTED | `process/verification/outputs/T-026/revise-2-live-gate.txt` |
+
+The temporary roots `/tmp/T-026-base` (a git worktree, removed with `git worktree remove`) and `/tmp/T-026-live.*`
+were removed.
+
+### Not run, gaps
+
+Unchanged from round 5. Coverage of changed lines was NOT RUN (no coverage tool yet, T-028). The `chmod 000` tests
+assume the suite does not run as root. F-039 is in T-031.

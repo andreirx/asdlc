@@ -190,3 +190,15 @@ decisions above are corrected as follows; the rest stands.
   that cannot be read is listed there too.
 
 Not changed: C and D (LLR-048 P-1). The same weakness at C and in `acceptance` is F-039.
+
+## 2026-12-01 — correction (run T-026-builder-6, revise, after R-T-026-2)
+
+Two more instances of the rule of the correction above (task.md, disposition of R-T-026-2). No new fact.
+
+- **D-2, the no-placer path.** At B and A, when no readable run record placed the review and a run file could not be
+  read, the reviewer half is `unknown`: "no readable run record placed <review>; <files> could not be read and may
+  have". The file is listed once, as before. The finding "independence not shown", and its waiver for a human review,
+  remain for the case where every run file was read and none placed the review.
+- **D-2, the listing.** At B and A, a builder run's `Conversation` that cannot be read is listed before the
+  placing run is looked for, so the no-placer path lists it too. The LLR-050 warning block does not list it: the
+  warning does not read conversations.

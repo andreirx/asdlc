@@ -48,8 +48,8 @@ the role prompts, the input skeletons and the empty record folders). It writes t
 refreshed and kept.
 
 When you run `init` again on the same repository, it keeps your files: `AGENTS.md`, `docs/VISION.md` and everything
-under `process/input/`. `--force` overwrites them with the template's skeletons. It always refreshes the prompts and
-`PROCESS.md` (this is the upgrade), and it does not touch your records.
+under `process/input/`. `--force` overwrites them with the template's skeletons. It always refreshes the template's other files
+(the prompts, `PROCESS.md`, the README of each record folder): this is the upgrade. It does not touch your records.
 
 Next, fill the files under `process/input/` that `init` names: `hlr/` (your high-level requirements),
 `conception.md`, `levels.md`, `assignments.md` (provider and model per role) and `procedure.md` (how to test,

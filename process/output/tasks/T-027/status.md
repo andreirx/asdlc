@@ -1,4 +1,4 @@
-State: reviewed
+State: accepted
 Level: B
 Owner: none
 Builder conversation: d95a7425-119b-4a48-900a-27252689978f
@@ -24,3 +24,4 @@ Log:
 - 2026-12-01 revise → built (run T-027-builder-8 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-027-3, the one line; builder commit e533770; bookkeeper, then the review)
 - 2026-12-01 built → reviewed (run T-027-reviewer-4 through run-role, codex/gpt-6.2-astra, continued: R-T-027-4, Result approved for the candidate of builder run T-027-builder-8; Tests line added by the manager; bookkeeper, trace, then the trace-verifier)
 - 2026-12-01 stays reviewed (run T-027-trace-verifier-1 through run-role: V-trace-T-027-1, Result findings, one: TRACE-1, three tests of src/core/record.test.ts that predate this task name no requirement and are not flagged derived; every link of T-027's own requirements is assessed present and correct; no builder round: the three tests are bootstrap tests, for T-034)
+- 2026-12-01 reviewed → accepted (DEC-027-merge-T-027.md, transcribed under DEC-012; waiver W-032 for the three bootstrap tests, which go to T-034; F-040 closed)

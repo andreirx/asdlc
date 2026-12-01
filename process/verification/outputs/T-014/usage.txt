@@ -1,0 +1,22 @@
+Usage:
+  asdlc init <target> [--force]                     install the template; record prompt digests in process/VERSION
+  asdlc doctor [<target>]                           is the target ready? (reports; never fails)
+  asdlc orient --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--record <path>] [--content | --accounting] [--root <dir>]
+  asdlc run-role --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--fresh] [--again] [--dry-run] [--assignment <column word>] [--root <dir>]
+        launches that one role through the provider assignments.md names; --run names the run a bookkeeper summarizes;
+        --fresh starts a new provider conversation; --again asks for another run when nothing changed; --dry-run prints the command.
+        ASDLC_RUN_LEASE_SECONDS sets the length of the run and working-tree locks (default 300; renewed while the role runs).
+        The time limit is the Timeouts sentence of process/input/assignments.md (20 min when it cannot be read). A run past it
+        is not stopped: its run record and "lock status <runId>" say so, with its newest activity.
+  asdlc stop <runId> [--root <dir>]                 stops one run: says what it stops, sends SIGTERM to its run-role, which
+        stops the provider and records Outcome: cancelled. Exit 0 cancelled; 1 nothing stopped, the run ended
+        by itself first, or still held after 30 s.
+  asdlc lock take <name> --owner <who> [--hours <n>] | renew <name> --token <t> [--hours <n>] | release <name> --token <t> | status <name>   [--root <dir>]
+        <name> is a task id, "worktree" or a run id
+  asdlc gate --task <T-###> [--enforce] [--root <dir>]
+        evaluates the task against its level; prints and writes process/verification/gate/<T>.md; never moves the task.
+        Exit 0; with --enforce, 1 when a finding is not waived. A format problem is "unknown", never a failure.
+  asdlc trace --task <T-###> [--root <dir>]          task → test links (level C); writes process/verification/trace/<T>.md
+        roles: manager builder reviewer req-verifier trace-verifier coverage-verifier challenger rebutter bookkeeper
+        purposes: specify design implement revise re-review review verify
+exit=0

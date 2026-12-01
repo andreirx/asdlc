@@ -1,0 +1,158 @@
+# T-014 install, end to end — the README's Install commands, run as written (bash 3.2.57(1)-release)
+# Date: 2026-12-01T12:15:20Z; node v22.21.1; npm 10.9.4; git version 2.50.1 (Apple Git-155)
+# Temporary root: /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-sJS1 (deleted at the end)
+# One substitution: the clone source is the local repository at the implementing commit, not github.com
+# (the commit is not pushed). <clone> and <target> are filled in; the alias is the README's line.
+
+$ git clone <local repo> asdlc
+exit=0
+implementing commit in the clone: 78e770da3b8a2416d1c048fab82e2c61b983a0da
+$ npm ci
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+
+added 285 packages in 1s
+exit=0
+$ npm run build
+> asdlc@0.1.0 build
+> tsc
+
+exit=0
+$ alias asdlc="node /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-sJS1/asdlc/dist/cli/asdlc.js"
+
+# the target: a fresh git init repository
+git init target exit=0
+
+$ asdlc   (no arguments: the usage text)
+Usage:
+  asdlc init <target> [--force]                     install the template; record prompt digests in process/VERSION
+  asdlc doctor [<target>]                           is the target ready? (reports; never fails)
+  asdlc orient --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--record <path>] [--content | --accounting] [--root <dir>]
+  asdlc run-role --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--fresh] [--again] [--dry-run] [--assignment <column word>] [--root <dir>]
+        launches that one role through the provider assignments.md names; --run names the run a bookkeeper summarizes;
+        --fresh starts a new provider conversation; --again asks for another run when nothing changed; --dry-run prints the command.
+        ASDLC_RUN_LEASE_SECONDS sets the length of the run and working-tree locks (default 300; renewed while the role runs).
+        The time limit is the Timeouts sentence of process/input/assignments.md (20 min when it cannot be read). A run past it
+        is not stopped: its run record and "lock status <runId>" say so, with its newest activity.
+  asdlc stop <runId> [--root <dir>]                 stops one run: says what it stops, sends SIGTERM to its run-role, which
+        stops the provider and records Outcome: cancelled. Exit 0 cancelled; 1 nothing stopped, the run ended
+        by itself first, or still held after 30 s.
+  asdlc lock take <name> --owner <who> [--hours <n>] | renew <name> --token <t> [--hours <n>] | release <name> --token <t> | status <name>   [--root <dir>]
+        <name> is a task id, "worktree" or a run id
+  asdlc gate --task <T-###> [--enforce] [--root <dir>]
+        evaluates the task against its level; prints and writes process/verification/gate/<T>.md; never moves the task.
+        Exit 0; with --enforce, 1 when a finding is not waived. A format problem is "unknown", never a failure.
+  asdlc trace --task <T-###> [--root <dir>]          task → test links (level C); writes process/verification/trace/<T>.md
+        roles: manager builder reviewer req-verifier trace-verifier coverage-verifier challenger rebutter bookkeeper
+        purposes: specify design implement revise re-review review verify
+exit=0
+
+$ asdlc init <target>
+asdlc 0.1.0 installed into /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T/T-014-install-sJS1/target
+  installed: 38  refreshed: 0  kept (yours): 0
+Next: fill process/input/ (hlr/, conception.md, levels.md, assignments.md, procedure.md), then `asdlc doctor`.
+exit=0
+
+$ asdlc doctor <target>
+asdlc doctor — /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T/T-014-install-sJS1/target
+  ok   AGENTS.md present
+  ok   process/PROCESS.md present
+  ok   process/prompts/system.md present
+  ok   process/prompts/packs.md present
+  ok   process/VERSION present
+  ok   AGENTS.md is 65 lines (limit 120)
+  ok   11 prompts match their recorded digests
+  ok   input/levels.md filled
+  ok   .gitignore ignores process/.local/
+  ok   no JSON or YAML under process/
+  gap  input/hlr is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/conception.md is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/assignments.md is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/procedure.md is still the skeleton — the human writes it, or says it and the manager places it
+4 gaps — reported, nothing stops.
+exit=0
+
+# the tree init wrote
+./.gitignore
+./AGENTS.md
+./docs/VISION.md
+./process/.gitignore
+./process/input/assignments.md
+./process/input/conception.md
+./process/input/decisions/README.md
+./process/input/failure-modes/README.md
+./process/input/hlr/README.md
+./process/input/levels.md
+./process/input/procedure.md
+./process/input/README.md
+./process/input/waivers/README.md
+./process/output/design/README.md
+./process/output/findings/README.md
+./process/output/ledger/README.md
+./process/output/llr/README.md
+./process/output/README.md
+./process/output/sessions/README.md
+./process/output/tasks/README.md
+./process/PROCESS.md
+./process/prompts/packs.md
+./process/prompts/roles/bookkeeper.md
+./process/prompts/roles/builder.md
+./process/prompts/roles/challenger.md
+./process/prompts/roles/coverage-verifier.md
+./process/prompts/roles/manager.md
+./process/prompts/roles/rebutter.md
+./process/prompts/roles/req-verifier.md
+./process/prompts/roles/reviewer.md
+./process/prompts/roles/trace-verifier.md
+./process/prompts/system.md
+./process/tools/README.md
+./process/verification/coverage/README.md
+./process/verification/gate/README.md
+./process/verification/README.md
+./process/verification/reviews/README.md
+./process/verification/trace/README.md
+./process/VERSION
+
+# .gitignore of the target
+# asdlc: only the local trail is ignored
+process/.local/
+
+# init again keeps the owner's files: AGENTS.md is changed, then init runs again
+$ asdlc init <target>
+asdlc 0.1.0 installed into /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T/T-014-install-sJS1/target
+  installed: 0  refreshed: 26  kept (yours): 11
+  kept AGENTS.md
+  kept docs/VISION.md
+  kept process/input/README.md
+  kept process/input/assignments.md
+  kept process/input/conception.md
+  kept process/input/decisions/README.md
+  kept process/input/failure-modes/README.md
+  kept process/input/hlr/README.md
+  kept process/input/levels.md
+  kept process/input/procedure.md
+  kept process/input/waivers/README.md
+Next: fill process/input/ (hlr/, conception.md, levels.md, assignments.md, procedure.md), then `asdlc doctor`.
+exit=0
+AGENTS.md last line after the second init: owner line
+
+# the commands the mode parts name, in the target (no task exists there; no provider is launched)
+$ asdlc orient --role manager --task T-001 --root <target>
+Role manager · task T-001 · state unknown · level unknown
+
+Pack (4 files, 62,112 bytes) — context accounting (PROCESS.md §8: run-role stores it in the run record; a manager session copies it into its own summary):
+```csv
+exit=0
+$ asdlc gate --task T-001 --root <target>
+gate: no task record at process/output/tasks/T-001/status.md
+exit=2
+$ asdlc trace --task T-001 --root <target>
+trace: no task record at process/output/tasks/T-001/status.md
+exit=2
+$ asdlc lock status T-001 --root <target>
+Lock T-001: free.
+exit=0
+$ asdlc run-role --role builder --task T-001 --dry-run --root <target>
+Not launched (builder on T-001): no task record at process/output/tasks/T-001/status.md.
+exit=0
+
+# temporary root deleted: yes

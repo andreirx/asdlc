@@ -1,0 +1,31 @@
+# T-014 — each asdlc command and flag the README names, against the usage text (process/verification/outputs/T-014/usage.txt)
+# README at commit 78e770da3b8a2416d1c048fab82e2c61b983a0da
+
+asdlc doctor <target>  →  command ok;
+asdlc gate --task <T-###>  →  command ok; --task:ok
+asdlc gives a repository   →  command MISSING;
+asdlc init <target>  →  command ok;
+asdlc lock  →  command ok; action::ok
+asdlc lock status <name>  →  command ok; action:status:ok
+asdlc lock take <T-###> --owner <who>  →  command ok; --owner:ok action:take:ok
+asdlc orient --role manager --task <T-###>  →  command ok; --role:ok --task:ok
+asdlc run-role --role <role> --task <T-###> --purpose <purpose>  →  command ok; --role:ok --task:ok --purpose:ok
+asdlc stop  →  command ok;
+asdlc stop <runId>  →  command ok;
+asdlc trace --task <T-###>  →  command ok; --task:ok
+
+# Also named: bare `asdlc` (no arguments prints the usage text) — exit line of usage.txt: exit=0
+
+# Note: the line "asdlc gives a repository" is the README's opening sentence (prose), not a command.
+# Every flag named anywhere in the README, standalone or in a command:
+--force ok
+--fresh ok
+--owner ok
+--purpose ok
+--role ok
+--run ok
+--task ok
+# Where each standalone flag sits in the usage text:
+2:  asdlc init <target> [--force]                     install the template; record prompt digests in process/VERSION
+4:  asdlc orient --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--record <path>] [--content | --accounting] [--root <dir>]
+5:  asdlc run-role --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--fresh] [--again] [--dry-run] [--assignment <column word>] [--root <dir>]

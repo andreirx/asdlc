@@ -1,0 +1,26 @@
+# T-014 — task states at commit 78e770da3b8a2416d1c048fab82e2c61b983a0da (the State: line of each status.md), and whether the README names each non-accepted task
+T-000  accepted  README mentions: 0
+T-001  accepted  README mentions: 0
+T-002  accepted  README mentions: 0
+T-003  accepted  README mentions: 0
+T-004  accepted  README mentions: 0
+T-005  proposed  README mentions: 1
+T-006  proposed  README mentions: 2
+T-007  accepted  README mentions: 0
+T-008  accepted  README mentions: 0
+T-009  accepted  README mentions: 0
+T-010  accepted  README mentions: 0
+T-011  proposed  README mentions: 1
+T-012  built  README mentions: 0
+T-013  accepted  README mentions: 0
+T-014  specified  README mentions: 0
+T-015  proposed  README mentions: 1
+T-016  proposed  README mentions: 1
+T-017  proposed  README mentions: 1
+T-018  proposed  README mentions: 2
+T-019  proposed  README mentions: 0
+T-020  accepted  README mentions: 0
+
+# open findings named in the README
+F-013: Status: open — six points from the T-003 build wait for the owner's word; none stops the review of T  README mentions: 2
+F-023: Status: open — for the manager; an adjacent defect, outside T-009's rule (LLR-024 keeps the direct-c  README mentions: 1

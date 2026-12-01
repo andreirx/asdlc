@@ -23,3 +23,12 @@ does around a role run is not in the manager prompt. The change of this task, an
 `process/prompts/roles/manager.md`, the same in the template copy, that states the eight points F-027 lists (items
 1, 2, 3, 4, 6, 8, 12, 13), each in one or two lines, as the practice stands in the status logs and commits of T-008,
 T-009 and T-020. The two copies stay identical. No test file: the check is a reading against F-027's eight points.
+
+## 2026-12-01 — the manager: disposition of R-T-005-1
+
+R-T-005-1 asks for one change: each item within one or two source lines, because this statement and F-027 say "one or
+two lines". Not taken. "One or two lines" was the manager's word for "short"; it was never a count of source lines.
+LLR-027's "one or two sentences" is the meaning, and the eight items as written satisfy it. Shortening them to a line
+count would remove content the resume test showed is needed. The reviewer confirms that all eight points are present
+and match LLR-027, that the two copies are identical and that nothing else changed. No revise round. The reviewer is
+asked to give its result with this disposition.

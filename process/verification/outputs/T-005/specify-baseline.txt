@@ -1,0 +1,64 @@
+T-005 specify round, baseline at 7946b15, 2026-12-01T12:27Z
+
+$ diff process/prompts/roles/manager.md template/process/prompts/roles/manager.md; echo exit $?
+exit 0
+
+$ grep -n "^## " process/prompts/roles/manager.md
+8:## Each session
+30:## Do exactly what was asked for
+40:## Judgement, in order
+57:## Questions to the human
+71:## Never
+
+$ grep -n -E "purpose|State:|commit|Tests|Ended|lock status|--task|S-<date>" process/prompts/roles/manager.md
+27:6. Before stopping, write `process/output/sessions/S-<date>-manager.md`: tasks touched, transitions
+65:that folder: copy the files in unchanged, commit them with your records, and remove the subject's folder
+67:task). A proposal that was not adopted is deleted too; it stays in git history, so the commit that
+74:correction the human states for a file there you make yourself, exactly as stated, in its own commit that names the
+exit 0
+
+$ purpose of each builder/reviewer run record of T-008, T-009, T-014, T-020 (grep -m1 -o "purpose [a-z-]*")
+T-008-builder-1: purpose specify
+T-008-builder-2: purpose implement
+T-008-builder-3: purpose revise
+T-008-reviewer-1: (none)
+T-008-reviewer-2: purpose re-review
+T-009-builder-1: purpose specify
+T-009-builder-2: purpose implement
+T-009-builder-3: purpose revise
+T-009-builder-4: purpose revise
+T-009-builder-5: purpose revise
+T-009-reviewer-1: (none)
+T-009-reviewer-2: purpose re-review
+T-009-reviewer-3: purpose re-review
+T-009-reviewer-4: purpose re-review
+T-014-builder-1: purpose specify
+T-014-builder-2: purpose implement
+T-014-builder-3: purpose revise
+T-014-reviewer-1: (none)
+T-014-reviewer-2: purpose re-review
+T-020-builder-1: purpose specify
+T-020-builder-2: purpose implement
+T-020-reviewer-1: (none)
+
+$ git log --format="%h %s" | grep "T-020 manager records"
+9d0a806 T-020 manager records: bookkeeper summary S-T-020-trace-verifier-1
+1b866c1 T-020 manager records: trace verification V-trace-T-020-1, state verified, gate results of T-020 and T-009
+bba90d2 T-020 manager records: bookkeeper summary S-T-020-reviewer-1
+c8e428d T-020 manager records: review R-T-020-1 (approved), state reviewed, Tests line, trace output
+8b05f4b T-020 manager records: bookkeeper summary S-T-020-builder-2
+4f69fe8 T-020 manager records: run T-020-builder-2, state built
+518ee6c T-020 manager records: bookkeeper summary S-T-020-builder-1
+bb03f0c T-020 manager records: run T-020-builder-1, state specified
+
+$ grep -n "Tests line" process/output/tasks/T-0{08,09,20}/status.md
+process/output/tasks/T-008/status.md:14:- 2026-11-30 built → reviewed (run T-008-reviewer-2 through run-role, codex/gpt-6.1-sol, continued: 
+process/output/tasks/T-020/status.md:12:- 2026-12-01 built → reviewed (run T-020-reviewer-1 through run-role, codex/gpt-6.1-sol: R-T-020-1, 
+process/output/tasks/T-009/status.md:18:- 2026-11-30 built → reviewed (run T-009-reviewer-4 through run-role, codex/gpt-6.2-astra: R-T-009-4
+
+$ npx tsx src/cli/asdlc.ts (usage: run-role and lock lines)
+  asdlc run-role --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--fresh] [--again] [--dry-run] [--assignment <column word>] [--root <dir>]
+        is not stopped: its run record and "lock status <runId>" say so, with its newest activity.
+  asdlc stop <runId> [--root <dir>]                 stops one run: says what it stops, sends SIGTERM to its run-role, which
+  asdlc lock take <name> --owner <who> [--hours <n>] | renew <name> --token <t> [--hours <n>] | release <name> --token <t> | status <name>   [--root <dir>]
+        purposes: specify design implement revise re-review review verify

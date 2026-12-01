@@ -1,4 +1,4 @@
-State: verified
+State: accepted
 Level: B
 Owner: none
 Builder conversation: a62a57ab-7cf6-4502-a5ab-17220b0ed204
@@ -17,3 +17,4 @@ Log:
 - 2026-12-01 designed → built (run T-036-builder-4 through run-role, claude/claude-opus-5-5, purpose implement; builder commit 38baf52; the manager measured T-024's reviewer pack at 165,877 characters, diff item 831; bookkeeper, then the reviewer)
 - 2026-12-01 built → reviewed (run T-036-reviewer-1 through run-role, codex/gpt-6.1-sol: R-T-036-1, Result approved for the candidate of builder run T-036-builder-4; the reviewer read the change through the commands of its pack; Tests line added by the manager; bookkeeper, trace, then the trace-verifier)
 - 2026-12-01 reviewed → verified (run T-036-trace-verifier-1 through run-role: V-trace-T-036-1, Result verified for the current candidate)
+- 2026-12-01 verified → accepted (DEC-025-merge-T-036.md, transcribed under DEC-012)

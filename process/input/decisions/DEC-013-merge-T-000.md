@@ -1,0 +1,3 @@
+Rules: gate T-000 merge approved
+
+2026-12-01. Question: is T-000 (the process documents of S0, S1 and S1r, written by the manager session before the tools existed) accepted on main? Ruling: accepted (the owner, human-2026-11-30-21-34.txt: what was built before the builder existed is accepted if it works; human-2026-12-01-14-09.txt, DEC-012). Reason: the documents are the process every later task ran under; reviews R-T-000-1 and R-T-000-2 were resolved by S1r; the gate findings come from the bootstrap and are waived (W-020 to W-024). The bootstrap exception F-008 ends with this. Transcribed by the manager in the form of DEC-001.

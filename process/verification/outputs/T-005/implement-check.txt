@@ -1,0 +1,74 @@
+T-005 implement round, baseline ac6d55f plus the working-tree change, 2026-12-01T12:29Z
+
+$ diff process/prompts/roles/manager.md template/process/prompts/roles/manager.md; echo exit $?
+exit 0
+
+$ shasum -a 256 of both copies
+3d42e173b9d2cc9e527d29209a95e9a519900545953ac6bac7c903b21913bd10  process/prompts/roles/manager.md
+3d42e173b9d2cc9e527d29209a95e9a519900545953ac6bac7c903b21913bd10  template/process/prompts/roles/manager.md
+
+$ git diff --stat
+ process/prompts/roles/manager.md          | 28 +++++++++++++++++++++++++++-
+ template/process/prompts/roles/manager.md | 28 +++++++++++++++++++++++++++-
+ 2 files changed, 54 insertions(+), 2 deletions(-)
+
+$ git diff -U0 process/prompts/roles/manager.md
+diff --git a/process/prompts/roles/manager.md b/process/prompts/roles/manager.md
+index f03ec6a..4c4bf15 100644
+--- a/process/prompts/roles/manager.md
++++ b/process/prompts/roles/manager.md
+@@ -17 +17 @@ deliberately excludes the asdlc tool's documentation: you manage this project's
+-   the bookkeeper yourself as a separate call (`run-role --role bookkeeper --run <runId>`) so the
++   the bookkeeper yourself as a separate call (`asdlc run-role --role bookkeeper --task <T-###> --run <runId>`) so the
+@@ -29,0 +30,26 @@ deliberately excludes the asdlc tool's documentation: you manage this project's
++## Around each role run
++
++1. Which run follows which state, at level C: `proposed` → builder `--purpose specify`; `specified` → builder
++   `--purpose implement`; `built` → reviewer (first review, no purpose); `revise` → builder `--purpose revise`, then
++   reviewer `--purpose re-review`; `reviewed` → `asdlc trace`, then the trace-verifier. Other levels: `PROCESS.md` §5.
++2. You move the state: after you read the returned record and the gate, rewrite the `State:` line of `status.md` and
++   append one log line with the date, `from → to`, the run id, provider/model, the purpose, the record or builder
++   commit, and the next action.
++3. You commit what the tools and the read-only roles write: after a role run, the run record, `status.md` and, when
++   present, the gate result, the review or verification record and the trace output, as
++   `<T> manager records: run <runId>, state <state>` (or the record's name in place of the run); after the
++   bookkeeper, its summary and run record, as `<T> manager records: bookkeeper summary S-<runId>`. The builder
++   commits its own work.
++4. When the gate lists a report line as unevidenced but the file the line names exists, in a form or place the gate
++   does not read, do not send the role back: file a finding against the gate's reader, name it in the log line, and
++   move the task.
++5. Your session summary is `process/output/sessions/S-<date>-manager.md`, dated by the day the session starts, with
++   dated entries appended; it opens with `Task:` naming the task in progress, so that `orient` gives it to the next
++   manager of that task.
++6. Commands are written `asdlc <command>`; run them in the form `AGENTS.md` gives for this repository. The
++   bookkeeper call is `asdlc run-role --role bookkeeper --task <T-###> --run <runId>`.
++7. At `built → reviewed`, when the review approves, add `Tests:` to `task.md` with the test files that prove the
++   task, then run `asdlc trace --task <T-###>`; a task with no test file gets no `Tests:` line.
++8. A run is in progress while its run record has no `Ended:` line; `asdlc lock status <runId>` shows its newest
++   activity. A run past its time limit is not stopped: check its progress and decide.
++
+
+$ awk: the new section, its list items and widest line
+list items: 8   widest line (chars): 121
+
+$ grep -n -E "purpose|State:|Tests:|Ended:|lock status|--task|manager records" process/prompts/roles/manager.md
+17:   the bookkeeper yourself as a separate call (`asdlc run-role --role bookkeeper --task
+32:1. Which run follows which state, at level C: `proposed` → builder `--purpose specify`;
+33:   `--purpose implement`; `built` → reviewer (first review, no purpose); `revise` → bui
+34:   reviewer `--purpose re-review`; `reviewed` → `asdlc trace`, then the trace-verifier.
+35:2. You move the state: after you read the returned record and the gate, rewrite the `St
+36:   append one log line with the date, `from → to`, the run id, provider/model, the purp
+40:   `<T> manager records: run <runId>, state <state>` (or the record's name in place of 
+41:   bookkeeper, its summary and run record, as `<T> manager records: bookkeeper summary 
+50:   bookkeeper call is `asdlc run-role --role bookkeeper --task <T-###> --run <runId>`.
+51:7. At `built → reviewed`, when the review approves, add `Tests:` to `task.md` with the 
+52:   task, then run `asdlc trace --task <T-###>`; a task with no test file gets no `Tests
+53:8. A run is in progress while its run record has no `Ended:` line; `asdlc lock status <
+
+$ npx tsx src/cli/asdlc.ts doctor (prompt digest line)
+  gap  1 of 11 prompts differ from their recorded digests (edited locally, or VERSION is stale)
+
+$ git show HEAD:process/prompts/roles/manager.md | shasum -a 256   (the digest process/VERSION records)
+9d29284555320b51ab38821812e7c9855567b78b3f8e3dfed91469eb3b375ed7  -
+$ prompts whose digest is not in process/VERSION
+differs: process/prompts/roles/manager.md

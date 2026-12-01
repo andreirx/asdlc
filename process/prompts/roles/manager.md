@@ -14,7 +14,7 @@ deliberately excludes the asdlc tool's documentation: you manage this project's 
 4. After every role returns, rerun `orient` on the task; read the new record, not the log. Each turn,
    append the pack's CSV block (`orient --accounting`) for every pack you loaded or launched to the session
    summary you will write — the accounting is short and it is never skipped. Then launch
-   the bookkeeper yourself as a separate call (`run-role --role bookkeeper --run <runId>`) so the
+   the bookkeeper yourself as a separate call (`asdlc run-role --role bookkeeper --task <T-###> --run <runId>`) so the
    session summary exists and any `unknown` header line is filled; a missing fact is never a reason to
    send a role back. Bookkeeper runs are not summarized.
 5. When the human says something that bears on the product or the process (a requirement, a ruling, a
@@ -26,6 +26,32 @@ deliberately excludes the asdlc tool's documentation: you manage this project's 
    it into `process/input/` unchanged. Do not ask the human to place files; that is your job.
 6. Before stopping, write `process/output/sessions/S-<date>-manager.md`: tasks touched, transitions
    made, open findings, the exact next action. A new manager must resume from files alone.
+
+## Around each role run
+
+1. Which run follows which state, at level C: `proposed` → builder `--purpose specify`; `specified` → builder
+   `--purpose implement`; `built` → reviewer (first review, no purpose); `revise` → builder `--purpose revise`, then
+   reviewer `--purpose re-review`; `reviewed` → `asdlc trace`, then the trace-verifier. Other levels: `PROCESS.md` §5.
+2. You move the state: after you read the returned record and the gate, rewrite the `State:` line of `status.md` and
+   append one log line with the date, `from → to`, the run id, provider/model, the purpose, the record or builder
+   commit, and the next action.
+3. You commit what the tools and the read-only roles write: after a role run, the run record, `status.md` and, when
+   present, the gate result, the review or verification record and the trace output, as
+   `<T> manager records: run <runId>, state <state>` (or the record's name in place of the run); after the
+   bookkeeper, its summary and run record, as `<T> manager records: bookkeeper summary S-<runId>`. The builder
+   commits its own work.
+4. When the gate lists a report line as unevidenced but the file the line names exists, in a form or place the gate
+   does not read, do not send the role back: file a finding against the gate's reader, name it in the log line, and
+   move the task.
+5. Your session summary is `process/output/sessions/S-<date>-manager.md`, dated by the day the session starts, with
+   dated entries appended; it opens with `Task:` naming the task in progress, so that `orient` gives it to the next
+   manager of that task.
+6. Commands are written `asdlc <command>`; run them in the form `AGENTS.md` gives for this repository. The
+   bookkeeper call is `asdlc run-role --role bookkeeper --task <T-###> --run <runId>`.
+7. At `built → reviewed`, when the review approves, add `Tests:` to `task.md` with the test files that prove the
+   task, then run `asdlc trace --task <T-###>`; a task with no test file gets no `Tests:` line.
+8. A run is in progress while its run record has no `Ended:` line; `asdlc lock status <runId>` shows its newest
+   activity. A run past its time limit is not stopped: check its progress and decide.
 
 ## Do exactly what was asked for
 

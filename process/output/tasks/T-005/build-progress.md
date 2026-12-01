@@ -27,3 +27,30 @@ Open points for the reviewer of LLR-027:
 - Item 5 (session summary) states a rule where practice varied (the 2026-12-01 entries of the first session were
   appended to `S-2026-11-30-manager.md`): one file per session, named by its start date, `Task:` naming the task in
   progress — the form `orient`'s `summary` selector reads (`src/tools/orient.ts`, line 199).
+
+## Round 2, purpose implement (run T-005-builder-2, 2026-12-01)
+
+Baseline: `ac6d55f`. Pre-existing tree change, not mine: `tasks/T-005/runs/T-005-builder-2.md` (run-role).
+
+Change, LLR-027: in `process/prompts/roles/manager.md`, a new section `## Around each role run` after
+`## Each session`, eight list items in the LLR's order (F-027 items 1, 2, 3, 4, 6, 8, 12, 13), each one or two
+sentences; step 4's bookkeeper command becomes `asdlc run-role --role bookkeeper --task <T-###> --run <runId>`, the
+form of item 6. `template/process/prompts/roles/manager.md` is a copy of the file. Nothing else changed.
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| The two copies are identical | `diff process/prompts/roles/manager.md template/process/prompts/roles/manager.md`; `shasum -a 256` of both | no output, exit 0; one digest | no output, exit 0; both `3d42e173…13bd10` | EXECUTED | `process/verification/outputs/T-005/implement-check.txt` |
+| The diff is the section and the step-4 line only | `git diff --stat`; `git diff -U0` on the manager prompt | two files; per file one changed line (17) and one added block | 2 files, 28 +/1 − each; hunks at line 17 and the added lines 30–55 | EXECUTED | `process/verification/outputs/T-005/implement-check.txt` |
+| Eight items in the section | `awk` count of list items under `## Around each role run` | 8 | 8 | EXECUTED | `process/verification/outputs/T-005/implement-check.txt` |
+| Each item against F-027 and the LLR | reading of lines 32–54 against LLR-027 items 1–8 and the evidence in `specify-baseline.txt` | each point present, as practised | 1 purposes by state; 2 `State:` and log line; 3 manager commits and messages; 4 evidence finding with existing file; 5 `S-<date>-manager.md` with `Task:`; 6 `asdlc <command>` and the bookkeeper form; 7 `Tests:` then `asdlc trace`; 8 `Ended:`, `lock status`, past the limit not stopped | INFERRED (inspection) | `process/verification/outputs/T-005/implement-check.txt` (the diff) |
+| The counterexample terms are now present | `grep -n -E "purpose\|State:\|Tests:\|Ended:\|lock status\|--task\|manager records"` | lines in the new section and line 17 | lines 17, 32–36, 40–41, 50–53 | EXECUTED | `process/verification/outputs/T-005/implement-check.txt` |
+| doctor's prompt digests | `npx tsx src/cli/asdlc.ts doctor` | — | `gap 1 of 11 prompts differ from their recorded digests`: `manager.md`, whose `process/VERSION` digest is the baseline file's (`9d2928…`) | EXECUTED | `process/verification/outputs/T-005/implement-check.txt` |
+
+Tests: none, as the task states. `npm test` not run: no code changed.
+
+Open point for the manager: `process/VERSION` records the baseline digest of `manager.md`, so `doctor` reports one
+prompt as differing (a gap, never a failure). `VERSION` is not in this task's Files; earlier prompt edits updated it in
+the manager's commit (b5275a1, 70f2ba3). The new line is
+`3d42e173b9d2cc9e527d29209a95e9a519900545953ac6bac7c903b21913bd10  process/prompts/roles/manager.md`.
+
+Widest new line: 121 characters (item 1's third line); the file's lines before the change reach 118.

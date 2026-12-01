@@ -595,3 +595,10 @@ cell, or removed the file.
   file that names its task only that way is listed as derived (`specify-baseline.txt` §6).
 - **The `DERIVED` flag is a capital whole word, not `textNamesId`**, which refuses "DERIVED:" (LLR-052).
 - **The reverse direction is a finding at A only;** at B it is listed (LLR-053, point 1 of the specify report).
+
+2026-12-01 (T-027 specify round 2, after V-req-T-027-1). What the next session must know before it designs and builds:
+
+- **The rule of absence (LLR-051 correction).** Every "no …" the trace writes, and every gate finding that states an
+  absence, needs every fact that could give the link to be read; otherwise `unknown`, naming the facts not read. A
+  possible member makes an HLR's step unknown only when its `Parent` names that HLR or cannot be read. LLR → test keeps
+  LLR-011's rule (C unchanged).

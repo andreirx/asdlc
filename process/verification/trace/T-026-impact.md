@@ -1,4 +1,4 @@
-Candidate: c79952cf7df6b5f705c6fe20f5d0a6c8c8c1ecc4+f00c98ed77b99c41cd688fb51397fea24745c0a62cc2a0f7948e42a8e815be80
+Candidate: c79952cf7df6b5f705c6fe20f5d0a6c8c8c1ecc4+d95c6cc4e0437eee94e6b47c0ca077b41c87f23b6d748644689558718a3a6bc8
 Items: 20
 
 # Impact set — T-026
@@ -50,7 +50,7 @@ No failure-modes file for src/tools (process/input/failure-modes/src.md not foun
 Agent Manager tokenized the identifiers on the changed lines of the candidate (`git diff` plus untracked files) and lists UNCHANGED files that share rare identifiers with them. A shared identifier is a lexical match, not a resolved reference: use the list to decide what else to open; a row is not a finding by itself.
 
 Index: 269 files, 8008 identifiers kept, 499 dropped as common (present in more than 20 files).
-Candidate: 3 changed files, 163 rare identifiers on changed lines (208 common ones ignored).
+Candidate: 3 changed files, 163 rare identifiers on changed lines (209 common ones ignored).
 
 Rows are pointers (score  path  — shared identifiers, heaviest first: rarity × shape); open what you judge relevant.
 
@@ -94,8 +94,8 @@ Documentation that mentions them (potential doc updates):
      5.8  template/process/prompts/roles/manager.md  [cross-language]  — person, defect, make, verdict, approve, naming +4
      5.7  docs/VISION.md  [cross-language]  — numbered, placed, decides, final, entry, different +4
 Sessions that talked about these names (transcripts, reports, verdicts):
-   114.7  process/output/design/DDD-006-independence-b-a.md  [cross-language]  — builderRun, builderRuns, listRunEvidence, modelOf, readIn, readRecords +63
-    99.7  process/output/tasks/T-026/build-progress.md  [cross-language]  — builderRun, listRunEvidence, modelOf, modelText, passingTask, readIn +46
+   115.2  process/output/design/DDD-006-independence-b-a.md  [cross-language]  — builderRun, builderRuns, listRunEvidence, modelOf, readIn, readRecords +64
+   100.4  process/output/tasks/T-026/build-progress.md  [cross-language]  — builderRun, listRunEvidence, modelOf, modelText, passingTask, readIn +47
     71.7  process/output/ledger/src.md  [cross-language]  — readRecords, roleAt, rulesOf, unreadableRuns, textNamesId, BLANK_START_COMMIT +60
     33.5  process/output/tasks/T-004/build-progress.md  [cross-language]  — roleOf, headerValue, passing, placer, placing, deciding +32
     26.7  process/output/llr/LLR-045.md  [cross-language]  — passingTask, passing, placing, deciding, evaluated, counterexamples +26

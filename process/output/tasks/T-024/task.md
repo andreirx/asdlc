@@ -60,3 +60,5 @@ decision, a path's kind and `status.md`; (3) a lowering rule that names the task
 not a finding, and every possible decision is listed whatever the verdict. The decision the reviewer asks: when
 `levels.md` cannot be read, the proposal keeps what the other facts prove as a lower bound, possibly A, for a scope
 that could match (the reviewer's recommended option). First cycle. Nothing beyond these.
+
+Added to the entry above: R-T-024-1 has a fourth required change, also taken whole: (4) the output names the facts that explain the proposal — the failure-mode sections with their lines, and each unresolved import with its file and line — not only their count.

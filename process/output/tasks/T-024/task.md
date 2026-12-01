@@ -39,3 +39,9 @@ The owner: dependents. `levels.md` rule 3 now reads "(it touches two modules or 
 touched module)", which is LLR-038's reading. The module question of F-029 needs no ruling: LLR-037 keeps the file it
 reads and says so. The builder corrects LLR-037 for DEC-020 (headings) and the dated notes of LLR-038, then the
 req-verifier runs again.
+
+## 2026-12-01 — the manager: disposition of V-req-T-024-2
+
+Four requirements pass. One finding, taken: REQ-6, a directory scope that contains an irreversible path proposes A
+(LLR-038 matched only a scope equal to or below the item). Requirements scope frozen: the next verification confirms
+this one and gives its result.

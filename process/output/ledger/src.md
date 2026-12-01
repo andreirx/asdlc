@@ -412,3 +412,10 @@ and what the next session must know.
   launched with whatever file is there, and `orient` says whether it is current.
 - **`run-role` takes a new reviewer run's lock before writing the impact file.** A held lock gives "locked … the impact
   set is not written"; after one lease the same command runs.
+
+2026-12-01 (T-025 revise round 2, after R-T-025-2). Correction to the revise round 1 lines above:
+
+- **A refused impact write stops the reviewer launch.** The round 1 line "the reviewer is then launched with whatever file
+  is there, and `orient` says whether it is current" no longer applies: `run-role` reports "the impact set could not be
+  refreshed (…), so no reviewer is launched". A session that sees it removes the link or the cause, then runs the same
+  command. Links placed in the repository are F-034's class, not yet handled in every reader.

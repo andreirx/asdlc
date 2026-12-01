@@ -236,3 +236,39 @@ empty (change 7). No other expectation changed.
 - The review asked for the gate's live output on T-025 at `built` for the corrected candidate. The candidate this round
   produces is recorded when the run ends, so `live-revise1.txt` shows the gate on the candidate of run T-025-builder-5 with
   the state `revise` (which stands at `built`). The next gate run after this round shows the new candidate.
+
+## 2026-12-01 — revise round 2 (run T-025-builder-7, after R-T-025-2)
+
+Scope frozen by the manager (task.md, disposition of R-T-025-2): change 1, and one line from change 2. Code commit
+`67d9862`.
+
+- **Change 1 — rule: a reviewer is launched only on the impact set `run-role` has just published.** `src/tools/run-role.ts`:
+  when `writeImpact` reports a refused destination or no task record, the launch returns `not-launched` with the reason
+  before the pack is built and before the "already completed" comparison. A published `Items: unknown` file still goes
+  to the reviewer. LLR-044 dated entry (with the wording on the tree's candidate that R-T-025-2 asked for); DDD-002 dated
+  entry.
+- **The line from change 2 — an impact file the gate cannot read is `unknown`, never absent:** the candidate already does
+  this (`src/tools/gate.ts` line 134 takes only `ENOENT`/`ENOTDIR` as absence; test `src/tools/gate.test.ts` "R-T-025-1
+  change 2: an impact file that cannot be read gives unknown …"). Nothing changed for it.
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Whole suite | `npm test` | all pass | 32 suites, 412 tests passed, exit 0 | EXECUTED | `process/verification/outputs/T-025/npm-test-revise2.txt` |
+| Type check | `npm run typecheck` | 0 errors | exit 0 | EXECUTED | `process/verification/outputs/T-025/typecheck-revise2.txt` |
+
+The new test, in the suite run above: `src/tools/impact-pack.test.ts`, "R-T-025-2 change 1: when the impact set cannot be
+refreshed, no reviewer is launched …" — a completed review, an out-of-scope change, the destination a link to a copy of
+the earlier file; the next request with and without `--again` is not launched, names the refusal, is not "already
+completed", makes no further provider call, and the earlier bytes are unchanged. It was also run by hand against the
+code with the new return taken out, and failed there; the code was restored before the suite run (that output is not
+stored).
+
+Not run:
+- A test of the other branch, "a refresh published with `Items: unknown` still launches the reviewer": no fixture
+  reaches an unknown impact set without stopping the judging launch earlier for its own reason (an unreadable start
+  commit, an unreadable `status.md`). The branch is the unchanged `impactLine` path, checked by reading
+  `src/tools/run-role.ts` (inspection).
+- The gate's live output on T-025 at `built` for the new candidate: the candidate is recorded when this run ends, so a
+  gate run now would read the previous one. The manager's next gate run gives it.
+- A live `run-role` launch on a refused destination: in this repository it would start a real provider if the refusal
+  failed; the fake-provider test covers it.

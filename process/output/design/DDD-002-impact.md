@@ -216,3 +216,11 @@ Three decisions change as the review's corrections require (task.md, disposition
 file may be a link), and reads findings and failure-modes files only through real paths inside the repository and outside
 `REVIEWER_EXCLUDED`. `readTestFacts` applies the same exclusion. `runImpact` returns the file's bytes for standard output
 and the location for standard error.
+
+## 2026-12-01 — revise round 2, after R-T-025-2 (run T-025-builder-7)
+
+**D-5, a refused refresh stops the launch.** In `run-role`, when `writeImpact` reports no task record or a refused
+destination, the launch returns `not-launched` with the reason before `orient` builds the pack and before the "already
+completed" comparison; the lock taken for the new run is released by the existing `finally`. A published file with
+`Items: unknown` continues to the launch. R-T-025-2 changes 2 and 3 (link-resolved checks on more read paths, hard-linked
+destinations) are not in this task: F-034 (task.md, disposition of R-T-025-2).

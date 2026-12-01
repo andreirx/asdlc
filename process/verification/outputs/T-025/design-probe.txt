@@ -1,0 +1,68 @@
+# T-025 design probe — 2026-12-01T14:20:59Z, HEAD 4d6feef61619b10780082c9daadab28983b61d14
+
+## §1 callers of the lexmap functions the hints use (non-test)
+src/core/lexmap/lexmap.ts:861:export function renderHunkNeighborsSection(report: HunkNeighborsReport, map: Lexmap, buildMs: number, treeIdentity?: string): string {
+src/cli/lexmap.ts:57:  const built = await buildWorkingTreeLexmap(targetDir, params);
+src/cli/lexmap.ts:98:      const changes = await readCandidateChanges(targetDir, basis, params);
+src/cli/lexmap.ts:100:      emit(r, renderHunkNeighborsSection(r, map, buildMs, await treeIdentity(targetDir, read)));
+src/cli/lexmap-eval.ts:50:  const built = await buildWorkingTreeLexmap(repo);
+src/cli/lexmap-eval.ts:66:    const built = await buildWorkingTreeLexmap(sheet.repo);
+src/cli/lexmap-eval.ts:84:    const built = await buildWorkingTreeLexmap(sheet.repo);
+src/adapters/lexmap/git-working-tree.ts:160:export async function readCandidateChanges(targetDir: string, basis = 'HEAD', params: WorkingTreeReadParams = DEFAULT_WORKING_TREE_PARAMS, contextLines = 0): Promise<CandidateChanges> {
+src/adapters/lexmap/git-working-tree.ts:187:export async function buildWorkingTreeLexmap(targetDir: string, params: WorkingTreeReadParams = DEFAULT_WORKING_TREE_PARAMS): Promise<BuiltLexmap> {
+src/adapters/lexmap/git-working-tree.ts:208:    const built = await buildWorkingTreeLexmap(targetDir, { ...DEFAULT_WORKING_TREE_PARAMS, exclude: REVIEWER_EXCLUDED });
+src/adapters/lexmap/git-working-tree.ts:209:    const changes = await readCandidateChanges(targetDir);
+src/adapters/lexmap/git-working-tree.ts:211:    const hints = renderHunkNeighborsSection(report, built.map, built.buildMs, await treeIdentity(targetDir, built.read));
+src/view/server.ts:155:        const built = await buildWorkingTreeLexmap(targetDir, { ...DEFAULT_WORKING_TREE_PARAMS, includeTrail: true });
+src/view/server.ts:207:    const changes = await readCandidateChanges(targetDir, 'HEAD', undefined, 3);
+src/view/server.ts:269:      const changes = await readCandidateChanges(targetDir, 'HEAD');
+
+## §2 imports of src/adapters/lexmap (who depends on it) and its own relative imports
+src/cli/lexmap.ts
+src/cli/lexmap-eval.ts
+src/view/server.ts
+25:import { execFile } from 'node:child_process';
+26:import { REVIEWER_EXCLUDED, TRANSCRIPTS_DIR } from '../../core/layout.js';
+28:import { createHash } from 'node:crypto';
+29:import { readFile, readdir, stat } from 'node:fs/promises';
+30:import { join } from 'node:path';
+31:import { promisify } from 'node:util';
+32:import {
+41:} from '../../core/lexmap/lexmap.js';
+42:import { touchedPaths } from '../../core/activity.js';
+43:import { readActivityEvents } from '../activity/ndjson-log.js';
+
+## §3 src/tools already imports an adapter
+src/tools/run-role.ts:36:import { readActivityEvents } from '../adapters/activity/ndjson-log.js';
+
+## §4 run-role order: candidate, pack, already-completed, dry run, run lock (line numbers)
+193:  if (JUDGING_ROLES.includes(role)) {
+206:  const pack = await orient(orientArgs);
+219:      ? `run ${past.newest.id} already completed with the same pack apart from its dependency slice, which changed since and is not compared for a builder (the builder's own work changes it). Use --again for another run`
+220:      : `run ${past.newest.id} already completed with the same pack${judged !== undefined ? ' and candidate' : ''}; nothing has changed since. Use --again for another run` };
+278:  if (args.dryRun) {
+297:    const l = await takeLock(root, id, { owner: owner(id), lengthMs: leaseMs });
+318:  const launch: RunLaunch = { runId: id, task, role, provider: assignment.provider, model: assignment.model, effort: assignment.effort, purpose: args.purpose, assignmentColumn: assignment.column, started: deps.clock.now(), accounting, timeLimit: limitLine };
+
+## §5 buildGraph keeps module edges only; resolveRelative and isRelativeSpecifier are exported
+56:  readonly dependsOn: ReadonlyMap<string, readonly string[]>;
+57:  readonly usedBy: ReadonlyMap<string, readonly string[]>;
+113:export function isRelativeSpecifier(specifier: string): boolean {
+122:export function resolveRelative(fromFile: string, specifier: string, sourceFiles: ReadonlySet<string>): string | undefined {
+145:export function buildGraph(facts: Extract<SourceFacts, { kind: 'read' }>): DepGraph {
+
+## §6 readSourceFacts drops test paths (count only)
+17:import { hasSourceExtension, isTestFile, renderAround, renderDepgraph, type AroundPath, type AroundResult, type ImportFact, type SourceFacts } from '../core/depgraph.js';
+135:  const sourceFiles = candidates.filter((p) => !isTestFile(p));
+136:  const testFileCount = candidates.length - sourceFiles.length;
+149:  return { kind: 'read', sourceFiles, testFileCount, imports, unreadable, syntaxErrors };
+
+## §7 core already hashes (precedent for a digest in core)
+src/core/candidate.ts:13:import { createHash } from 'node:crypto';
+
+## §8 the gate's placing-run reader and the accounting reader
+src/core/run-record.ts:140:export function accountingOf(recordText: string): string | undefined {
+src/core/gate.ts:156:export function placedRecord(runText: string): string | undefined {
+
+## §9 lexmap render: the index line holds the build time
+867:    `Index: ${map.stats.files} files${treeIdentity ? ` (${treeIdentity})` : ''}, ${map.stats.distinctTokens - map.stats.noiseTokens} identifiers kept, ${map.stats.noiseTokens} dropped as common (present in more than ${Math.max(map.params.noiseFloor, Math.ceil(map.stats.files * map.params.noiseShare))} files), built in ${(buildMs / 1000).toFixed(1)} s.`,

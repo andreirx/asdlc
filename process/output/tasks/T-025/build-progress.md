@@ -91,3 +91,20 @@ option). Corrections are appended, dated; no published text was rewritten. No co
 
 The `Items: 0` case of LLR-045 ("pass, the impact set has no item") stays reachable only when the lexmap index is
 unavailable and no other item exists; its oracle is unchanged.
+
+## 2026-12-01 — design round (run T-025-builder-4)
+
+The requirements are verified (V-req-T-025-3). This run writes the design note; no code changed.
+
+- `process/output/design/DDD-002-impact.md` — consumers, flow, seven decisions: D-1 `core/impact` + `tools/impact`;
+  D-2 the new edge `src/tools → src/adapters/lexmap` (direct import; listed for the design gate); D-3 two optional
+  parameters in the carried-over lexmap code (`excludeDirs` on `readCandidateChanges`, `buildMs` optional in
+  `renderHunkNeighborsSection`); D-4 test paths from `readSourceFacts`, `readTestFacts` in `tools/depgraph`, the
+  file-level walk in `core/impact`; D-5 where `run-role` writes the file (inside `launch`, after the candidate, before
+  the pack, not on a dry run); D-6 the gate reads the file in `tools/gate`, digest and decision in `core/gate`; D-7 the
+  failure-modes file name in `core/impact`.
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Call sites, imports and the order of `run-role` that the decisions cite | the commands named in each section of the file | facts recorded | 9 sections; `adapters/lexmap` used by `cli/lexmap.ts`, `cli/lexmap-eval.ts`, `view/server.ts`; `tools` imports `adapters/activity` already; `run-role` order candidate 193, pack 206, already-completed 220, dry run 278, run lock 297 | EXECUTED | `process/verification/outputs/T-025/design-probe.txt` |
+| Suite, type check | `npm test`, `npm run typecheck` | — | not run: no code changed in this round | NOT RUN | — |

@@ -35,3 +35,17 @@ The temporary repositories (`/tmp/T-036-probe.*`) were removed. The test suite w
   two lines (`sh -c` in the fixture).
 - The words of the reviewer prompt's one or two lines, and of the `packs.md` row.
 - Whether F-037 is resolved (the manager's edit of `Files`) before the build.
+
+## Round 2, specify (run T-036-builder-2), 2026-12-01, after V-req-T-036-1
+
+Baseline: HEAD b63ad6a. Already in the working tree before this run, not this run's work:
+`process/output/tasks/T-036/runs/T-036-builder-2.md` (untracked, written by run-role).
+
+Deliverable: a dated correction appended to `process/output/llr/LLR-047.md`, as the manager's disposition in
+`task.md` says. P-1 no longer promises the exact earlier selection. The commands show what git selects for the
+`Files` paths as written, with today's exclusions. `orient`'s own two decisions (empty or not, the digest) keep
+`inFilesScope`, and for an unusual spelling the two selections can differ. This is accepted, and no oracle is added
+for it. The text above the correction is unchanged (append-only).
+
+No source, test or prompt was changed. No check was run: the correction changes no measured fact (NOT RUN, nothing
+to measure). The evidence cited is unchanged: `process/verification/outputs/T-036/specify-baseline.txt` §4.

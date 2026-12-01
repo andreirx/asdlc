@@ -41,3 +41,31 @@ after their review). No code changed; no test was run against code, because ther
   only); the file-level import walk for the test items (LLR-042 kind 3), which `core/depgraph` does not keep today;
   `run-role` writing the impact file at a reviewer's launch (LLR-044) against the manager running it by hand.
 - The code; the live oracles of LLR-041 to LLR-045, which need the tool.
+
+## 2026-12-01 — specify round 2 (run T-025-builder-2, after V-req-T-025-1)
+
+The manager took REQ-1 and REQ-2 whole (status.md log). Corrections are appended, dated; no published text was
+rewritten. No code changed.
+
+- `LLR-042.md`, correction (REQ-1). Rule of the class: nothing the impact analysis could not read or resolve is
+  dropped in silence; it is listed with file, line and reason, and what it could hide is said to be possibly
+  incomplete. Deleted changed files are added to the resolution set of the test walk (a test that imports one is
+  linked); an unreadable, unparsable or unresolved test file is an item with "its link to the change is unknown"; a
+  fact line "Linked tests may be incomplete …"; the source graph's limits are listed one by one, not only counted.
+  The kind-4 rationale "no approved entry form, F-031" is corrected after DEC-020 (the entries are T-030's to read).
+- `LLR-044.md`, correction (REQ-2). Rule of the class: a matching `Candidate` does not make an impact file current.
+  `run-role` recomputes and writes it at every reviewer launch (not on a dry run, not when locked); `orient` still
+  needs the current candidate to deliver it and adds a line that the file is delivered as last written. Oracle: an
+  out-of-scope untracked source file added under the same candidate appears in the next launch's pack.
+- `LLR-045.md`, consequence of REQ-2: the check's detail says when the impact file differs from the one the deciding
+  review's run read (its accounting row); not a finding.
+- `ledger/src.md`: two lines on the rewrite at every launch.
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Suite, type check | `npm test`, `npm run typecheck` | — | not run: no code changed in this round | NOT RUN | — |
+
+For the manager: the PROCESS.md §2 row for `verification/trace/T-###-impact.md` names `run-role` as a reader of
+`Candidate`; after the LLR-044 correction `run-role` no longer reads it (it rewrites the file at every launch), and
+`Items` is the number of items (LLR-043), not their ids. `Files` is listed as read by `impact`; LLR-041 does not read it
+(the candidate computation does).

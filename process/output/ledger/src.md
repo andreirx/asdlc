@@ -365,3 +365,12 @@ and what the next session must know.
   imports only would miss `src/tools/gate.test.ts`. That is why LLR-042 follows source imports to the changed file.
 - **The check will report thirteen accepted tasks** (F-032 point 1). A session that sees `T-<n>:impact set` on an
   accepted task after T-025 lands is seeing that, not a regression.
+
+2026-12-01 (T-025 specify round 2, after V-req-T-025-1). Corrections to the T-025 lines above:
+
+- **The impact file is rewritten at every reviewer launch** (LLR-044 correction). The line above "Rerunning `asdlc
+  impact` for the same candidate after a review can renumber the items … a session that does so runs the reviewer
+  again" still holds, and a reviewer launch is now such a rerun. The gate says when the file differs from the one the
+  deciding review's run read (LLR-045 consequence); a session that sees those words runs the reviewer again.
+- **A candidate does not identify an impact set.** It covers `Files`; the impact set reads the whole change, the
+  graph, the findings and the index. Never skip recomputation because the `Candidate` line matches.

@@ -1,4 +1,4 @@
-State: built
+State: reviewed
 Level: B
 Owner: none
 Builder conversation: 056d0e34-2dc3-415d-b65b-f4bf39e8a698
@@ -24,3 +24,4 @@ Log:
 - 2026-12-01 built → revise (run T-024-reviewer-2 through run-role, codex/gpt-6.2-astra, continued: R-T-024-2, Result revise — the CRLF false pass is corrected; three corrections remain, all taken; second cycle, scope frozen, disposition in task.md)
 - 2026-12-01 revise → built (run T-024-builder-8 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-024-2; builder commit ced1df4; bookkeeper, then the review of the frozen scope)
 - 2026-12-01 stays built (run T-024-reviewer-3 through run-role, codex/gpt-6.2-astra: Outcome failed before the review began — the pack is 1,085,627 characters and the provider accepts 1,048,576; no review record; finding F-035, task T-035; no bookkeeper run for a run of two seconds with no content; the review is launched again after T-035)
+- 2026-12-01 built → reviewed (run T-024-reviewer-4 through run-role, codex/gpt-6.2-astra, continued: R-T-024-3, Result approved for the candidate of builder run T-024-builder-8; Tests line added by the manager; bookkeeper, trace, then the trace-verifier)

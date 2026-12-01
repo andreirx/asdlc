@@ -1,8 +1,10 @@
-State: proposed
+State: specified
 Level: C
 Owner: none
-Builder conversation: none
+Builder conversation: 362e59f4-64c0-424a-a488-4e2bbe4351ba
 Reviewer conversation: none
+Start commit: 8f94090352735a3eadedcd4a61dd8292cf09a681
 
 Log:
 - 2026-12-01 proposed (manager session; finding F-025, from the T-014 builder; level C under DEC-002)
+- 2026-12-01 proposed → specified (run T-022-builder-1 through run-role, claude/claude-opus-5-5, purpose specify: LLR-030, finding F-028, builder commit db31609; the manager adds F-028's one line to this task, in task.md; bookkeeper, then the builder with purpose implement)

@@ -1,4 +1,4 @@
-State: revise
+State: built
 Level: B
 Owner: none
 Builder conversation: 711fd941-dd36-4120-9c83-ec573b536ced
@@ -20,3 +20,4 @@ Log:
 - 2026-12-01 built → revise (run T-025-reviewer-1 through run-role, codex/gpt-6.2-astra from the big column: R-T-025-1, Result revise, seven changes; the review addresses all 42 items of the impact set it was given; all seven taken whole, disposition in task.md; first cycle)
 - 2026-12-01 revise → built (run T-025-builder-6 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-025-1; builder commit 512e204; bookkeeper, then the re-review)
 - 2026-12-01 built → revise (run T-025-reviewer-2 through run-role, codex/gpt-6.2-astra, continued: R-T-025-2, Result revise, three changes; change 1 taken (no reviewer launch on a refused refresh); changes 2 and 3, link-resolved paths, filed as F-034 for one task across all tools; second cycle, scope frozen, disposition in task.md)
+- 2026-12-01 revise → built (run T-025-builder-7 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-025-2 and the manager's disposition; builder commit 077a7dc; bookkeeper, then the review of the frozen scope)

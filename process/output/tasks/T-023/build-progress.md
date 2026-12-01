@@ -109,3 +109,38 @@ Observations behind the corrections (OBSERVED, read from source; no output store
   56–57 (inside `FAKE_REPLAY`'s template text) and `jest.config.mjs` 14 (a JSDoc comment) only.
 
 NOT RUN: `npm test` and `npm run typecheck`: no source file changed in this run.
+
+## Run T-023-builder-4 (purpose design), 2026-12-01
+
+Baseline: HEAD 3c1f836. Pre-existing change, not mine: `process/output/tasks/T-023/runs/T-023-builder-4.md` (the
+run record, untracked). Requirements: LLR-031 to LLR-035 with their corrections, verified
+(`process/verification/reviews/V-req-T-023-2.md`).
+
+Deliverable (no product file changed): `process/output/design/DDD-001-depgraph.md`: consumers, ownership and flow,
+four decisions (D-1 the parser: the TypeScript compiler API with `typescript` moved to `dependencies`; D-2 policy in
+`core/depgraph`, reading in `tools/depgraph`, no new folder, so the graph of `src/` keeps its 15 modules and 39
+edges; D-3 a file parsed with syntax errors is reported and counts as an incompleteness item; D-4 the plain facts
+handed from tools to core), the must-not-change list and the verification.
+
+Checks:
+
+1. Parser probe. EXECUTED. Command: `node <tmp>/T-023-probe/probe.cjs <repo>/node_modules/typescript` (temporary
+   directory removed afterwards; the script is copied into the output). Expected: the forms of LLR-032 and its
+   correction come out with their lines, and the counterexamples do not. Actual: template substitution and nested
+   template imports found, template-text import not found; JSX text with an apostrophe and a regex holding `'` do
+   not hide the next import; the JSDoc `import('…')` not found; `import type`, `export *`, `import = require`, a
+   type-position `import('…')` and a non-literal `import(…)` found with lines; a file with one syntax error gives 1
+   syntactic diagnostic and keeps both imports; typescript 5.9.3; exit 0. Output:
+   `process/verification/outputs/T-023/design-probe.txt`.
+
+Observations behind the note (OBSERVED, read from source; no output stored):
+
+- `package.json`: no `dependencies` field; `typescript` is a devDependency. `package-lock.json` line 4170: the
+  `typescript` entry has `"dev": true`. Both files are outside `Files: src/` (D-1 needs them).
+- `README.md` lines 26–27: the install runs `npm ci` and `npm run build` (devDependencies installed).
+- `src/tools/candidate.ts` line 35: the `git ls-files -z --cached --others --exclude-standard` form reused.
+
+NOT RUN: `npm test` and `npm run typecheck`: no source file changed in this run.
+
+Open for the manager: D-1 needs `package.json` and `package-lock.json` added to the task's `Files` (DECISION_REQUIRED
+in this run's final message).

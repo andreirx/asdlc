@@ -1,0 +1,53 @@
+# T-023 design probe — TypeScript compiler API on the hard cases of LLR-032 (script: /tmp/T-023-probe/probe.cjs, copied below)
+
+a/sub.ts: syntactic diagnostics 0
+  1 ../b/x.js
+  3 ../b/z.js
+a/jsx.tsx: syntactic diagnostics 0
+  1 ../b/x.js
+  3 ../b/late.js
+a/regex.ts: syntactic diagnostics 0
+  2 ../b/after-regex.js
+a/types.ts: syntactic diagnostics 0
+  1 type ../b/t.js
+  3 ../b/u.js
+  4 ../b/e.js
+  5 ../b/q
+  6 NON-LITERAL
+a/broken.ts: syntactic diagnostics 1
+  1 ../b/x.js
+  3 ../b/after-error.js
+typescript 5.9.3
+exit 0
+
+## script
+const ts = require(process.argv[2]);
+const cases = {
+  'a/sub.ts': "const m = `loaded: ${await import('../b/x.js')}`;\nconst t = `changed id from '${id}' to '../b/y.js'`;\nconst n = `${`${require('../b/z.js')}`}`;\n",
+  'a/jsx.tsx': "import { B } from '../b/x.js';\nexport const C = () => <p>don't stop</p>;\nimport('../b/late.js');\n",
+  'a/regex.ts': "const r = /'/g; const s = 4 / 2 / 1;\nimport x from '../b/after-regex.js';\n",
+  'a/types.ts': "type T = import('../b/t.js').T;\n/** @type {import('../b/c.js').T} */\nimport type { U } from '../b/u.js';\nexport * from '../b/e.js';\nimport q = require('../b/q');\nconst d = import('../b/' + name);\n",
+  'a/broken.ts': "import { a } from '../b/x.js'\nconst = ;\nimport z from '../b/after-error.js';\n",
+};
+const kind = (f) => f.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+const files = {};
+for (const [f, text] of Object.entries(cases)) files[f] = ts.createSourceFile(f, text, ts.ScriptTarget.Latest, true, kind(f));
+const program = ts.createProgram(Object.keys(cases), { noLib: true, noResolve: true, allowJs: true, jsx: ts.JsxEmit.Preserve }, {
+  ...ts.createCompilerHost({}), getSourceFile: (f) => files[f], fileExists: (f) => f in files, readFile: (f) => cases[f], writeFile: () => {},
+});
+for (const [f, sf] of Object.entries(files)) {
+  const out = [];
+  const lit = (e) => e && (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) ? e.text : null;
+  const line = (n) => sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1;
+  const visit = (n) => {
+    if (ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) { if (n.moduleSpecifier) out.push(`${line(n)} ${lit(n.moduleSpecifier)}`); }
+    else if (ts.isImportEqualsDeclaration(n) && ts.isExternalModuleReference(n.moduleReference)) out.push(`${line(n)} ${lit(n.moduleReference.expression)}`);
+    else if (ts.isImportTypeNode(n)) out.push(`${line(n)} type ${lit(n.argument.literal)}`);
+    else if (ts.isCallExpression(n) && (n.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(n.expression) && n.expression.text === 'require'))) out.push(`${line(n)} ${lit(n.arguments[0]) ?? 'NON-LITERAL'}`);
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  const diags = program.getSyntacticDiagnostics(sf).length;
+  console.log(`${f}: syntactic diagnostics ${diags}\n  ${out.join('\n  ')}`);
+}
+console.log(`typescript ${ts.version}`);

@@ -352,3 +352,16 @@ and what the next session must know.
   directory's module even when that directory is new (LLR-036 correction); a directory path names what is below it
   when the tool runs. A gate run after the build sees what the builder wrote.
 - **Severity is a lower bound** ("at least X", exact only for A) until the owner approves an entry form (F-031).
+
+2026-12-01 (T-025 specify, the `impact` LLRs). What the next session must know before it designs and builds:
+
+- **`impact` reads the change, `level` reads the scope.** LLR-041 takes the files changed since the task's start
+  commit (the reviewer's diff basis), minus `process/output/`, `process/verification/`, `process/.local/`; LLR-036
+  (T-024) reads `Files`. Do not merge the two readings: one judges before the build, the other after it.
+- **Item ids are the gate's contract.** The gate (LLR-045) checks the deciding review against the `I-<n>` lines of
+  the impact file that names the current candidate. Rerunning `asdlc impact` for the same candidate after a review can
+  renumber the items (a finding opened, a hint row moved); a session that does so runs the reviewer again.
+- **No test file imports `src/core/gate.ts` directly** (`specify-baseline.txt` §6): a test item found by direct
+  imports only would miss `src/tools/gate.test.ts`. That is why LLR-042 follows source imports to the changed file.
+- **The check will report thirteen accepted tasks** (F-032 point 1). A session that sees `T-<n>:impact set` on an
+  accepted task after T-025 lands is seeing that, not a regression.

@@ -1,0 +1,43 @@
+Task: T-025
+Run: T-025-builder-1 (specify)
+
+# T-025 — test report, specify round
+
+This run writes the low-level requirements of T-025 (level B: full LLRs; the design note and the implementation come
+after their review). No code changed; no test was run against code, because there is no new code.
+
+## Deliverables
+
+- `process/output/llr/LLR-041.md` — the change `impact` judges: the files changed since the task's start commit
+  (committed, uncommitted, untracked), without `process/output/`, `process/verification/`, `process/.local/`; their
+  kinds; the touched modules; the unknown cases.
+- `process/output/llr/LLR-042.md` — the fact items: touched modules (dependents, reach), dependent modules (the whole
+  reach), test files linked to the change (changed, or importing a changed source file directly or through source
+  imports, with the LLR ids they name), failure-modes files of the touched modules (LLR-037's file name), open findings
+  that name the task or a changed path.
+- `process/output/llr/LLR-043.md` — `asdlc impact --task <T>`: the file `process/verification/trace/<T>-impact.md`
+  (`Candidate`, `Items`), items `I-1 … I-n`, facts under `## Facts`, the lexmap hints (against the start commit, not
+  `HEAD`) as one item under `## Hints`; same facts, same bytes; exit codes.
+- `process/output/llr/LLR-044.md` — the reviewer's pack: `run-role` writes the impact set at a reviewer's launch when
+  it is absent or stale; `orient` delivers the file only when it names the current candidate, and says why otherwise.
+- `process/output/llr/LLR-045.md` — the gate's `impact set` check: the approved current review names every item id
+  (ranges read); per-item findings `<T>:impact set:I-n`; absence or staleness `<T>:impact set`; unknown cases; the
+  planted defect; the placeholder removed; the changed expectation in `src/tools/gate.test.ts` line 106.
+- `process/output/findings/F-032.md` — three points: thirteen accepted tasks get `T-<n>:impact set` once the check
+  lands; PROCESS.md §2 needs a row for the impact file's keys (outside `Files`); the hints are read as one item.
+
+## Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Baseline facts the LLR oracles cite | the commands named in each section of the file | facts recorded | 10 sections; `orient --role reviewer --task T-023` exit 0, `impact: …T-023-impact.md not found`; the gate's `impact set` is a fixed `not evaluated` line (`src/core/gate.ts` line 412); 13 accepted tasks with an approved current review in their stored gate outputs; no test file imports `src/core/gate.ts` directly (`src/tools/gate.test.ts` imports `./gate.js`); lexmap shows up to 20+8+8+8 rows; no failure-modes file but the README; `depgraph` exit 0 | EXECUTED | `process/verification/outputs/T-025/specify-baseline.txt` |
+| Suite, type check | `npm test`, `npm run typecheck` | — | not run: no code changed in this round | NOT RUN | — |
+
+## Not done in this round
+
+- The design note (level B: `designed` follows `specified`). Decisions it will have to state: where the policy sits
+  (a pure `core/impact` beside `core/gate`, with the reading in `tools/impact`); the new dependency edge
+  `src/tools → src/adapters/lexmap` for the hints (today `src/adapters/lexmap` is used by `src/cli` and `src/view`
+  only); the file-level import walk for the test items (LLR-042 kind 3), which `core/depgraph` does not keep today;
+  `run-role` writing the impact file at a reviewer's launch (LLR-044) against the manager running it by hand.
+- The code; the live oracles of LLR-041 to LLR-045, which need the tool.

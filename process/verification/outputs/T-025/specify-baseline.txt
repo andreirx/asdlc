@@ -1,0 +1,229 @@
+# T-025 specify baseline — 2026-12-01T14:05:02Z, HEAD 7758593412c3908440663e9350732dc5d748ed8a
+
+## §1 orient --role reviewer --task T-023 (the impact selector today)
+24:  impact: process/verification/trace/T-023-impact.md not found
+exit 0
+
+## §2 the gate's impact-set check today (src/core/gate.ts)
+src/core/gate.ts:412:  check('impact set', 'reviewed', 'not evaluated', '`impact` does not exist yet (T-006): whether the review addresses every impact-set item is not checked');
+src/tools/gate.test.ts:106:      expect((await gate()).result?.checks.find((c) => c.name === 'impact set')?.result).toBe('not evaluated');
+
+## §3 states and levels of the tasks
+T-000 State: accepted Level: C
+T-001 State: accepted Level: C
+T-002 State: accepted Level: C
+T-003 State: accepted Level: C
+T-004 State: accepted Level: C
+T-005 State: accepted Level: C
+T-006 State: proposed Level: B
+T-007 State: accepted Level: C
+T-008 State: accepted Level: C
+T-009 State: accepted Level: C
+T-010 State: accepted Level: C
+T-011 State: proposed Level: B
+T-012 State: built Level: C
+T-013 State: accepted Level: C
+T-014 State: accepted Level: C
+T-015 State: proposed Level: B
+T-016 State: proposed Level: B
+T-017 State: proposed Level: B
+T-018 State: proposed Level: B
+T-019 State: proposed Level: B
+T-020 State: accepted Level: C
+T-021 State: accepted Level: C
+T-022 State: accepted Level: C
+T-023 State: accepted Level: B
+T-024 State: specified Level: B
+T-025 State: proposed Level: B
+T-026 State: proposed Level: B
+T-027 State: proposed Level: B
+T-028 State: proposed Level: B
+T-029 State: proposed Level: B
+T-030 State: proposed Level: B
+T-031 State: proposed Level: B
+T-032 State: proposed Level: B
+T-033 State: proposed Level: B
+T-034 State: proposed Level: B
+
+## §4 accepted tasks with a review record (each would meet the new check)
+T-000: 2
+T-001: 2
+T-002: 3
+T-003: 2
+T-004: 5
+T-005: 2
+T-007: 2
+T-008: 2
+T-009: 4
+T-010: 2
+T-013: 2
+T-014: 2
+T-020: 1
+T-021: 1
+T-022: 1
+T-023: 3
+
+## §5 open findings: Task line
+process/output/findings/F-004-proposed-hlrs.md: Task: process
+process/output/findings/F-014.md: Task: T-003
+process/output/findings/F-012.md: Task: process
+process/output/findings/F-016.md: Task: process
+process/output/findings/F-013.md: Task: T-003
+process/output/findings/F-023.md: Task: T-009
+process/output/findings/F-017.md: Task: T-008
+process/output/findings/F-030.md: Task: T-024
+process/output/findings/F-021.md: Task: T-010
+process/output/findings/F-031.md: Task: T-024
+process/output/findings/F-029.md: Task: T-023
+
+## §6 test files and the relative imports they hold (git ls-files)
+src/adapters/activity/capture.test.ts: ../../core/activity.js ../../application/ports/provider-runner.js ./capture.js 
+src/adapters/activity/ndjson-log.test.ts: ./ndjson-log.js ../../core/activity.js 
+src/adapters/lexmap/git-working-tree.test.ts: ./git-working-tree.js 
+src/adapters/providers/antigravity/adapter.test.ts: ./index.js ../../../application/ports/index.js ../../../application/ports/provider-runner.js 
+src/adapters/providers/claude-code/adapter.test.ts: ./index.js ../../../application/ports/index.js ../../../application/ports/provider-runner.js ../../../tools/test-fixtures.js 
+src/adapters/providers/codex/adapter.test.ts: ./index.js ../../../application/ports/index.js ../../../application/ports/provider-runner.js ../../../tools/test-fixtures.js 
+src/adapters/providers/stop.test.ts: ../../application/ports/index.js ../../application/ports/provider-runner.js ../../tools/lock.js ./antigravity/index.js ./claude-code/index.js ./codex/index.js ./copilot/index.js 
+src/core/activity.test.ts: ./activity.js 
+src/core/assignments.test.ts: ../tools/init.js ../tools/test-fixtures.js ./assignments.js ./task.js 
+src/core/depgraph.test.ts: ./depgraph.js 
+src/core/lexmap/diff-view.test.ts: ./lexmap.js ./diff-view.js 
+src/core/lexmap/eval.test.ts: ./lexmap.js ./eval.js 
+src/core/lexmap/lexmap.test.ts: ./tokenize.js 
+src/core/packs.test.ts: ../tools/test-fixtures.js ./packs.js 
+src/core/record.test.ts: ./record.js 
+src/core/task.test.ts: ./task.js 
+src/core/transcript.test.ts: ./activity.js ./transcript.js 
+src/tools/current-candidate.test.ts: ../application/ports/provider-runner.js ../core/candidate.js ../core/run-record.js ./candidate.js ./gate.js ./init.js ./run-role.js ./test-fixtures.js 
+src/tools/depgraph.test.ts: ./depgraph.js ./init.js ./orient.js ../core/task.js ../core/depgraph.js ../core/run-record.js 
+src/tools/gate.test.ts: ./candidate.js ./gate.js 
+src/tools/lock.test.ts: ./lock.js 
+src/tools/orientation.test.ts: ./init.js ./orient.js 
+src/tools/run-role-provider-error.test.ts: ../adapters/providers/codex/index.js ../application/ports/index.js ../core/layout.js ./init.js ./run-role.js ./test-fixtures.js 
+src/tools/run-role-restart.test.ts: ./candidate.js ./init.js ./test-fixtures.js 
+src/tools/run-role-time-limit.test.ts: ../application/ports/provider-runner.js ../core/activity.js ../core/layout.js ../core/run-record.js ./init.js ./lock.js ./run-role.js ./test-fixtures.js 
+src/tools/run-role.test.ts: ../application/ports/provider-runner.js ../core/layout.js ../core/run-record.js ./candidate.js ./init.js ./test-fixtures.js ./lock.js ./orient.js ./run-role.js 
+src/tools/start-commit.test.ts: ../application/ports/provider-runner.js ../core/run-record.js ./candidate.js ./gate.js ./init.js ./test-fixtures.js ./orient.js ./run-role.js 
+src/tools/stop.test.ts: ./init.js ./lock.js ./stop.js ./test-fixtures.js 
+src/view/server.test.ts: ./server.js 
+
+## §7 lexmap hint row limits (src/core/lexmap/lexmap.ts DEFAULT_LEXMAP_PARAMS)
+export const DEFAULT_LEXMAP_PARAMS: LexmapParams = {
+  minTokenLength: 3,
+  noiseShare: 0.05,
+  noiseFloor: 20,
+  maxNeighbors: 20,
+  maxTestRows: 8,
+  maxDocRows: 8,
+  maxSessionRows: 8,
+  maxSharedShown: 6,
+  maxBridgeTokens: 30,
+  wordWeight: 0.2,
+  ranking: 'def-bonus',
+};
+
+## §8 failure-modes files
+README.md
+
+## §9 depgraph (whole graph)
+depgraph — facts: module dependencies read from the import statements of the source files (50 source files read, 29 test files not read). Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+
+Modules: 15
+
+.
+  depends on: none
+  used by: none
+  reaches 0 of 14: none
+
+src/adapters/activity
+  depends on: src/application/ports, src/core
+  used by: src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/tools
+  reaches 8 of 14: src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/cli, src/tools, src/view
+
+src/adapters/clock
+  depends on: src/application/ports
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/filesystem
+  depends on: src/application/ports
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/lexmap
+  depends on: src/adapters/activity, src/core, src/core/lexmap
+  used by: src/cli, src/view
+  reaches 2 of 14: src/cli, src/view
+
+src/adapters/providers/antigravity
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/providers/claude-code
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/providers/codex
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/providers/copilot
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/application/ports
+  depends on: src/core
+  used by: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/cli, src/tools
+  reaches 11 of 14: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/cli, src/tools, src/view
+
+src/cli
+  depends on: src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/core, src/core/lexmap, src/tools, src/view
+  used by: none
+  reaches 0 of 14: none
+
+src/core
+  depends on: none
+  used by: src/adapters/activity, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+  reaches 13 of 14: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+
+src/core/lexmap
+  depends on: src/core
+  used by: src/adapters/lexmap, src/cli, src/view
+  reaches 3 of 14: src/adapters/lexmap, src/cli, src/view
+
+src/tools
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/view
+  depends on: src/adapters/lexmap, src/core, src/core/lexmap
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+Not followed
+  non-relative names: node:child_process, node:crypto, node:fs, node:fs/promises, node:http, node:net, node:path, node:url, node:util, typescript
+  unresolved or non-literal imports: none
+exit 0
+
+## §10 the review check in the stored gate outputs (process/verification/gate/*.md, as last written; not rerun here)
+process/verification/gate/T-000.md:  finding | none for the current candidate 
+process/verification/gate/T-001.md:  finding | none for the current candidate 
+process/verification/gate/T-002.md:  pass | process/verification/reviews/R-T-002-3.md: Result approved, current candidate, newest 
+process/verification/gate/T-003.md:  finding | none for the current candidate 
+process/verification/gate/T-004.md:  pass | process/verification/reviews/R-T-004-5.md: Result approved, current candidate, newest 
+process/verification/gate/T-005.md:  pass | process/verification/reviews/R-T-005-2.md: Result approved, current candidate, newest 
+process/verification/gate/T-007.md:  pass | process/verification/reviews/R-T-007-2.md: Result approved, current candidate, newest 
+process/verification/gate/T-008.md:  pass | process/verification/reviews/R-T-008-2.md: Result approved, current candidate, newest 
+process/verification/gate/T-009.md:  pass | process/verification/reviews/R-T-009-4.md: Result approved, current candidate, newest 
+process/verification/gate/T-010.md:  pass | process/verification/reviews/R-T-010-2.md: Result approved, current candidate, newest 
+process/verification/gate/T-013.md:  pass | process/verification/reviews/R-T-013-2.md: Result approved, current candidate, newest 
+process/verification/gate/T-014.md:  pass | process/verification/reviews/R-T-014-2.md: Result approved, current candidate, newest 
+process/verification/gate/T-020.md:  pass | process/verification/reviews/R-T-020-1.md: Result approved, current candidate, newest 
+process/verification/gate/T-021.md:  pass | process/verification/reviews/R-T-021-1.md: Result approved, current candidate, newest 
+process/verification/gate/T-022.md:  pass | process/verification/reviews/R-T-022-1.md: Result approved, current candidate, newest 
+process/verification/gate/T-023.md:  pass | process/verification/reviews/R-T-023-3.md: Result approved, current candidate, newest 

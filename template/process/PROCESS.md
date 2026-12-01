@@ -82,6 +82,7 @@ kind is the one with the highest number. (Prevents: correct work rejected becaus
 | `input/decisions/DEC-###.md` | `Rules` | level, gate | e.g. `level T-012 = C` (a lowered level), `gate T-012 human design approved` |
 | `input/waivers/W-###.md` | `Finding` | gate | the gate finding it clears |
 | `input/assignments.md` | the role table | run-role, independence | provider and model per role |
+| `input/failure-modes/<module>.md` | `Severity` | level, gate | A–D, one line per failure mode; the worst counts |
 
 **Candidate identity.** `Candidate` = `<baseline>+<content>`: the baseline is the task's `Start commit`
 (`HEAD` itself for a task that has none); the content digest is sha256 over the current contents of the files in the task's `Files`

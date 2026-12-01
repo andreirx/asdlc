@@ -1,8 +1,10 @@
-State: proposed
+State: specified
 Level: B
 Owner: none
-Builder conversation: none
+Builder conversation: 056d0e34-2dc3-415d-b65b-f4bf39e8a698
 Reviewer conversation: none
+Start commit: 1a1b4e0037b0c505bde591d55e9c9fcc46ee1cd1
 
 Log:
 - 2026-12-01 proposed (manager session; cut from T-006; level B under DEC-002)
+- 2026-12-01 proposed → specified (run T-024-builder-1 through run-role, claude/claude-opus-5-5, purpose specify: LLR-036 to LLR-040, finding F-030, builder commit bcb0a36; the manager's disposition of F-030 is in task.md; bookkeeper, then the req-verifier)

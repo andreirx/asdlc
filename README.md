@@ -27,19 +27,21 @@ npm ci
 npm run build
 ```
 
-The command is then `node <clone>/dist/cli/asdlc.js`, where `<clone>` is the absolute path of the clone. In this
-README, `asdlc` stands for that command. To type it as `asdlc` in your shell:
+The command is then `node "<clone>/dist/cli/asdlc.js"`, where `<clone>` is the absolute path of the clone. In this
+README, `asdlc` stands for that command. To type it as `asdlc` in your shell (the single quotes keep the double
+quotes, so a path with spaces stays one argument):
 
 ```sh
-alias asdlc="node <clone>/dist/cli/asdlc.js"
+alias asdlc='node "<clone>/dist/cli/asdlc.js"'
 ```
 
 `asdlc` with no arguments prints the usage text: every command and flag.
 
-Install into your repository (`<target>` is the path of your git repository; `run-role` and `gate` use git):
+Install into your repository (`<target>` is the path of your git repository; `run-role` and `gate` use git). Keep
+the quotes around each path:
 
 ```sh
-asdlc init <target>
+asdlc init "<target>"
 ```
 
 `init` copies the template into `<target>`: `AGENTS.md`, `docs/VISION.md` and the `process/` tree (the process plan,
@@ -58,7 +60,7 @@ install and clean up). A human writes them, or says them and the manager session
 Then check the repository:
 
 ```sh
-asdlc doctor <target>
+asdlc doctor "<target>"
 ```
 
 `doctor` reports what is present and each gap: missing template files, prompts that differ from their recorded
@@ -107,12 +109,17 @@ By design (HLR-000 §3, non-goals):
 Not built or not shown yet:
 
 - Pull mode: no command lists the ready tasks, and the mode has not been run (T-018).
-- The resume test of HLR-000 §14 (a manager session stopped mid-task, a new one resumes with `--fresh` and nothing is
-  lost) has not been run yet (T-005).
-- Levels B and A: the gate evaluates levels D and C. At B and A it reports the extra checks as "not evaluated"
-  (requirements verification, coverage of changed lines, the design note with challenge and rebuttal, config parity,
-  failure modes, level against dependency reach), and the planted defects for those checks are not in the gate's
-  suite (T-006).
+- The resume test of HLR-000 §14 ran once: a manager session with no memory resumed T-014 from the files, and no
+  task state was lost (`process/verification/outputs/T-005/resume-test.txt`). But what the manager does around a role
+  run (which purpose follows which state, who sets `State:` and commits the records, the bookkeeper call) is not yet
+  in the manager prompt; the new session took it from git history or guessed it. T-005 is not accepted (F-027).
+- Levels B and A (T-006): the gate evaluates levels D and C. At B and A it reports the extra checks as "not
+  evaluated": requirements verification by the req-verifier, coverage of changed lines (B) and decision coverage (A)
+  by the coverage-verifier, the design note with challenge and rebuttal, config parity, failure modes, level against
+  dependency reach. `asdlc trace` gives only the level-C link from task to test: the HLR → LLR → code → test trace of
+  level B, and the trace in both directions of level A with unlinked items listed as derived, do not exist. The
+  planted defects for these checks are not in the gate's suite (a test with no requirement, a level too low, a flag
+  undefined for one product, a failure mode with no detection, a review that skips an impact-set item).
 - The tools `depgraph`, `level`, `impact`, `independence`, `config-parity` and `clean` of HLR-000 §12 do not exist;
   the viewer (`view`) is not a command of `asdlc` (T-006). So the reviewer's impact set is not computed by a tool,
   and `orient` reports the dependency slice as not resolved.
@@ -124,3 +131,8 @@ Not built or not shown yet:
   only when that command ends, and the command is not stopped. A Claude run stops at once (F-023).
 - `run-role` launches the bookkeeper for a run (`--run <runId>`), to write its session summary. It cannot launch the
   bookkeeper on one record to fill the header lines that record left out (F-013 item 4).
+- The gate looks for the stored output of an `EXECUTED` claim only on the line that carries the word, and does not
+  read the form `outputs/<T-###>/name.txt`. A claim whose output is named lower in the same list item, or in that
+  form, is counted as unevidenced although the file exists (T-021, F-026).
+- The `AGENTS.md` that `init` installs says "in this repository: `npm run asdlc -- orient …`". A target repository
+  has no such npm script; agents there call the tool as this README's Install part says (T-022, F-025).

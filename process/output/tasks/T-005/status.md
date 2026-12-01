@@ -1,4 +1,4 @@
-State: reviewed
+State: accepted
 Level: C
 Owner: none
 Builder conversation: 0ef3ca52-1013-4362-8912-dcfcae9f14ab
@@ -13,3 +13,4 @@ Log:
 - 2026-12-01 specified → built (run T-005-builder-2 through run-role, claude/claude-opus-5-5, purpose implement; builder commit 3d62c26; bookkeeper, then the reviewer)
 - 2026-12-01 stays built (run T-005-reviewer-1 through run-role, codex/gpt-6.1-sol: R-T-005-1, Result revise for one point, the count of source lines per item; the manager's disposition in task.md does not take it: the statement's "one or two lines" means short, and LLR-027's sentences are that meaning; the eight points are confirmed; re-review asked with the disposition)
 - 2026-12-01 built → reviewed (run T-005-reviewer-2 through run-role, codex/gpt-6.1-sol, continued: R-T-005-2, Result approved for the candidate of builder run T-005-builder-2; the line-count point is withdrawn; bookkeeper)
+- 2026-12-01 reviewed → accepted (DEC-015-merge-T-005.md, transcribed under DEC-012; no trace verification: prompt text with no test file, waiver W-026; F-027 closed)

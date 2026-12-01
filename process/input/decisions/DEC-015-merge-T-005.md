@@ -1,0 +1,3 @@
+Rules: gate T-005 merge approved
+
+2026-12-01. Question: is T-005 (one complete self-hosted task; the resume test; the manager prompt section of LLR-027) accepted on main? Ruling: accepted, transcribed by the manager from the owner's statement human-2026-12-01-14-09.txt (DEC-012). Reason: T-020 is the complete self-hosted task; the resume test ran on T-014 and no task state was lost (process/verification/outputs/T-005/resume-test.txt); review R-T-005-2 approved the prompt change that finding F-027 asked for. Not verified: there is no trace verification, because the change is prompt text with no test file (waiver W-026); the resume test was run once, before the prompt change, with a subagent as the new manager session, and was not repeated after it. Level C under DEC-002.

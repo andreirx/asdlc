@@ -1,8 +1,8 @@
-State: built
+State: revise
 Level: B
 Owner: none
 Builder conversation: 056d0e34-2dc3-415d-b65b-f4bf39e8a698
-Reviewer conversation: none
+Reviewer conversation: 01a23244-f787-7811-a91b-d04e9e7f205d
 Start commit: 1a1b4e0037b0c505bde591d55e9c9fcc46ee1cd1
 
 Log:
@@ -19,3 +19,4 @@ Log:
 - 2026-12-01 stays specified (run T-024-challenger-1 through run-role, codex/gpt-6.1-sol: C-T-024-1 — six decisions agreed; D-2 challenged on one point: the level input of the gate facts is required, not optional, so that a missing gathering step does not compile; bookkeeper, then the rebutter)
 - 2026-12-01 specified → designed (run T-024-rebutter-1 through run-role, claude/claude-opus-5-5: B-T-024-1 concedes the one challenge of C-T-024-1; DDD-003 stands with the correction; design approval not asked now, DEC-012; bookkeeper, then the builder with purpose implement)
 - 2026-12-01 designed → built (run T-024-builder-6 through run-role, claude/claude-opus-5-5, purpose implement; builder commit 80611f5; bookkeeper, then the reviewer from the big column)
+- 2026-12-01 built → revise (run T-024-reviewer-1 through run-role, codex/gpt-6.2-astra from the big column: R-T-024-1, Result revise; the planted defect is detected, and a CRLF file gives a false pass; all required changes taken whole, the asked decision taken as recommended, disposition in task.md; first cycle)

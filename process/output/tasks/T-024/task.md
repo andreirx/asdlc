@@ -51,3 +51,12 @@ this one and gives its result.
 C-T-024-1 agrees with six decisions and challenges one point of D-2; B-T-024-1 concedes it: the level input in the
 gate's facts is required, and a failed read is an explicit fact. The builder implements DDD-003 with that correction
 and appends it to DDD-003 as a dated entry. The human approval of the design is not asked now (DEC-012).
+
+## 2026-12-01 — the manager: disposition of R-T-024-1
+
+The required changes are taken whole; each was reproduced by the reviewer and each is inside LLR-036 to LLR-040:
+(1) LF and CRLF files are read the same way; (2) a failed read is never evidence of absence, for `levels.md`, a
+decision, a path's kind and `status.md`; (3) a lowering rule that names the task with an unreadable level is unknown,
+not a finding, and every possible decision is listed whatever the verdict. The decision the reviewer asks: when
+`levels.md` cannot be read, the proposal keeps what the other facts prove as a lower bound, possibly A, for a scope
+that could match (the reviewer's recommended option). First cycle. Nothing beyond these.

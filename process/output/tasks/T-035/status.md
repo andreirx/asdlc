@@ -9,3 +9,4 @@ Log:
 - 2026-12-01 proposed (manager session; finding F-035, the third review of T-024 could not start; level B under DEC-002)
 - 2026-12-01 proposed → specified (run T-035-builder-1 through run-role, claude/claude-opus-5-5, purpose specify: LLR-046, builder commit ce8a742; bookkeeper, then the req-verifier)
 - 2026-12-01 stays specified, requirements verified (run T-035-req-verifier-1 through run-role, codex/gpt-6.1-sol: V-req-T-035-1, Result verified; bookkeeper, then the builder with purpose design)
+- 2026-12-01 stays specified (run T-035-builder-2 through run-role, claude/claude-opus-5-5, purpose design: DDD-004 with decisions D-1 to D-4, finding F-036, builder commit ee36462; the manager adds src/tools/start-commit.test.ts to Files; bookkeeper, then the challenger and the rebutter)

@@ -1,0 +1,19 @@
+# Live gate after the T-026 build — a clone of HEAD c7fa7eb in /tmp/T-026-live.*, with this run's src/core/gate.ts and src/tools/gate.ts copied in (and T-026's run records); the clone was removed after
+
+## npx tsx src/cli/asdlc.ts gate --task T-036
+exit 0
+4:State accepted · Level B · current candidate 68805dbfc963ee59f19376daf23716c1d414b172+53b6a8b931788dd2142cc45937a8e7cb276a94b4d86f89b6dc6b3db69505f36a (builder run T-036-builder-4)
+17:| independence | reviewed | pass | R-T-036-1: separate session 01a2328c-54d1-72f1-ae19-018593370fe3; model gpt-6.1-sol, used by no builder run of T-036 |
+29:## Findings
+
+## npx tsx src/cli/asdlc.ts gate --task T-024
+exit 0
+4:State accepted · Level B · current candidate 1a1b4e0037b0c505bde591d55e9c9fcc46ee1cd1+8645c9631c6f04737720a9c6237dd8e741c5280727073bacf21d94994927ee7a (builder run T-024-builder-8)
+18:| independence | reviewed | pass | R-T-024-3: separate session 01a23244-f787-7811-a91b-d04e9e7f205d; model gpt-6.2-astra, used by no builder run of T-024 |
+30:## Findings
+
+## npx tsx src/cli/asdlc.ts gate --task T-026
+exit 0
+4:State designed · Level B · current candidate c79952cf7df6b5f705c6fe20f5d0a6c8c8c1ecc4+32dfd54bf2311b8b5c957959940a07b050d434a565e96c0a789802ae20197243 (builder run T-026-builder-3)
+18:| independence | reviewed | not evaluated | no approved review for the current candidate |
+30:## Findings

@@ -553,3 +553,14 @@ and what the next session must know.
 - **`GateFacts.assignments` is required** (D-1), as `level` is: a new builder of `GateFacts` reads `assignments.md`.
 - **The independence branch returns halves and calls `check` once** (D-3); at A the owner half is evaluated also when no
   run placed the review.
+
+2026-12-01 (T-026 implement, independence at B and A). What the code does not say:
+
+- **At B and A the pass detail names the reviewer's model** ("…; model <m>, used by no builder run of <T>"). At C it
+  is unchanged. A session that reads a B gate file sees which model reviewed the task.
+- **The owner half at A is a second half of one check, not a check of its own.** Its finding id is
+  `<T>:independence:human owner`; a waiver of the reviewer half's finding does not clear it, and the decision
+  `gate <T> human review approved` does not clear the reviewer half's.
+- **`assignments.md` is read on every gate run.** The gate lists it as unknown (`reviewer (Default column)`) only at
+  B or A, and only before an approved deciding review exists. A fresh repository whose template table has no reviewer
+  pair will see that entry on every B task in progress.

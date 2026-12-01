@@ -90,3 +90,54 @@ No source, test or prompt was changed.
 | Fixture models, B/A tests, `GateFacts` callers, imports, the independence branch | the `grep` commands in the output file | the facts DDD-006 cites | the fixture's builder and reviewer both use model `m`; four tests run the gate at B or A; `gatherFacts` is the only builder of `GateFacts`; `core/assignments` imports only `core/packs` and `core/task` | EXECUTED | `process/verification/outputs/T-026/design-probe.txt` |
 
 The test suite was not run: no code changed (NOT RUN, nothing to test).
+
+## Round 4, implement (run T-026-builder-4), 2026-12-01, after C-T-026-1 (all six decisions agreed)
+
+Baseline: HEAD c7fa7eb. Already in the working tree before this run, not this run's work:
+`process/output/tasks/T-026/runs/T-026-builder-4.md` (untracked, written by run-role).
+
+Implemented: LLR-048, LLR-049 and LLR-050 with their corrections, as DDD-006 D-1 to D-6 say. No deviation from the
+design.
+
+### Files changed and why
+
+- `src/core/gate.ts`
+  - `GateFacts.assignments` (D-1, LLR-050).
+  - `approvesHumanReview`, beside `approvesMerge` (D-3, LLR-049).
+  - The local type `Half` (D-3). It is one result and one detail, and it has one user: the independence branch, which
+    needs two halves before one `check` call. The simpler option was to call `check` in each branch, as before. That
+    cannot give "the stronger of the two halves" at A.
+  - The independence branch. `modelText` and `modelOf` are local helpers. The builder runs are ordered newest first.
+    At B and A, the unreadable models are listed always. Case 3, "same model", sits after the two self-review cases.
+    Cases 5 and 6 sit after the unreadable role or conversation case. The pass detail at B and A names the model.
+    At A the owner half is added and one `check` gives the stronger half (D-2, D-3; LLR-048 and its correction,
+    LLR-049 and its correction).
+  - The warning block after the check (D-4; LLR-050 and its correction).
+  - Two imports: `resolveAssignment` from `core/assignments` and `INPUT_DIR` from `core/layout`. Neither module
+    imports `core/gate` (`design-probe.txt` §4; `core/layout` imports nothing).
+- `src/tools/gate.ts`: one line. `gatherFacts` reads `process/input/assignments.md` with `readIn` (D-1).
+- `src/tools/gate.test.ts`
+  - The fixture's `builderRun` and `reviewerRun` take a model. The defaults are `m` and `n`, and the passing review
+    reads `Reviewer: codex/n` (D-5). No existing expectation changed.
+  - The import of `approvesHumanReview`.
+  - A new `describe` "T-026: independence at B and A", with 20 tests, one or more per oracle line of LLR-048, LLR-049
+    and LLR-050 and their corrections.
+
+### Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| The new tests fail on the old code | a worktree of HEAD c7fa7eb with the new `gate.test.ts` copied in (`approvesHumanReview` stubbed: it does not exist there); `npm test -s -- src/tools/gate.test.ts -t T-026` | the tests of new behavior fail; the cases that do not change pass | 15 failed, 5 passed (self-review once, "not shown" with a waiver, no owner half at B, no warning in the counterexamples, nothing listed at C) | EXECUTED | `process/verification/outputs/T-026/baseline-new-tests-fail.txt` |
+| The new tests pass | `npm test -s -- src/tools/gate.test.ts -t T-026` | 20 passed | 20 passed | EXECUTED | `process/verification/outputs/T-026/test-full.txt` (the full suite holds them) |
+| Full suite (preservation: P-1, P-2, the B and A tests of `design-probe.txt` §2) | `npm test -s` | every suite passes; no existing expectation changed | 34 suites, 502 tests passed (482 before + 20 new), exit 0 | EXECUTED | `process/verification/outputs/T-026/test-full.txt` |
+| Types | `npm run -s typecheck` | exit 0 | exit 0 | EXECUTED | `process/verification/outputs/T-026/typecheck.txt` |
+| Live gate on real tasks (P-3, the LLR-050 inspection) | `npx tsx src/cli/asdlc.ts gate --task T-036`, `T-024`, `T-026` in a temporary clone with this run's two source files | T-036 and T-024 `independence` pass and name the model; T-026 no warning | T-036 pass "model gpt-6.1-sol, used by no builder run of T-036"; T-024 pass "model gpt-6.2-astra …"; T-026 `not evaluated`, no warning, no unknown entry for assignments.md; all exit 0 | EXECUTED | `process/verification/outputs/T-026/live-gate.txt` |
+
+The temporary roots `/tmp/T-026-base` (a git worktree, removed with `git worktree remove`) and `/tmp/T-026-live.*`
+were removed.
+
+### Not run, gaps
+
+- Coverage of changed lines (level B): no coverage tool exists yet (T-028). NOT RUN.
+- Level A is shown only by the unit fixture. No task of this repository is at A (`specify-baseline.txt` §1).
+- `PROCESS.md` §2, the `Reviewer` row, is left to the manager (task.md, disposition point 2; DDD-006 D-6).

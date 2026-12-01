@@ -22,9 +22,11 @@
  */
 
 import { createHash } from 'node:crypto';
+import { resolveAssignment } from './assignments.js';
 import { sourceName, type CandidateSource } from './candidate.js';
 import { impactFileOf, readImpactFile } from './impact.js';
 import { compareLevel, firstReason, proposalWord, proposeLevel, type LevelInput } from './level.js';
+import { INPUT_DIR } from './layout.js';
 import { accountingOf } from './run-record.js';
 import { headerList, headerValue, readHeader, textNamesId } from './record.js';
 import { BLANK_START_COMMIT, legalTransitions, TRANSITIONS, type Level, type State } from './task.js';
@@ -102,6 +104,8 @@ export interface GateFacts {
   readonly impact?: RecordText | { readonly path: string; readonly unreadable: string } | undefined;
   /** What the `level` check needs beyond `status` and `decisions` (LLR-040, DDD-003 D-2 as corrected by B-T-024-1): always gathered; a failed read is a fact in it. */
   readonly level: LevelInput;
+  /** The text of `process/input/assignments.md`; `undefined` when it cannot be read for any reason (LLR-050, DDD-006 D-1). */
+  readonly assignments: string | undefined;
 }
 
 export interface InputChange { readonly path: string; readonly how: string }
@@ -240,6 +244,16 @@ export function approvesMerge(rules: string | undefined, task: string): boolean 
   const rule = new RegExp(`^gate\\s+${esc}\\s+(human\\s+)?merge\\s+approved$`, 'i');
   return (rules ?? '').split(/[;,]/).some((r) => rule.test(r.trim()));
 }
+
+/** `gate <T> human review approved` among the rules of a `Rules` value (separated by `;` or `,`): the human owner at A (LLR-049). */
+export function approvesHumanReview(rules: string | undefined, task: string): boolean {
+  const esc = task.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rule = new RegExp(`^gate\\s+${esc}\\s+human\\s+review\\s+approved$`, 'i');
+  return (rules ?? '').split(/[;,]/).some((r) => rule.test(r.trim()));
+}
+
+/** One half of the `independence` check before it is reported (DDD-006 D-3). */
+interface Half { readonly result: CheckResult; readonly detail: string }
 
 // ---------------------------------------------------------------- the gate
 
@@ -438,7 +452,14 @@ export function evaluateGate(f: GateFacts): GateResult {
     check(name, 'reviewed', 'finding', `not named by ${approved.path}: ${missing.map((it) => `I-${it.n}`).join(', ')}`);
   }
 
-  // ---- independence (C+: a separate session) of the review that decides
+  // ---- independence (C+: a separate session; B, A: another model, LLR-048; A: a human owner, LLR-049) of the review that decides
+  const BA = level === 'B' || level === 'A';
+  /** A run record's `Model`, trimmed, as written; `undefined` when missing, empty or `unknown` (LLR-048). */
+  const modelText = (r: RecordText): string | undefined => { const m = headerValue(head(r), 'Model')?.trim(); return m === undefined || m === '' || m.toLowerCase() === 'unknown' ? undefined : m; };
+  /** The model compared: without the provider, without case (LLR-048). */
+  const modelOf = (r: RecordText): string | undefined => modelText(r)?.toLowerCase();
+  /** The task's builder runs, newest first by the number in the file name (DDD-006 D-2). */
+  const buildersNewestFirst = [...builderRuns].sort((a, b) => recordNumber(b.path) - recordNumber(a.path));
   if (!C_PLUS) check('independence', 'reviewed', 'not evaluated', 'not required at level D (a sampled note counts)');
   else if (f.currentCandidate === undefined) check('independence', 'reviewed', 'unknown', `the current candidate is unknown: ${candidateUnknownWhy}`);
   else if (!approved) check('independence', 'reviewed', 'not evaluated', 'no approved review for the current candidate');
@@ -448,22 +469,68 @@ export function evaluateGate(f: GateFacts): GateResult {
     const builderIds = new Set<string>(builderRuns.map((r) => conversationId(headerValue(head(r), 'Conversation'))).filter((x): x is string => x !== undefined));
     const statusBuilder = headerValue(status, 'Builder conversation');
     if (statusBuilder && statusBuilder.toLowerCase() !== 'none') builderIds.add(statusBuilder);
-    if (!placer) {
-      // A reviewer run that did not finish may have placed it before its record was finished (ledger, correction 10).
-      const unfinished = f.runs.filter((r) => (roleOf(r) === undefined || roleOf(r) === 'reviewer') && headerValue(head(r), 'Ended') === undefined);
-      if (unfinished.length > 0) check('independence', 'reviewed', 'unknown', `no finished run record placed ${approved.path}; ${unfinished.map((r) => r.path).join(', ')} did not finish and may have`);
-      else { find(`independence:${rid}`, 'reviewed', `independence not shown: no run record placed ${approved.path}`); check('independence', 'reviewed', 'finding', `${rid}: not shown`); }
-    } else {
+    // The reviewer half (LLR-010 at C; LLR-048 at B and A). Its findings are made here; its result is reported below.
+    const reviewerHalf = ((): Half => {
+      if (!placer) {
+        // A reviewer run that did not finish may have placed it before its record was finished (ledger, correction 10).
+        const unfinished = f.runs.filter((r) => (roleOf(r) === undefined || roleOf(r) === 'reviewer') && headerValue(head(r), 'Ended') === undefined);
+        if (unfinished.length > 0) return { result: 'unknown', detail: `no finished run record placed ${approved.path}; ${unfinished.map((r) => r.path).join(', ')} did not finish and may have` };
+        find(`independence:${rid}`, 'reviewed', `independence not shown: no run record placed ${approved.path}`);
+        return { result: 'finding', detail: `${rid}: not shown` };
+      }
       const role = roleOf(placer);
       const conv = conversationId(headerValue(head(placer), 'Conversation'));
       // Builder runs whose conversation cannot be read, and runs whose role cannot be read, may hide a builder conversation.
       const unclear = f.runs.filter((r) => r !== placer && (roleOf(r) === undefined || (roleOf(r) === 'builder' && conversationId(headerValue(head(r), 'Conversation')) === undefined)));
       for (const r of unclear) if (roleOf(r) === 'builder') unknown.push({ record: r.path, key: 'Conversation' });
-      if (role !== undefined && role !== 'reviewer') { find(`independence:${rid}`, 'reviewed', `self-review: ${approved.path} was placed by a ${role} run (${placer.path})`); check('independence', 'reviewed', 'finding', `${rid}: placed by ${role}`); }
-      else if (conv !== undefined && builderIds.has(conv)) { find(`independence:${rid}`, 'reviewed', `self-review: ${placer.path} ran in conversation ${conv}, a builder conversation of ${T}`); check('independence', 'reviewed', 'finding', `${rid}: builder conversation`); }
-      else if (role === undefined || conv === undefined) { if (conv === undefined) unknown.push({ record: placer.path, key: 'Conversation' }); check('independence', 'reviewed', 'unknown', `${placer.path}: ${role === undefined ? 'Role' : 'Conversation'} could not be read`); }
-      else if (unclear.length > 0) check('independence', 'reviewed', 'unknown', `${rid}: conversation ${conv}; ${unclear.map((r) => r.path).join(', ')} give no readable role or builder conversation`);
-      else check('independence', 'reviewed', 'pass', `${rid}: separate session ${conv}`);
+      // B, A: the possible members of "the models the builder used", and the placer's own model, are listed always (DDD-006 D-2).
+      const placerModel = modelOf(placer);
+      const builderNoModel = BA ? builderRuns.filter((r) => modelOf(r) === undefined) : [];
+      if (BA && placerModel === undefined) unknown.push({ record: placer.path, key: 'Model' });
+      for (const r of builderNoModel) unknown.push({ record: r.path, key: 'Model' });
+      const sameModel = BA && placerModel !== undefined ? buildersNewestFirst.find((r) => modelOf(r) === placerModel) : undefined;
+      if (role !== undefined && role !== 'reviewer') { find(`independence:${rid}`, 'reviewed', `self-review: ${approved.path} was placed by a ${role} run (${placer.path})`); return { result: 'finding', detail: `${rid}: placed by ${role}` }; }
+      if (conv !== undefined && builderIds.has(conv)) { find(`independence:${rid}`, 'reviewed', `self-review: ${placer.path} ran in conversation ${conv}, a builder conversation of ${T}`); return { result: 'finding', detail: `${rid}: builder conversation` }; }
+      if (sameModel) {
+        const provider = headerValue(head(placer), 'Provider') ?? 'unknown';
+        find(`independence:${rid}`, 'reviewed', `same model: ${idOf(placer.path)} ran ${provider}/${modelText(placer)}, the model of builder run ${idOf(sameModel.path)} of ${T}; level ${level} needs a reviewer on another model, or a human review shown by a waiver of this finding`);
+        return { result: 'finding', detail: `${rid}: same model ${modelText(placer)} as ${idOf(sameModel.path)}` };
+      }
+      if (role === undefined || conv === undefined) { if (conv === undefined) unknown.push({ record: placer.path, key: 'Conversation' }); return { result: 'unknown', detail: `${placer.path}: ${role === undefined ? 'Role' : 'Conversation'} could not be read` }; }
+      if (BA && placerModel === undefined) return { result: 'unknown', detail: `${placer.path}: Model could not be read` };
+      if (builderNoModel.length > 0) return { result: 'unknown', detail: `${rid}: ${builderNoModel.map((r) => r.path).join(', ')} give no readable Model` };
+      if (unclear.length > 0) return { result: 'unknown', detail: `${rid}: conversation ${conv}; ${unclear.map((r) => r.path).join(', ')} give no readable role or builder conversation` };
+      return { result: 'pass', detail: BA ? `${rid}: separate session ${conv}; model ${modelText(placer)}, used by no builder run of ${T}` : `${rid}: separate session ${conv}` };
+    })();
+    if (level !== 'A') check('independence', 'reviewed', reviewerHalf.result, reviewerHalf.detail);
+    else {
+      // The owner half (LLR-049 and its correction): a human decision owns the review; both halves are always evaluated.
+      const owner = f.decisions.find((d) => approvesHumanReview(headerValue(head(d), 'Rules'), T));
+      const unreadable = f.decisions.filter((d) => headerValue(head(d), 'Rules') === undefined && textNamesId(d.text, T));
+      for (const d of unreadable) unknown.push({ record: d.path, key: 'Rules' });
+      const rule = `gate ${T} human review approved`;
+      let ownerHalf: Half;
+      if (owner) ownerHalf = { result: 'pass', detail: owner.path };
+      else if (unreadable.length > 0) ownerHalf = { result: 'unknown', detail: `${unreadable.map((d) => d.path).join(', ')} name ${T} and give no readable Rules` };
+      else if (has('reviewed')) {
+        find('independence:human owner', 'reviewed', `level A needs a human owner of the review: no decision whose Rules hold "${rule}"`);
+        ownerHalf = { result: 'finding', detail: `no decision whose Rules hold "${rule}"` };
+      } else ownerHalf = { result: 'pending', detail: `a human decision "Rules: ${rule}"` };
+      const strength: readonly CheckResult[] = ['finding', 'unknown', 'pending', 'pass'];
+      const result = strength.find((r) => r === reviewerHalf.result || r === ownerHalf.result) ?? reviewerHalf.result;
+      check('independence', 'reviewed', result, `${reviewerHalf.detail}; human owner: ${ownerHalf.detail}`);
+    }
+  }
+
+  // ---- the reviewer's assignment (LLR-050 and its correction): at B and A, before an approved deciding review, a warning
+  // when assignments.md assigns the reviewer a model a builder run of the task used. Never a finding, never a result.
+  if (BA && f.currentCandidate !== undefined && !approved) {
+    const assigned = f.assignments === undefined ? undefined : resolveAssignment(f.assignments, 'reviewer');
+    for (const r of builderRuns) if (modelOf(r) === undefined) unknown.push({ record: r.path, key: 'Model' });
+    if (assigned === undefined || assigned.kind === 'unassigned') unknown.push({ record: `${INPUT_DIR}/assignments.md`, key: 'reviewer (Default column)' });
+    else {
+      const used = buildersNewestFirst.find((r) => modelOf(r) === assigned.model.trim().toLowerCase());
+      if (used) warnings.push(`assignments.md assigns the reviewer ${assigned.provider} / ${assigned.model} (Default column), the model of builder run ${idOf(used.path)} of ${T}: at level ${level} a review by that assignment gives a same-model finding; run the reviewer with another --assignment column, or have a human review`);
     }
   }
 

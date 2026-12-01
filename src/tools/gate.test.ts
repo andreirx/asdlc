@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { candidateOfTask, type TaskCandidate } from './candidate.js';
 import { runGate, runTrace } from './gate.js';
+import { approvesHumanReview } from '../core/gate.js';
 
 /** The candidate of a task that has one (LLR-017); a test that meets an unknown candidate fails here. */
 const known = (c: TaskCandidate): Extract<TaskCandidate, { kind: 'known' }> => { if (c.kind !== 'known') throw new Error(c.reason); return c; };
@@ -51,10 +52,11 @@ describe('gate (T-004)', () => {
   };
   const setStatus = (state: string, level = 'C'): Promise<void> =>
     write(`${TASK}/status.md`, `State: ${state}\nLevel: ${level}\nOwner: none\nBuilder conversation: b-1\nReviewer conversation: r-1\n\nLog:\n- proposed\n`);
-  const builderRun = (conversation = 'fresh b-1'): string =>
-    `Role: builder\nProvider: claude\nModel: m\nStarted: 2026-11-30T10:00:00.000Z\nEnded: 2026-11-30T11:00:00.000Z\nOutcome: completed\nConversation: ${conversation}\nCandidate: ${candidate}\n\n# Run T-9-builder-1\n`;
-  const reviewerRun = (conversation = 'fresh r-1', role = 'reviewer'): string =>
-    `Role: ${role}\nProvider: codex\nModel: m\nStarted: 2026-11-30T11:10:00.000Z\nEnded: 2026-11-30T11:20:00.000Z\nOutcome: completed\nConversation: ${conversation}\n\n# Run T-9-reviewer-1\n\nThe provider call ended: completed.\nThe role's final message was written, unchanged, to ${REVIEW}.\n`;
+  // DDD-006 D-5: the builder and the reviewer run on different models, so that the passing task is independent at B and A.
+  const builderRun = (conversation = 'fresh b-1', model = 'm'): string =>
+    `Role: builder\nProvider: claude\nModel: ${model}\nStarted: 2026-11-30T10:00:00.000Z\nEnded: 2026-11-30T11:00:00.000Z\nOutcome: completed\nConversation: ${conversation}\nCandidate: ${candidate}\n\n# Run T-9-builder-1\n`;
+  const reviewerRun = (conversation = 'fresh r-1', role = 'reviewer', model = 'n'): string =>
+    `Role: ${role}\nProvider: codex\nModel: ${model}\nStarted: 2026-11-30T11:10:00.000Z\nEnded: 2026-11-30T11:20:00.000Z\nOutcome: completed\nConversation: ${conversation}\n\n# Run T-9-reviewer-1\n\nThe provider call ended: completed.\nThe role's final message was written, unchanged, to ${REVIEW}.\n`;
 
   /** A level-C task at `accepted` that passes every C criterion. The fixture's own commit is dated before any run window. */
   async function passingTask(opts: { decision?: boolean; levels?: string } = {}): Promise<void> {
@@ -81,7 +83,7 @@ describe('gate (T-004)', () => {
     if (opts.decision !== false) await write('process/input/decisions/DEC-001-merge.md', 'Rules: gate T-9 merge approved\n\nThe owner approves the merge of T-9.\n');
     await write(`${TASK}/runs/T-9-builder-1.md`, builderRun());
     await write(`${TASK}/runs/T-9-reviewer-1.md`, reviewerRun());
-    await write(REVIEW, `Result: approved\nReviewer: codex/m\nCandidate: ${candidate}\n\nApproved. I-1: the module src, checked against LLR-901.\n`);
+    await write(REVIEW, `Result: approved\nReviewer: codex/n\nCandidate: ${candidate}\n\nApproved. I-1: the module src, checked against LLR-901.\n`);
     // LLR-045: the passing fixture's review names every item of the impact set for its candidate.
     await write(IMPACT, impactFile(candidate, ['touched module src: changed: src/a.ts']));
     await write(TRACE_V, `Result: verified\nVerifier: codex/m\nCandidate: ${candidate}\n\nThe task's links are present.\n`);
@@ -982,6 +984,277 @@ describe('gate (T-004)', () => {
       await write(`${TASK}/task.md`, TASK_MD.replace('Files: src/', 'Files: src2/'));
       await write('src2/a.ts', 'export const a = 1;\n');
       expect(await levelCheck()).toMatchObject({ result: 'pass', detail: expect.stringContaining('proposal D, recorded C') });
+    });
+  });
+
+  describe('T-026: independence at B and A (LLR-048, LLR-049, LLR-050; DDD-006)', () => {
+    const BUILDER1 = `${TASK}/runs/T-9-builder-1.md`;
+    const REVIEWER1 = `${TASK}/runs/T-9-reviewer-1.md`;
+    const indep = async () => (await gate()).result?.checks.find((c) => c.name === 'independence');
+    /** A reviewer run numbered n that placed `path`, on `model`. */
+    const placing = (n: number, path: string, model: string, conversation = `fresh r-${n}`): string =>
+      reviewerRun(conversation, 'reviewer', model).replace('# Run T-9-reviewer-1', `# Run T-9-reviewer-${n}`).replace(REVIEW, path);
+    const assignments = (reviewerCell: string): string =>
+      `# Assignments\n\n| Role | Default |\n|---|---|\n| builder | claude / m |\n| reviewer | ${reviewerCell} |\n`;
+    const ASSIGNMENTS = 'process/input/assignments.md';
+
+    describe('LLR-048: the reviewer ran on a model no builder run of the task used', () => {
+      it('planted defect at B: the same model through another provider → finding, blocking after reviewed, open before; --enforce 1', async () => {
+        await passingTask();
+        await setStatus('reviewed', 'B');
+        await write(REVIEWER1, reviewerRun('fresh r-1', 'reviewer', 'm'));
+        const r = await ids();
+        expect(r.ids).toEqual([`${T}:independence:R-T-9-1`]);
+        expect(r.blocking).toEqual([`${T}:independence:R-T-9-1`]);
+        expect(r.code).toBe(1);
+        const text = (await gate()).result?.findings[0]?.text ?? '';
+        expect(text).toMatch(/^same model: T-9-reviewer-1 ran codex\/m, the model of builder run T-9-builder-1 of T-9; level B needs a reviewer on another model/);
+        await setStatus('built', 'B');
+        const o = await gate();
+        expect(o.result?.findings.find((x) => x.id === `${T}:independence:R-T-9-1`)?.severity).toBe('open');
+      });
+
+      it('a self-review on the same model is reported once, as a self-review', async () => {
+        await passingTask();
+        await setStatus('accepted', 'B');
+        await write(REVIEWER1, reviewerRun('continued b-1', 'reviewer', 'm'));
+        const o = await gate();
+        expect(o.result?.findings.map((x) => x.id)).toEqual([`${T}:independence:R-T-9-1`]);
+        expect(o.result?.findings[0]?.text).toMatch(/^self-review: /);
+        expect(o.result?.findings[0]?.text).not.toMatch(/same model/);
+      });
+
+      it('counterexamples: another model → pass naming it; case does not make two models', async () => {
+        await passingTask();
+        await setStatus('accepted', 'B');
+        await write(BUILDER1, builderRun('fresh b-1', 'm-one'));
+        await write(REVIEWER1, reviewerRun('fresh r-1', 'reviewer', 'm-two'));
+        expect(await indep()).toMatchObject({ result: 'pass', detail: 'R-T-9-1: separate session r-1; model m-two, used by no builder run of T-9' });
+        expect((await ids()).code).toBe(0);
+        await write(REVIEWER1, reviewerRun('fresh r-1', 'reviewer', 'M-One'));
+        expect((await ids()).ids).toEqual([`${T}:independence:R-T-9-1`]);
+      });
+
+      it('every builder run counts, whatever its order; the newest with that model is named', async () => {
+        await passingTask();
+        await setStatus('accepted', 'B');
+        await write(BUILDER1, builderRun('fresh b-1', 'm-one'));
+        await write(`${TASK}/runs/T-9-builder-2.md`, builderRun('continued b-1', 'm-two'));
+        await write(REVIEWER1, reviewerRun('fresh r-1', 'reviewer', 'm-one'));
+        let o = await gate();
+        expect(o.result?.findings.map((x) => x.id)).toEqual([`${T}:independence:R-T-9-1`]);
+        expect(o.result?.findings[0]?.text).toMatch(/builder run T-9-builder-1 of T-9/);
+        await write(`${TASK}/runs/T-9-builder-10.md`, builderRun('continued b-1', 'm-one'));
+        o = await gate();
+        expect(o.result?.findings[0]?.text).toMatch(/builder run T-9-builder-10 of T-9/);
+      });
+
+      it('level A gives the same finding; level C does not compare models (P-1)', async () => {
+        await passingTask();
+        await write(REVIEWER1, reviewerRun('fresh r-1', 'reviewer', 'm'));
+        await setStatus('accepted', 'A');
+        expect((await ids()).ids).toContain(`${T}:independence:R-T-9-1`);
+        await setStatus('accepted', 'C');
+        expect(await indep()).toMatchObject({ result: 'pass', detail: 'R-T-9-1: separate session r-1' });
+        expect((await ids()).ids).toEqual([]);
+      });
+
+      it('format cases at B: a missing or unknown Model is unknown and listed, never a finding; a readable same model decides over an unreadable conversation', async () => {
+        await passingTask();
+        await setStatus('accepted', 'B');
+        await write(REVIEWER1, reviewerRun().replace(/^Model: .*\n/m, ''));
+        let o = await gate();
+        expect(o.result?.findings).toEqual([]);
+        expect(o.code).toBe(0);
+        expect(o.result?.checks.find((c) => c.name === 'independence')?.result).toBe('unknown');
+        expect(o.result?.unknown).toContainEqual({ record: REVIEWER1, key: 'Model' });
+        await write(REVIEWER1, reviewerRun());
+        await write(BUILDER1, builderRun('fresh b-1', 'unknown'));
+        o = await gate();
+        expect(o.result?.findings).toEqual([]);
+        expect(o.result?.checks.find((c) => c.name === 'independence')?.result).toBe('unknown');
+        expect(o.result?.unknown).toContainEqual({ record: BUILDER1, key: 'Model' });
+        await write(BUILDER1, builderRun());
+        await write(REVIEWER1, reviewerRun('fresh unknown', 'reviewer', 'm'));
+        expect((await ids()).ids).toEqual([`${T}:independence:R-T-9-1`]);
+      });
+
+      it('"or a human" at B: no run placed the review → independence not shown; a waiver of it clears it', async () => {
+        await passingTask();
+        await setStatus('accepted', 'B');
+        await unlink(join(repo, REVIEWER1));
+        const o = await gate();
+        expect(o.result?.findings.map((x) => x.id)).toEqual([`${T}:independence:R-T-9-1`]);
+        expect(o.result?.findings[0]?.text).toMatch(/independence not shown/);
+        await write('process/input/waivers/W-001.md', `Finding: ${T}:independence:R-T-9-1\n\nThe owner reviewed T-9 in person.\n`);
+        const w = await gate();
+        expect(w.result?.findings[0]?.waivedBy).toBe('W-001');
+        expect(w.code).toBe(0);
+      });
+
+      it('correction: only the deciding review is judged; an older same-model approval after a newer revise gives nothing, and the swap gives the finding', async () => {
+        await passingTask();
+        await setStatus('accepted', 'B');
+        await write(REVIEWER1, reviewerRun('fresh r-1', 'reviewer', 'm'));
+        const r2 = 'process/verification/reviews/R-T-9-2.md';
+        await write(r2, `Result: revise\nCandidate: ${candidate}\n\nOne correction.\n`);
+        await write(`${TASK}/runs/T-9-reviewer-2.md`, placing(2, r2, 'n'));
+        let o = await gate();
+        expect(o.result?.checks.find((c) => c.name === 'independence')?.result).toBe('not evaluated');
+        expect(o.result?.findings.map((x) => x.id)).not.toContain(`${T}:independence:R-T-9-1`);
+        await write(REVIEW, `Result: revise\nCandidate: ${candidate}\n\nOne correction.\n`);
+        await write(REVIEWER1, reviewerRun('fresh r-1', 'reviewer', 'n'));
+        await write(r2, `Result: approved\nCandidate: ${candidate}\n\nApproved. I-1 checked.\n`);
+        await write(`${TASK}/runs/T-9-reviewer-2.md`, placing(2, r2, 'm'));
+        o = await gate();
+        expect(o.result?.findings.map((x) => x.id)).toEqual([`${T}:independence:R-T-9-2`]);
+        expect(o.result?.findings[0]?.text).toMatch(/^same model: T-9-reviewer-2 ran codex\/m/);
+      });
+    });
+
+    describe('LLR-049: at A, a human owner of the review', () => {
+      it('approvesHumanReview reads the rule among others, without case, with spaces; human is required; the task is whole', () => {
+        expect(approvesHumanReview('gate T-9 human review approved', 'T-9')).toBe(true);
+        expect(approvesHumanReview('gate T-9 merge approved; gate T-9 Human  Review Approved', 'T-9')).toBe(true);
+        expect(approvesHumanReview('gate T-9 review approved', 'T-9')).toBe(false);
+        expect(approvesHumanReview('gate T-90 human review approved', 'T-9')).toBe(false);
+        expect(approvesHumanReview(undefined, 'T-9')).toBe(false);
+      });
+
+      it('planted defect at A: no decision → finding human owner, blocking after reviewed; pending before', async () => {
+        await passingTask();
+        await setStatus('reviewed', 'A');
+        const r = await ids();
+        expect(r.ids).toEqual([`${T}:independence:human owner`]);
+        expect(r.blocking).toEqual([`${T}:independence:human owner`]);
+        expect(r.code).toBe(1);
+        expect((await gate()).result?.findings[0]?.text).toBe(`level A needs a human owner of the review: no decision whose Rules hold "gate ${T} human review approved"`);
+        await setStatus('built', 'A');
+        const o = await gate();
+        expect(o.result?.findings.map((x) => x.id)).not.toContain(`${T}:independence:human owner`);
+        expect(o.result?.checks.find((c) => c.name === 'independence')).toMatchObject({ result: 'pending', detail: expect.stringContaining('human owner: a human decision "Rules: gate T-9 human review approved"') });
+      });
+
+      it('counterexamples: the rule passes, also among others; no "human" or another task does not', async () => {
+        await passingTask();
+        await setStatus('accepted', 'A');
+        const dec = 'process/input/decisions/DEC-002-review.md';
+        await write(dec, `Rules: gate ${T} human review approved\n\nThe owner owns the review.\n`);
+        expect(await indep()).toMatchObject({ result: 'pass', detail: `R-T-9-1: separate session r-1; model n, used by no builder run of ${T}; human owner: ${dec}` });
+        expect((await ids()).code).toBe(0);
+        await write(dec, `Rules: gate ${T} merge approved; gate ${T} Human  Review Approved\n\nBoth.\n`);
+        expect((await indep())?.result).toBe('pass');
+        await write(dec, `Rules: gate ${T} review approved\n\nNo human.\n`);
+        expect((await ids()).ids).toEqual([`${T}:independence:human owner`]);
+        await write(dec, `Rules: gate T-90 human review approved\n\nAnother task.\n`);
+        expect((await ids()).ids).toEqual([`${T}:independence:human owner`]);
+      });
+
+      it('both halves report their own findings', async () => {
+        await passingTask();
+        await setStatus('reviewed', 'A');
+        await write(REVIEWER1, reviewerRun('fresh r-1', 'reviewer', 'm'));
+        expect((await ids()).ids.sort()).toEqual([`${T}:independence:R-T-9-1`, `${T}:independence:human owner`].sort());
+      });
+
+      it('format case: a damaged decision that names the task → unknown, Rules listed, no finding', async () => {
+        await passingTask();
+        await setStatus('accepted', 'A');
+        const damaged = 'process/input/decisions/DEC-003.md';
+        await write(damaged, `Rules gate ${T} human review approved\n\nThe owner owns ${T}'s review.\n`);
+        const o = await gate();
+        expect(o.result?.findings).toEqual([]);
+        expect(o.result?.checks.find((c) => c.name === 'independence')?.result).toBe('unknown');
+        expect(o.result?.unknown).toContainEqual({ record: damaged, key: 'Rules' });
+      });
+
+      it('correction: an unreadable decision is listed beside a readable approval, in both orders of number', async () => {
+        for (const [approving, damaged] of [['DEC-002', 'DEC-003'], ['DEC-005', 'DEC-004']] as const) {
+          await rm(repo, { recursive: true, force: true });
+          await mkdir(repo, { recursive: true });
+          await passingTask();
+          await setStatus('accepted', 'A');
+          const a = `process/input/decisions/${approving}.md`;
+          const b = `process/input/decisions/${damaged}.md`;
+          await write(a, `Rules: gate ${T} human review approved\n\nThe owner owns the review.\n`);
+          await write(b, `No header. The owner wrote about ${T}.\n`);
+          const o = await gate();
+          expect(o.result?.findings).toEqual([]);
+          expect(o.result?.checks.find((c) => c.name === 'independence')).toMatchObject({ result: 'pass', detail: expect.stringContaining(`human owner: ${a}`) });
+          expect(o.result?.unknown).toContainEqual({ record: b, key: 'Rules' });
+        }
+      });
+
+      it('at B there is no owner half', async () => {
+        await passingTask();
+        await setStatus('reviewed', 'B');
+        const o = await gate();
+        expect(o.result?.findings.map((x) => x.id)).not.toContain(`${T}:independence:human owner`);
+        expect(o.result?.checks.find((c) => c.name === 'independence')?.detail).not.toMatch(/human owner/);
+      });
+    });
+
+    describe('LLR-050: before an approved review at B and A, assignments.md gives a warning or an unknown entry', () => {
+      /** The passing task at `built`, its review not written yet. */
+      const noReview = async (level: string): Promise<void> => { await passingTask(); await setStatus('built', level); await unlink(join(repo, REVIEW)); await unlink(join(repo, REVIEWER1)); };
+
+      it('the reviewer assigned the builder\'s model → one warning; not evaluated; no finding; --enforce 0', async () => {
+        await noReview('B');
+        await write(ASSIGNMENTS, assignments('codex / m'));
+        const o = await gate();
+        expect(o.result?.warnings).toEqual([`assignments.md assigns the reviewer codex / m (Default column), the model of builder run T-9-builder-1 of ${T}: at level B a review by that assignment gives a same-model finding; run the reviewer with another --assignment column, or have a human review`]);
+        expect(o.result?.checks.find((c) => c.name === 'independence')?.result).toBe('not evaluated');
+        expect(o.result?.findings).toEqual([]);
+        expect(o.code).toBe(0);
+      });
+
+      it('counterexamples: another model; level C; an approved review → no warning', async () => {
+        await noReview('B');
+        await write(ASSIGNMENTS, assignments('codex / n'));
+        expect((await gate()).result?.warnings).toEqual([]);
+        await write(ASSIGNMENTS, assignments('codex / m'));
+        await setStatus('built', 'C');
+        expect((await gate()).result?.warnings).toEqual([]);
+        await rm(repo, { recursive: true, force: true });
+        await mkdir(repo, { recursive: true });
+        await passingTask();
+        await setStatus('accepted', 'B');
+        await write(ASSIGNMENTS, assignments('codex / m'));
+        expect((await gate()).result?.warnings).toEqual([]);
+      });
+
+      it('format cases: absent, or a reviewer cell "—" → no warning, the entry listed, no finding, --enforce 0', async () => {
+        await noReview('B');
+        let o = await gate();
+        expect(o.result?.warnings).toEqual([]);
+        expect(o.result?.unknown).toContainEqual({ record: ASSIGNMENTS, key: 'reviewer (Default column)' });
+        expect(o.result?.checks.find((c) => c.name === 'independence')?.result).toBe('not evaluated');
+        expect(o.result?.findings).toEqual([]);
+        expect(o.code).toBe(0);
+        await write(ASSIGNMENTS, assignments('—'));
+        o = await gate();
+        expect(o.result?.warnings).toEqual([]);
+        expect(o.result?.unknown).toContainEqual({ record: ASSIGNMENTS, key: 'reviewer (Default column)' });
+      });
+
+      it('a builder run with no Model is listed; another builder run\'s readable model still gives the warning', async () => {
+        await noReview('B');
+        await write(ASSIGNMENTS, assignments('codex / m'));
+        const b2 = `${TASK}/runs/T-9-builder-2.md`;
+        await write(b2, builderRun('continued b-1').replace(/^Model: .*\n/m, ''));
+        const o = await gate();
+        expect(o.result?.warnings).toHaveLength(1);
+        expect(o.result?.warnings[0]).toMatch(/builder run T-9-builder-1 of T-9/);
+        expect(o.result?.unknown).toContainEqual({ record: b2, key: 'Model' });
+        expect(o.result?.findings).toEqual([]);
+      });
+
+      it('at C nothing is listed for assignments.md', async () => {
+        await noReview('C');
+        const o = await gate();
+        expect(o.result?.unknown).not.toContainEqual({ record: ASSIGNMENTS, key: 'reviewer (Default column)' });
+        expect(o.result?.warnings).toEqual([]);
+      });
     });
   });
 });

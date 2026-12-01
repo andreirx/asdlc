@@ -1,0 +1,2 @@
+# npm run typecheck — T-026 implement
+exit 0

@@ -1,0 +1,25 @@
+# The T-026 tests on HEAD c7fa7ebe12d671b3a470cd8704d52e1b8ee7e372: src/core/gate.ts and src/tools/gate.ts unchanged; the new src/tools/gate.test.ts copied in, its import of approvesHumanReview (absent at HEAD) replaced by a stub that returns false. Worktree /tmp/T-026-base, removed after.
+First attempt without the stub: the suite did not compile (0 tests).
+Command: npm test -s -- src/tools/gate.test.ts -t T-026
+
+        ✕ planted defect at B: the same model through another provider → finding, blocking after reviewed, open before; --enforce 1 (526 ms)
+        ✓ a self-review on the same model is reported once, as a self-review (274 ms)
+        ✕ counterexamples: another model → pass naming it; case does not make two models (281 ms)
+        ✕ every builder run counts, whatever its order; the newest with that model is named (290 ms)
+        ✕ level A gives the same finding; level C does not compare models (P-1) (281 ms)
+        ✕ format cases at B: a missing or unknown Model is unknown and listed, never a finding; a readable same model decides over an unreadable conversation (266 ms)
+        ✓ "or a human" at B: no run placed the review → independence not shown; a waiver of it clears it (357 ms)
+        ✕ correction: only the deciding review is judged; an older same-model approval after a newer revise gives nothing, and the swap gives the finding (443 ms)
+        ✕ approvesHumanReview reads the rule among others, without case, with spaces; human is required; the task is whole (1 ms)
+        ✕ planted defect at A: no decision → finding human owner, blocking after reviewed; pending before (268 ms)
+        ✕ counterexamples: the rule passes, also among others; no "human" or another task does not (273 ms)
+        ✕ both halves report their own findings (276 ms)
+        ✕ format case: a damaged decision that names the task → unknown, Rules listed, no finding (265 ms)
+        ✕ correction: an unreadable decision is listed beside a readable approval, in both orders of number (268 ms)
+        ✓ at B there is no owner half (286 ms)
+        ✕ the reviewer assigned the builder's model → one warning; not evaluated; no finding; --enforce 0 (269 ms)
+        ✓ counterexamples: another model; level C; an approved review → no warning (642 ms)
+        ✕ format cases: absent, or a reviewer cell "—" → no warning, the entry listed, no finding, --enforce 0 (253 ms)
+        ✕ a builder run with no Model is listed; another builder run's readable model still gives the warning (294 ms)
+        ✓ at C nothing is listed for assignments.md (272 ms)
+Tests:       15 failed, 110 skipped, 5 passed, 130 total

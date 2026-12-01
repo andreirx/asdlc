@@ -144,13 +144,24 @@ export function accountingOf(recordText: string): string | undefined {
 
 /**
  * What identifies a run's inputs for "is this the same request" (LLR-008): the accounting rows without the row of
- * the task's `status.md` (tools rewrite that file after every run), without the `depslice` row, and without the total
- * row (it sums those rows in). The dependency slice is computed from the source tree, which a builder's own run
- * changes; the source tree is not part of a builder's "same request" (T-023, DDD-001 entry of 2026-12-01).
+ * the task's `status.md` (tools rewrite that file after every run), without the total row (it sums that row in), and,
+ * for a builder only, without the `depslice` row: the dependency slice is computed from the source tree, which the
+ * builder's own run changes, and the source tree is not part of a builder's "same request" (LLR-008, correction of
+ * 2026-12-01). For every other role the `depslice` row, when a pack holds one, is compared like any row.
  */
 export function accountingInputs(accounting: string): string {
   return accounting.split('\n').filter((row) => row !== '' && !/,total,/.test(row) && !/\/status\.md,\d+,[0-9a-f]{64}$/.test(row)
-    && !/^[^,]*,[^,]*,[^,]*,depslice,/.test(row)).join('\n');
+    && !isBuilderSliceRow(row)).join('\n');
+}
+
+/** A `depslice` row of a builder's accounting (`builder,<task>,<purpose>,depslice,…`). */
+function isBuilderSliceRow(row: string): boolean {
+  return /^builder,[^,]*,[^,]*,depslice,/.test(row);
+}
+
+/** The builder's `depslice` rows: what `accountingInputs` leaves out, so a caller can say whether it differed. */
+export function builderSliceRows(accounting: string): string {
+  return accounting.split('\n').filter(isBuilderSliceRow).join('\n');
 }
 
 /** The purpose column of an accounting block (`role,task,purpose,…`); `''` when the run had none. */

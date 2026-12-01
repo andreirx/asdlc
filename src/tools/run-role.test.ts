@@ -142,6 +142,19 @@ describe('run-role with a fake provider', () => {
     expect(await readdir(join(repo, 'process/.local'))).toEqual([]); // init makes the folder; no lock, log or candidate was put in it
   });
 
+  it('LLR-008 (correction of 2026-12-01): a builder whose own work changed the dependency slice is not relaunched, and the notice says the slice was not compared', async () => {
+    const args = { root: repo, role: 'builder' as const, task: 'T-B', purpose: 'implement' as const };
+    claude.behave = async () => { await write('src/built.ts', "import { settleOrder } from './orders.js';\n"); return { text: 'built', sessionId: 'c-1' }; };
+    ran(await runRole(args, deps()));
+    const same = await runRole(args, deps());
+    expect(same).toMatchObject({ kind: 'not-launched' });
+    if (same.kind === 'not-launched') {
+      expect(same.reason).toContain('run T-B-builder-1 already completed with the same pack apart from its dependency slice, which changed since and is not compared for a builder');
+      expect(same.reason).not.toContain('nothing has changed');
+    }
+    expect(claude.calls).toHaveLength(1);
+  });
+
   it('LLR-003, LLR-008 c/d: fresh <id>, continued <id>, --fresh; an identical finished run is not repeated without --again', async () => {
     const args = { root: repo, role: 'builder' as const, task: 'T-B', purpose: 'implement' as const };
     let n = 0;

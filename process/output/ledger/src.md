@@ -314,3 +314,13 @@ and what the next session must know.
 - **`depgraph` lists files with `git ls-files --cached --others --exclude-standard`.** A file deleted in the working
   tree but still in the index is listed as "could not be read (ENOENT…)" and makes the output incomplete until the
   deletion is staged or committed.
+
+2026-12-01 (T-023 revise round 1, after R-T-023-1). Corrections to the T-023 lines above:
+
+- **The `depslice` exception is the builder's only.** The line above "The `depslice` row is not part of a builder's
+  'same request'" stays true, and only for a builder: `accountingInputs` compares the row for every other role. When
+  the left-out row changed, `run-role`'s notice says "… the same pack apart from its dependency slice …"; a session
+  that wants the builder to see the new graph uses `--again`.
+- **`depgraph` answers only at a repository root.** Given a subdirectory (`--root src/core`) it says "is not the root
+  of its git repository" and lists nothing. It reads a listed file only through a real path inside the repository; a
+  symbolic link that leaves it is listed as not read, and the output is then incomplete.

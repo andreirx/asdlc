@@ -3,7 +3,7 @@
  * `orient`'s `depslice` selector. Every fixture is a temporary `T-023-*` directory, removed afterwards.
  */
 import { execFile as execFileCallback } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir, userInfo } from 'node:os';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
@@ -11,7 +11,8 @@ import { depgraph, depgraphAround, readSourceFacts } from './depgraph.js';
 import { init } from './init.js';
 import { orient, renderAccounting } from './orient.js';
 import { ROLES, type Level, type Role } from '../core/task.js';
-import { accountingInputs } from '../core/run-record.js';
+import { SCOPE } from '../core/depgraph.js';
+import { accountingInputs, builderSliceRows } from '../core/run-record.js';
 
 const execFile = promisify(execFileCallback);
 const git = async (cwd: string, ...args: string[]): Promise<string> => (await execFile('git', ['-C', cwd, ...args])).stdout;
@@ -58,9 +59,9 @@ describe('LLR-031 and LLR-034: the whole graph of a fixture repository', () => {
 
   it('lists exactly the modules of the source files, counts the test files, and orders the blocks as strings', async () => {
     const text = await depgraph(repo);
-    const modules = text.split('\n').filter((l) => /^\S/.test(l) && !/^(depgraph|Scope|Modules|Not followed|Incomplete)/.test(l));
+    const modules = text.split('\n').filter((l) => /^\S/.test(l) && !/^(depgraph|Modules|Not followed|Incomplete)/.test(l));
     expect(modules).toEqual(['.', 'lib', 'src/a', 'src/a/b', 'src/d', 'types']);
-    expect(text.split('\n')[0]).toBe('depgraph — facts: module dependencies read from the import statements of the source files (7 source files read, 3 test files not read).');
+    expect(text.split('\n')[0]).toBe(`depgraph — facts: module dependencies read from the import statements of the source files (7 source files read, 3 test files not read). ${SCOPE}`);
     expect(block(text, 'src/a')).toBe('src/a\n  depends on: none\n  used by: lib, src/a/b, src/d\n  reaches 4 of 5: ., lib, src/a/b, src/d');
     expect(block(text, 'types')).toBe('types\n  depends on: none\n  used by: none\n  reaches 0 of 5: none');
     expect(text).not.toContain('Incomplete:');
@@ -89,7 +90,22 @@ describe('LLR-031 and LLR-034: the whole graph of a fixture repository', () => {
     expect(two.touched).toEqual(['lib']);
     expect(two.text).toContain('\nlib\n  used by: .\n');
     expect(two.text).toContain('\ndocs: names no module\n');
-    expect((await depgraphAround(repo, [])).text).toBe('depgraph --around — facts: no path was given.\n');
+    expect((await depgraphAround(repo, [])).text).toBe(`depgraph --around — facts: no path was given. ${SCOPE}\n`);
+    // R-T-023-1 change 3: a path with `..` segments names the module of the file it reaches; shown as given
+    const dots = await depgraphAround(repo, ['src/d/../a/x.ts']);
+    expect(dots.touched).toEqual(['src/a']);
+    expect(dots.text).toContain('\nPaths: src/d/../a/x.ts\n');
+    expect((await depgraphAround(repo, ['../outside.ts'])).text).toContain('\n../outside.ts: names no module\n');
+  });
+
+  it('R-T-023-1 change 2: a root that is not the repository root is reported, not graphed, in both forms', async () => {
+    const sub = join(repo, 'src');
+    const whole = await depgraph(sub);
+    expect(whole).toMatch(/^depgraph — facts: .*\/src is not the root of its git repository \(the root is .+\); the graph is given for a repository root only\. No module is listed\. Scope: /);
+    expect(whole).not.toContain('depends on');
+    const slice = await depgraphAround(sub, ['a/x.ts']);
+    expect(slice.kind).toBe('unknown');
+    expect(slice.text).toMatch(/is not the root of its git repository .*; no path is matched to a module\. Scope: /);
   });
 });
 
@@ -167,13 +183,17 @@ describe('LLR-034: unknown, empty and unreadable', () => {
     const dir = await mkdtemp(join(tmpdir(), 'T-023-nogit-')); roots.push(dir);
     await writeFile(join(dir, 'x.ts'), 'export {};\n');
     const text = await depgraph(dir);
-    expect(text).toMatch(/^depgraph — facts: the file list is unknown \(git ls-files failed: .+\)\. No module is listed\.\n$/);
+    expect(text).toMatch(/^depgraph — facts: the file list is unknown \(git rev-parse --show-toplevel failed: .+\)\. No module is listed\. Scope: .+\n$/);
     expect(text).not.toMatch(/no modules/i);
     expect((await depgraphAround(dir, ['x.ts'])).kind).toBe('unknown');
+    expect((await depgraphAround(dir, [])).text).toBe(`depgraph --around — facts: no path was given. ${SCOPE}\n`); // R-T-023-1 change 6
   });
   it('a repository with no source file says so', async () => {
     const repo = await fixture({ 'README.md': '# r\n', 'src/a.test.ts': '' });
-    expect(await depgraph(repo)).toBe('depgraph — facts: no TypeScript or JavaScript source file was found (1 test file not read).\n');
+    expect(await depgraph(repo)).toBe(`depgraph — facts: no TypeScript or JavaScript source file was found (1 test file not read). No module is listed. ${SCOPE}\n`);
+    const docs = await depgraphAround(repo, ['docs/']); // R-T-023-1 change 6: an empty source list names no module for any path
+    expect(docs.kind).toBe('no-source');
+    expect(docs.text).toContain('\ndocs/: names no module\n');
   });
   const asRoot = userInfo().uid === 0;
   (asRoot ? it.skip : it)('an unreadable source file is under "Not resolved", counted, and its module still listed', async () => {
@@ -184,7 +204,36 @@ describe('LLR-034: unknown, empty and unreadable', () => {
       expect(text).toMatch(/\nNot resolved\n {2}c\/locked\.ts: could not be read \(EACCES: permission denied\)\n/);
       expect(text).toMatch(/\nIncomplete: 1 import or file/);
       expect(block(text, 'c', 2)).toBe('c\n  depends on: none');
+      expect(text).toContain('(2 source files read, 0 test files not read)'); // R-T-023-1 change 4: three listed, two read
+      const slice = await depgraphAround(repo, ['c/locked.ts']);
+      expect(slice.touched).toEqual(['c']);
+      expect(slice.text).toContain('(2 source files read, 0 test files not read)');
+      expect(slice.text).toMatch(/\nIncomplete: 1 import or file/);
     } finally { await chmod(join(repo, 'c/locked.ts'), 0o644); }
+  });
+});
+
+describe('R-T-023-1 change 1: no read outside the repository', () => {
+  it('a listed source file that resolves outside the repository is not read; its module is listed; the output is incomplete', async () => {
+    const outside = await mkdtemp(join(tmpdir(), 'T-023-outside-')); roots.push(outside);
+    await writeFile(join(outside, 'secret.ts'), "import '../b/x.js';\nexport const leaked = 'OUTSIDE-TEXT';\n");
+    const repo = await fixture({ 'b/x.ts': '', 'a/m.ts': "import '../b/x.js';\n" }, false);
+    await mkdir(join(repo, 'c'));
+    await symlink(join(outside, 'secret.ts'), join(repo, 'c/link.ts'));
+    await git(repo, 'add', '-A'); await git(repo, 'commit', '-q', '-m', 'base');
+    const facts = await readSourceFacts(repo);
+    if (facts.kind !== 'read') throw new Error('facts not read');
+    expect(facts.imports.has('c/link.ts')).toBe(false);
+    expect(facts.unreadable).toEqual([{ path: 'c/link.ts', reason: 'it resolves outside the repository; not read' }]);
+    const text = await depgraph(repo);
+    expect(block(text, 'b', 3)).toBe('b\n  depends on: none\n  used by: a'); // the outside file's import is not an edge
+    expect(text).toContain('\nc\n  depends on: none');
+    expect(text).toContain('  c/link.ts: could not be read (it resolves outside the repository; not read)\n');
+    expect(text).toMatch(/\nIncomplete: 1 import or file/);
+    expect(text).toContain('(2 source files read, 0 test files not read)');
+    const slice = await depgraphAround(repo, ['b/x.ts']);
+    expect(slice.text).toMatch(/\nIncomplete: 1 import or file/);
+    expect(slice.text).toContain('c/link.ts: could not be read (it resolves outside the repository; not read)');
   });
 });
 
@@ -224,6 +273,12 @@ describe("LLR-035: orient's depslice selector", () => {
     expect(after).not.toBe(before);
     expect(accountingInputs(after)).toBe(accountingInputs(before));
     expect(accountingInputs(before)).not.toContain(',depslice,');
+    expect(builderSliceRows(after)).not.toBe(builderSliceRows(before)); // what run-role names in its notice
+    // R-T-023-1 change 5: the exception is the builder's only; any other role compares the row like any row
+    const asRole = (text: string, role: string): string => text.replace(/^builder,/gm, `${role},`);
+    expect(accountingInputs(asRole(after, 'reviewer'))).not.toBe(accountingInputs(asRole(before, 'reviewer')));
+    expect(accountingInputs(asRole(before, 'reviewer'))).toContain(',depslice,');
+    expect(builderSliceRows(asRole(after, 'reviewer'))).toBe('');
   });
   it('reports, does not deliver, when the Files name no module, when there are no Files', async () => {
     await task('docs/');
@@ -255,6 +310,6 @@ describe("LLR-035: orient's depslice outside a git repository", () => {
     await mkdir(join(dir, 'process/prompts'), { recursive: true });
     await writeFile(join(dir, 'process/prompts/packs.md'), '| Role | D | C | B | A | Never |\n|---|---|---|---|---|---|\n| builder | task | depslice |  |  | other tasks |\n');
     const o = await orient({ root: dir, role: 'builder', task: 'T-X' });
-    expect(o.missing.find((m) => m.selector === 'depslice')?.note).toMatch(/^the file list is unknown \(git ls-files failed: /);
+    expect(o.missing.find((m) => m.selector === 'depslice')?.note).toMatch(/^the file list is unknown \(git rev-parse --show-toplevel failed: /);
   });
 });

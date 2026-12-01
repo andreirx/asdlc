@@ -37,7 +37,7 @@ import { readActivityEvents } from '../adapters/activity/ndjson-log.js';
 import { FALLBACK_TIME_LIMIT_MINUTES, readTimeLimit, resolveAssignment, type Assignment } from '../core/assignments.js';
 import { INPUT_DIR, OUTPUT_DIR, REVIEWS_DIR, activityRelPath, fileSafe, isPlainName, notPlainName, taskDir, transcriptRelPath } from '../core/layout.js';
 import { headerList, headerValue, readHeader } from '../core/record.js';
-import { accountingInputs, accountingOf, accountingPurpose, newestRunNumber, pastLimitEndLine, pastLimitNotice, renderRunRecord, runId as makeRunId, runRecordRelPath, RunStatus, timeLimitLine, type RecentActivity, type RunEnd, type RunLaunch, type TimeLimitSource } from '../core/run-record.js';
+import { accountingInputs, accountingOf, accountingPurpose, builderSliceRows, newestRunNumber, pastLimitEndLine, pastLimitNotice, renderRunRecord, runId as makeRunId, runRecordRelPath, RunStatus, timeLimitLine, type RecentActivity, type RunEnd, type RunLaunch, type TimeLimitSource } from '../core/run-record.js';
 import { parseStatus, START_COMMIT_KEY, withStatusLine, type Purpose, type Role } from '../core/task.js';
 import { sourceName } from '../core/candidate.js';
 import { BLANK_START_COMMIT, candidateOfTask, currentCandidateOfTask, headCommit } from './candidate.js';
@@ -213,7 +213,11 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
   } else if (!args.again && past.newest?.ended && past.newest.outcome === RunStatus.COMPLETED
     && accountingInputs(accountingOf(past.newest.text) ?? '') === accountingInputs(accounting)
     && (judged === undefined || past.newest.candidate === judged)) {
-    return { kind: 'not-launched', reason: `run ${past.newest.id} already completed with the same pack${judged !== undefined ? ' and candidate' : ''}; nothing has changed since. Use --again for another run` };
+    // LLR-008 (correction of 2026-12-01): a builder's dependency slice is not compared; say so when it did change.
+    const sliceChanged = builderSliceRows(accountingOf(past.newest.text) ?? '') !== builderSliceRows(accounting);
+    return { kind: 'not-launched', reason: sliceChanged
+      ? `run ${past.newest.id} already completed with the same pack apart from its dependency slice, which changed since and is not compared for a builder (the builder's own work changes it). Use --again for another run`
+      : `run ${past.newest.id} already completed with the same pack${judged !== undefined ? ' and candidate' : ''}; nothing has changed since. Use --again for another run` };
   } else {
     id = makeRunId(task, role, newestRunNumber(past.names, task, role) + 1);
   }

@@ -140,3 +140,16 @@ stored under `process/verification/outputs/T-023/`; `npm test` and `npm run type
    Options considered: (a) leave the row out of the comparison — taken; (b) change the restart test's expectation —
    rejected, it would give up a preservation duty (HLR-000 invariant 12) that LLR-035's preservation clause keeps;
    (c) make the slice independent of the tree — not possible, the slice is a fact about the tree.
+
+## 2026-12-01 — entry (T-023 revise round 1, run T-023-builder-6, after R-T-023-1)
+
+Flow, steps 1 and 2, as built after the review:
+- Before listing, `tools/depgraph` asks git for the repository root (`git rev-parse --show-toplevel`) and compares its
+  real path with the given root's; when they differ the facts are `not-root` (a fourth kind of `SourceFacts`, beside
+  `unknown` and `read`) and no file is listed (R-T-023-1 change 2; LLR-034 correction).
+- Each listed source file is read through its real path, and only when that path is inside the repository's real
+  path; otherwise it is unreadable with the reason "it resolves outside the repository; not read" (change 1). This
+  is the containment rule `orient` already applies (`readContained`), written again in `tools/depgraph` because
+  `orient` imports `tools/depgraph` and the reverse import would be a cycle between the two files.
+- The point 2 of the earlier entry (the `depslice` row left out of the comparison) is narrowed to the builder, and
+  the notice says when the left-out row changed (change 5; LLR-008 correction).

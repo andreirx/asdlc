@@ -10,8 +10,8 @@
  */
 
 import { execFile } from 'node:child_process';
-import { readFile, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readFile, realpath, stat } from 'node:fs/promises';
+import { isAbsolute, join, relative } from 'node:path';
 import { promisify } from 'node:util';
 import type * as TS from 'typescript';
 import { hasSourceExtension, isTestFile, renderAround, renderDepgraph, type AroundPath, type AroundResult, type ImportFact, type SourceFacts } from '../core/depgraph.js';
@@ -91,15 +91,38 @@ const readReason = (cause: unknown): string => {
   return typeof code === 'string' && line.startsWith(`${code}: `) ? line.replace(/, \w+ '.*'$/, '') : line;
 };
 
-/** LLR-031 and LLR-034: git's file list, the source files read, and their facts; `unknown` when git cannot list. */
+const gitFailure = (what: string, cause: unknown): string => {
+  const stderr = (cause as { stderr?: unknown }).stderr;
+  return `git ${what} failed: ${firstLine(typeof stderr === 'string' && stderr.trim() !== '' ? stderr : cause)}`;
+};
+
+/** `target` is inside `base` (both real paths), or is `base` itself. */
+function inside(base: string, target: string): boolean {
+  const r = relative(base, target);
+  return r === '' || (!r.startsWith('..') && !isAbsolute(r));
+}
+
+/**
+ * LLR-031 and LLR-034: git's file list, the source files read, and their facts. `unknown` when git cannot list;
+ * `not-root` when the root is inside a repository but is not its root (R-T-023-1, change 2): a subtree's files are not
+ * the repository's, and a graph of them would present partial facts as the repository's.
+ */
 export async function readSourceFacts(root: string): Promise<SourceFacts> {
+  let realRoot: string;
+  try {
+    realRoot = await realpath(root);
+    const { stdout } = await execFileAsync('git', ['-C', root, 'rev-parse', '--show-toplevel'], { encoding: 'utf-8' });
+    const top = await realpath(stdout.trim());
+    if (top !== realRoot) return { kind: 'not-root', root, repositoryRoot: top };
+  } catch (cause) {
+    return { kind: 'unknown', reason: gitFailure('rev-parse --show-toplevel', cause) };
+  }
   let listed: string[];
   try {
     const { stdout } = await execFileAsync('git', ['-C', root, '-c', 'core.quotePath=false', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { maxBuffer: 64 * 1024 * 1024, encoding: 'utf-8' });
     listed = [...new Set(stdout.split('\0').filter((p) => p !== ''))];
   } catch (cause) {
-    const stderr = (cause as { stderr?: unknown }).stderr;
-    return { kind: 'unknown', reason: `git ls-files failed: ${firstLine(typeof stderr === 'string' && stderr.trim() !== '' ? stderr : cause)}` };
+    return { kind: 'unknown', reason: gitFailure('ls-files', cause) };
   }
   const candidates = listed.filter(hasSourceExtension);
   const sourceFiles = candidates.filter((p) => !isTestFile(p));
@@ -107,7 +130,12 @@ export async function readSourceFacts(root: string): Promise<SourceFacts> {
   const texts = new Map<string, string>();
   const unreadable: { path: string; reason: string }[] = [];
   for (const path of sourceFiles) {
-    try { texts.set(path, await readFile(join(root, path), 'utf-8')); }
+    // A listed path is in the repository; what it resolves to may not be (a symbolic link): never read outside the
+    // repository (R-T-023-1, change 1). The file stays a source file, so its module is listed; it is reported unread.
+    let real: string;
+    try { real = await realpath(join(root, path)); } catch (cause) { unreadable.push({ path, reason: readReason(cause) }); continue; }
+    if (!inside(realRoot, real)) { unreadable.push({ path, reason: 'it resolves outside the repository; not read' }); continue; }
+    try { texts.set(path, await readFile(real, 'utf-8')); }
     catch (cause) { unreadable.push({ path, reason: readReason(cause) }); }
   }
   const { imports, syntaxErrors } = texts.size > 0 ? await parseSources(texts) : { imports: new Map<string, ImportFact[]>(), syntaxErrors: [] };

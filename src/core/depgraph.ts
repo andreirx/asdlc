@@ -24,12 +24,14 @@ export interface ImportFact {
 /** What `tools/depgraph` read: git's file list could not be had, or the files and their import facts. */
 export type SourceFacts =
   | { readonly kind: 'unknown'; readonly reason: string }
+  /** The given root is inside a repository but is not its root (LLR-031 lists files at the repository root). */
+  | { readonly kind: 'not-root'; readonly root: string; readonly repositoryRoot: string }
   | {
       readonly kind: 'read';
       /** Repository paths with `/`, of the source files (LLR-031: extensions kept, test files out). */
       readonly sourceFiles: readonly string[];
       readonly testFileCount: number;
-      /** Per readable source file, the import forms found in it. */
+      /** Per source file read, the import forms found in it: its keys are exactly the files read. */
       readonly imports: ReadonlyMap<string, readonly ImportFact[]>;
       readonly unreadable: readonly { readonly path: string; readonly reason: string }[];
       /** Source files whose parse reported syntax errors (DDD-001 D-3); their found imports are kept. */
@@ -46,7 +48,8 @@ export interface UnresolvedImport {
 
 /** The resolved graph (LLR-032, LLR-033) with everything that was not followed. */
 export interface DepGraph {
-  readonly sourceFileCount: number;
+  /** Source files actually read (LLR-034: the count labeled "read"); unreadable files are not among them. */
+  readonly readFileCount: number;
   readonly testFileCount: number;
   /** Every module, sorted as strings (LLR-034). */
   readonly modules: readonly string[];
@@ -119,12 +122,16 @@ export function isRelativeSpecifier(specifier: string): boolean {
 export function resolveRelative(fromFile: string, specifier: string, sourceFiles: ReadonlySet<string>): string | undefined {
   const base = normalize(`${dirname(fromFile)}/${specifier}`);
   if (base === undefined) return undefined;
+  const dir = base === '.' ? '' : `${base}/`;
+  const indexes = APPENDED.map((e) => `${dir}index${e}`);
+  // A specifier that names a directory (`../pkg/`, `.`, `..`, `./sub/..`) has only the directory candidates:
+  // `../pkg/` never names `pkg.ts` (R-T-023-1, change 3).
+  if (/(^|\/)\.{0,2}$/.test(specifier)) return indexes.find((c) => sourceFiles.has(c));
   const candidates: string[] = [base];
   const ext = /\.(js|jsx|mjs|cjs)$/.exec(base)?.[0];
   if (ext !== undefined) candidates.push(base.slice(0, -ext.length) + JS_TO_TS[ext]);
   for (const e of APPENDED) candidates.push(base + e);
-  const dir = base === '.' ? '' : `${base}/`;
-  for (const e of APPENDED) candidates.push(`${dir}index${e}`);
+  candidates.push(...indexes);
   return candidates.find((c) => sourceFiles.has(c));
 }
 
@@ -155,7 +162,7 @@ export function buildGraph(facts: Extract<SourceFacts, { kind: 'read' }>): DepGr
   }
   unresolved.sort((a, b) => byString(a.file, b.file) || a.line - b.line);
   return {
-    sourceFileCount: facts.sourceFiles.length,
+    readFileCount: facts.imports.size,
     testFileCount: facts.testFileCount,
     modules,
     dependsOn: frozen(dependsOn, modules),
@@ -191,16 +198,16 @@ export interface AroundPath {
 }
 
 /**
- * LLR-035: the modules a path names. A leading `./` and a trailing `/` are taken off. A path that ended in `/`, or is
- * an existing directory, names every module equal to it or below it (`.` names every module); any other path is a file,
- * existing or not, and names the module of its directory when that directory is a module.
+ * LLR-035: the modules a path names. The path is read relative to the root with its `.` and `..` segments folded
+ * (R-T-023-1, change 3); a path that leaves the root, or an absolute path, names no module. A path that ended in `/`,
+ * or is an existing directory, names every module equal to it or below it (`.` names every module); any other path is
+ * a file, existing or not, and names the module of its directory when that directory is a module.
  */
 export function modulesNamedBy(path: AroundPath, modules: readonly string[]): string[] {
-  let p = path.given;
-  while (p.startsWith('./')) p = p.slice(2);
-  const endedInSlash = p.endsWith('/');
-  while (p.endsWith('/')) p = p.slice(0, -1);
-  if (p === '') p = '.';
+  if (path.given.startsWith('/')) return [];
+  const p = normalize(path.given);
+  if (p === undefined) return [];
+  const endedInSlash = /(^|\/)\.{0,2}$/.test(path.given);
   if (endedInSlash || path.isExistingDirectory || p === '.') {
     return p === '.' ? [...modules] : modules.filter((m) => m === p || m.startsWith(`${p}/`));
   }
@@ -229,17 +236,16 @@ const list = (xs: readonly string[]): string => (xs.length === 0 ? 'none' : xs.j
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 function counts(graph: DepGraph): string {
-  return `${plural(graph.sourceFileCount, 'source file', 'source files')} read, ${plural(graph.testFileCount, 'test file', 'test files')} not read`;
+  return `${plural(graph.readFileCount, 'source file', 'source files')} read, ${plural(graph.testFileCount, 'test file', 'test files')} not read`;
 }
 
-/** LLR-034 (correction): the scope statement, always, and the incompleteness line when an item exists. */
-function scopeLines(graph: DepGraph): string[] {
-  const lines = ['Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.'];
+/** LLR-034 (correction): the scope statement, part of every opening line, early returns included (R-T-023-1, change 6). */
+export const SCOPE = 'Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.';
+
+/** LLR-034 (correction): the incompleteness line, right after the opening line, when an item exists. */
+function incompleteLines(graph: DepGraph): string[] {
   const n = incompleteItemCount(graph);
-  if (n > 0) {
-    lines.push(`Incomplete: ${plural(n, 'import or file', 'imports or files')} could not be resolved (listed under "Not followed" and "Not resolved"); every "used by" and "reaches", and the "depends on" of the modules that hold them, may be incomplete.`);
-  }
-  return lines;
+  return n === 0 ? [] : [`Incomplete: ${plural(n, 'import or file', 'imports or files')} could not be resolved (listed under "Not followed" and "Not resolved"); every "used by" and "reaches", and the "depends on" of the modules that hold them, may be incomplete.`];
 }
 
 function unresolvedLine(u: UnresolvedImport): string {
@@ -266,22 +272,24 @@ function allNames(graph: DepGraph, modules: readonly string[]): string[] {
   return sorted(new Set(modules.flatMap((m) => graph.nonRelativeNames.get(m) ?? [])));
 }
 
-/** The text of `asdlc depgraph` when git's file list is unknown, or when there is no source file (LLR-034). */
-function emptyText(facts: SourceFacts, head: string): string | undefined {
-  if (facts.kind === 'unknown') return `${head}: the file list is unknown (${facts.reason}). No module is listed.\n`;
-  if (facts.sourceFiles.length === 0) {
-    return `${head}: no TypeScript or JavaScript source file was found (${plural(facts.testFileCount, 'test file', 'test files')} not read).\n`;
-  }
+/**
+ * What the facts say when there is no graph to give: the file list is unknown, the root is not the repository's root,
+ * or there is no source file. `undefined` when there is a graph. One sentence, without the scope statement.
+ */
+function noGraph(facts: SourceFacts): string | undefined {
+  if (facts.kind === 'unknown') return `the file list is unknown (${facts.reason})`;
+  if (facts.kind === 'not-root') return `${facts.root} is not the root of its git repository (the root is ${facts.repositoryRoot}); the graph is given for a repository root only`;
+  if (facts.sourceFiles.length === 0) return `no TypeScript or JavaScript source file was found (${plural(facts.testFileCount, 'test file', 'test files')} not read)`;
   return undefined;
 }
 
 /** LLR-034: the whole graph as plain text, labeled as facts. */
 export function renderDepgraph(facts: SourceFacts): string {
   const head = 'depgraph — facts';
-  const empty = emptyText(facts, head);
-  if (empty !== undefined || facts.kind === 'unknown') return empty ?? '';
+  const none = noGraph(facts);
+  if (none !== undefined || facts.kind !== 'read') return `${head}: ${none ?? ''}. No module is listed. ${SCOPE}\n`;
   const graph = buildGraph(facts);
-  const out = [`${head}: module dependencies read from the import statements of the source files (${counts(graph)}).`, ...scopeLines(graph), '', `Modules: ${graph.modules.length}`];
+  const out = [`${head}: module dependencies read from the import statements of the source files (${counts(graph)}). ${SCOPE}`, ...incompleteLines(graph), '', `Modules: ${graph.modules.length}`];
   const others = graph.modules.length - 1;
   for (const m of graph.modules) {
     const reach = reachOf(graph, m);
@@ -292,11 +300,15 @@ export function renderDepgraph(facts: SourceFacts): string {
   return `${out.join('\n')}\n`;
 }
 
-/** The slice of LLR-035 as `orient` and the command need it: the text, and how many modules it touches. */
+/** The slice of LLR-035 as `orient` and the command need it: the text, and the modules it touches. */
 export interface AroundResult {
   readonly text: string;
-  /** `unknown`: the file list could not be had (its reason is in `reason`). */
-  readonly kind: 'unknown' | 'no-source' | 'no-path' | 'slice';
+  /**
+   * `no-path`: no path was given. `unknown`: no graph could be had (the file list is unknown, or the root is not the
+   * repository's root; `reason` says which), so no path is matched. `no-source`: there is no source file, so no path
+   * names a module. `slice`: the graph was read and the paths matched against it.
+   */
+  readonly kind: 'no-path' | 'unknown' | 'no-source' | 'slice';
   readonly reason?: string;
   readonly touched: readonly string[];
 }
@@ -304,16 +316,24 @@ export interface AroundResult {
 /** LLR-035: the touched modules of the given paths and their direct dependents, as plain text labeled as facts. */
 export function renderAround(facts: SourceFacts, paths: readonly AroundPath[]): AroundResult {
   const head = 'depgraph --around — facts';
-  if (facts.kind === 'unknown') return { kind: 'unknown', reason: facts.reason, touched: [], text: emptyText(facts, head)! };
-  if (paths.length === 0) return { kind: 'no-path', touched: [], text: `${head}: no path was given.\n` };
-  const empty = emptyText(facts, head);
-  if (empty !== undefined) return { kind: 'no-source', touched: [], text: empty };
+  if (paths.length === 0) return { kind: 'no-path', touched: [], text: `${head}: no path was given. ${SCOPE}\n` };
+  const pathsLine = `Paths: ${paths.map((p) => p.given).join(', ')}`;
+  const none = noGraph(facts);
+  if (none !== undefined || facts.kind !== 'read') {
+    if (facts.kind !== 'read') {
+      // An unknown file list does not establish that a path names no module: the paths are listed, not judged.
+      return { kind: 'unknown', reason: none ?? '', touched: [], text: `${head}: ${none ?? ''}; no path is matched to a module. ${SCOPE}\n\n${pathsLine}\n` };
+    }
+    // An empty source list does establish it: every path names no module.
+    const out = [`${head}: ${none}. ${SCOPE}`, '', pathsLine, '', 'Touched modules: 0', '', ...paths.map((p) => `${p.given}: names no module`)];
+    return { kind: 'no-source', touched: [], text: `${out.join('\n')}\n` };
+  }
   const graph = buildGraph(facts);
   const slice = selectAround(graph, paths);
   const touchedSet = new Set(slice.touched);
   const outside = sorted(new Set(slice.touched.flatMap((m) => graph.usedBy.get(m) ?? []).filter((m) => !touchedSet.has(m))));
-  const out = [`${head}: the modules of the given paths and their direct dependents, read from the import statements of the source files (${counts(graph)}).`,
-    ...scopeLines(graph), '', `Paths: ${paths.map((p) => p.given).join(', ')}`, '', `Touched modules: ${slice.touched.length}`];
+  const out = [`${head}: the modules of the given paths and their direct dependents, read from the import statements of the source files (${counts(graph)}). ${SCOPE}`,
+    ...incompleteLines(graph), '', pathsLine, '', `Touched modules: ${slice.touched.length}`];
   for (const m of slice.touched) out.push('', m, `  used by: ${list(graph.usedBy.get(m) ?? [])}`);
   out.push('', `Direct dependents outside the touched modules: ${list(outside)}`);
   for (const p of slice.namingNothing) out.push(`${p}: names no module`);

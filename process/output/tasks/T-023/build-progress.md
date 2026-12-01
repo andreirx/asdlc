@@ -211,3 +211,61 @@ Coverage of changed lines (level B) is NOT RUN: no coverage tool runs in this re
 test is skipped when the tests run as root (they did not here).
 
 Not in this run: `README.md` and `template/process/tools/README.md` do not mention `depgraph`; neither is in `Files`.
+
+## Run T-023-builder-6 (purpose revise), 2026-12-01 — after R-T-023-1
+
+Baseline: HEAD e2658cf. Pre-existing change, not mine: `process/output/tasks/T-023/runs/T-023-builder-6.md` (the run
+record, untracked). Input: `process/verification/reviews/R-T-023-1.md` (Result: revise, six changes, all taken whole;
+task.md, disposition of R-T-023-1).
+
+The rule that closes the class of the six changes: **every output of depgraph states only what was established, about
+the repository root, and says what it could not establish.** That is: files are read only inside the repository
+(1); facts are given only for a repository root (2); a path or specifier keeps its meaning (directory, `..`) while it
+is matched (3); a count says what it counts (4); an exception to "the same request" is as narrow as its reason and
+the notice names it (5); every output, early returns included, carries the scope statement and what applies (6).
+
+### Changes, each with where it is and its test
+
+| # | Change | Where | Test |
+|---|---|---|---|
+| 1 | a listed file read only through a real path inside the repository; otherwise "it resolves outside the repository; not read", module kept, counted as incomplete | `src/tools/depgraph.ts` `readSourceFacts` | `src/tools/depgraph.test.ts` "R-T-023-1 change 1" (a symbolic link to a temporary file outside; graph and slice) |
+| 2 | the root compared with `git rev-parse --show-toplevel` (real paths); otherwise `not-root`, no module listed, exit 0, both forms | `src/tools/depgraph.ts`; `SourceFacts` kind `not-root` in `src/core/depgraph.ts` | `src/tools/depgraph.test.ts` "change 2" (`--root <repo>/src`, whole and `--around`); `src/core/depgraph.test.ts` |
+| 3 | a specifier ending in `/` (or `.`, `..`, `/.`, `/..`) has only directory candidates; `--around` folds `.`/`..`, a path leaving the root names nothing, shown as given | `resolveRelative`, `modulesNamedBy` in `src/core/depgraph.ts` | `src/core/depgraph.test.ts` (`../pkg/` → `pkg/index.ts`, `../pkg` → `pkg.ts` unchanged; six path cases); `src/tools/depgraph.test.ts` (`src/d/../a/x.ts`, `../outside.ts`) |
+| 4 | "N source files read" is the number of files read (`readFileCount` = the facts' read files) | `buildGraph`, `counts` | both test files: three listed, one unreadable → "2 source files read", in the graph and the slice |
+| 5 | the `depslice` row left out of "the same request" for a builder only; the notice says when it changed | `accountingInputs`, `builderSliceRows` in `src/core/run-record.ts`; `src/tools/run-role.ts` | `src/tools/depgraph.test.ts` accounting test (builder equal, reviewer different); `src/tools/run-role.test.ts` new case; `run-role-restart.test.ts` unchanged and passing |
+| 6 | `SCOPE` in the opening line of every output; no path given wins over every other early return; an empty source list names every path as naming no module; an unknown list judges none | `renderDepgraph`, `renderAround` | `src/core/depgraph.test.ts` "change 6" and the unknown/not-root/no-source texts; `src/tools/depgraph.test.ts` (no git with no path; empty repo with `docs/`) |
+
+Also: `orient` passes the `unknown` reason as it is (it now covers the not-root case); `src/tools/orient.ts` one line.
+Test expectations changed in this round, each because of the change named: the opening-line and line-index
+expectations of my own T-023 tests (change 6: the scope moved into the opening line); the git message in the no-git
+tests (change 2: `rev-parse` runs first). No expectation outside the T-023 test files changed; one test was added to
+`src/tools/run-role.test.ts`.
+
+Records: LLR-008 correction (the builder-only exception and its notice), LLR-034 correction (not-root, the read
+count, the scope on every opening line), LLR-035 correction (path folding, early returns, the directory rule of
+resolution), DDD-001 entry (flow steps 1–2), ledger `src.md` entry.
+
+### Checks
+
+1. Full suite. EXECUTED. `npm test`. Expected: all pass. Actual: 29 suites, 361 tests passed, exit 0. Output:
+   `process/verification/outputs/T-023/npm-test-r6.txt`.
+2. Types. EXECUTED. `npm run typecheck`. Expected: exit 0. Actual: exit 0. Output:
+   `process/verification/outputs/T-023/typecheck-r6.txt`.
+3. Live whole graph against the baseline. EXECUTED. `npm run -s asdlc -- depgraph`, then
+   `python3 -I process/verification/outputs/T-023/compare-baseline-r6.py <output>`. Expected: 15 modules, the 39
+   edges of baseline §3, reach as in §7, the scope in the opening line, no incompleteness line, git status unchanged,
+   a second run byte-identical. Actual: all as expected. Outputs: `process/verification/outputs/T-023/live-depgraph-r6.txt`,
+   `process/verification/outputs/T-023/live-check-r6.txt`, `process/verification/outputs/T-023/compare-baseline-r6.py`.
+4. The review's reproductions, live. EXECUTED. `npm run -s asdlc -- depgraph --root src/core`; the same with
+   `--around a/x.ts`; `--around src/tools/../core/depgraph.ts`; `--around ../outside.ts`; and the slices of round 5
+   (`src/tools/orient.ts`, `src/core/`, `process/`, no path). Expected: not-root said, nothing listed (both forms);
+   `src/core` touched; `../outside.ts` names no module; the round-5 slices unchanged; no path given said; exit 0 each.
+   Actual: as expected. Output: `process/verification/outputs/T-023/live-around-r6.txt`. (A first attempt passed the
+   words as one argument in zsh and got the usage text, exit 2; the stored output is the second attempt with the
+   words split.)
+5. Live pack. EXECUTED. `npm run -s asdlc -- orient --role builder --task T-023 --purpose revise`. Expected: the
+   `depslice` row; no "not built yet". Actual: as expected, exit 0. Output:
+   `process/verification/outputs/T-023/live-orient-depslice-r6.txt`.
+
+NOT RUN: coverage of changed lines (level B): no coverage tool yet (T-028). The production-only install (round 5,
+`omit-dev-run.txt`) was not repeated: this round changes no dependency.

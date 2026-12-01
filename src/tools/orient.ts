@@ -203,7 +203,7 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
         // LLR-035: `asdlc depgraph --around <Files>`, run here, delivered as one generated item as `diff` is.
         if (scope.length === 0) { missing.push({ selector: word, note: 'task.md names no Files' }); break; }
         const slice = await depgraphAround(root, scope);
-        if (slice.kind === 'unknown') missing.push({ selector: word, note: `the file list is unknown (${slice.reason ?? 'no reason given'})` });
+        if (slice.kind === 'unknown') missing.push({ selector: word, note: slice.reason ?? 'no graph could be read' }); // the unknown file list, or a root that is not the repository's
         else if (slice.touched.length === 0) missing.push({ selector: word, note: 'the files in scope name no module of the graph' });
         else await add(word, `(asdlc depgraph --around ${scope.join(' ')}: facts)`, slice.text);
         break;

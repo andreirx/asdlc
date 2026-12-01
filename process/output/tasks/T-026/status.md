@@ -1,8 +1,8 @@
-State: built
+State: revise
 Level: B
 Owner: none
 Builder conversation: 1d154192-1d80-4a26-ba2a-3691cc435096
-Reviewer conversation: none
+Reviewer conversation: 01a232a4-0a70-7e83-9b09-e36134d0b970
 Start commit: c79952cf7df6b5f705c6fe20f5d0a6c8c8c1ecc4
 
 Log:
@@ -14,3 +14,4 @@ Log:
 - 2026-12-01 stays specified (run T-026-builder-3 through run-role, claude/claude-opus-5-5, purpose design: DDD-006 with decisions D-1 to D-6, builder commit d95873a; no decision asked; bookkeeper, then the challenger and the rebutter)
 - 2026-12-01 specified → designed (run T-026-challenger-1 through run-role, codex/gpt-6.1-sol: C-T-026-1 agrees with all six decisions of DDD-006; no rebuttal is needed; design approval not asked now, DEC-012; bookkeeper, then the builder with purpose implement)
 - 2026-12-01 designed → built (run T-026-builder-4 through run-role, claude/claude-opus-5-5, purpose implement; builder commit 997351b; bookkeeper, then the reviewer from the big column)
+- 2026-12-01 built → revise (run T-026-reviewer-1 through run-role, codex/gpt-6.2-astra from the big column: R-T-026-1, Result revise, three changes, all taken whole, disposition in task.md; first cycle)

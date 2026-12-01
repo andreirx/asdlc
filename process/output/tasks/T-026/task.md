@@ -15,3 +15,10 @@ Cut from T-006. HLR-000 §12: `independence` checks from `input/assignments.md` 
    tool that reads the key then.
 3. No separate `independence` command: the gate's `independence` check is the `independence` tool of HLR-000 §12.
    `asdlc gate` prints it; a second command would print the same lines.
+
+## 2026-12-01 — the manager: disposition of R-T-026-1
+
+Three required changes, each reproduced by the reviewer, each inside LLR-048 to LLR-050; all taken whole:
+(1) a builder run record that cannot be read, or no builder-model evidence at all, gives `unknown` at B and A, not
+`pass`; (2) an explicit `unknown` role or rule is unknown, not a known value; (3) unreadable evidence is listed also
+when a readable fact decides the result. First cycle. Nothing beyond these three.

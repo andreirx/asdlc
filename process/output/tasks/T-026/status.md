@@ -1,4 +1,4 @@
-State: reviewed
+State: verified
 Level: B
 Owner: none
 Builder conversation: 1d154192-1d80-4a26-ba2a-3691cc435096
@@ -19,3 +19,4 @@ Log:
 - 2026-12-01 built → revise (run T-026-reviewer-2 through run-role, codex/gpt-6.2-astra, continued: R-T-026-2, Result revise — the false pass is corrected; two corrections of the same class remain, both taken; second cycle, scope frozen; F-039 goes to T-031; disposition in task.md)
 - 2026-12-01 revise → built (run T-026-builder-6 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-026-2; builder commit 1444b8e; bookkeeper, then the review of the frozen scope)
 - 2026-12-01 built → reviewed (run T-026-reviewer-3 through run-role, codex/gpt-6.2-astra, continued: R-T-026-3, Result approved for the candidate of builder run T-026-builder-6; Tests line added by the manager; bookkeeper, trace, then the trace-verifier)
+- 2026-12-01 reviewed → verified (run T-026-trace-verifier-1 through run-role: V-trace-T-026-1, Result verified for the current candidate)

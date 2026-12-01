@@ -77,7 +77,7 @@ kind is the one with the highest number. (Prevents: correct work rejected becaus
 | `sessions/S-<runId>.md` | `Task` | orient, clean | the task the run served |
 | `verification/reviews/*.md` | `Result` | gate | review: `approved`, `revise`, `escalate`; verification: `verified`, `findings`; challenge: per decision `agree`/`challenge`; rebuttal: `concede`/`rebut` |
 | | `Candidate`, `Requirements`, `Design` | gate | the identity the record judged (code candidate; LLR/HLR set; design note); a record naming an identity that is no longer current is stale |
-| | `Reviewer` / `Verifier` | independence | `<provider>/<model>` |
+| | `Reviewer` / `Verifier` | a reader; no tool (the gate's `independence` check reads the model from the run record) | `<provider>/<model>` |
 | `verification/gate/T-###.md` | written by `gate`; no key read | | |
 | `input/decisions/DEC-###.md` | `Rules` | level, gate | e.g. `level T-012 = C` (a lowered level), `gate T-012 human design approved` |
 | `input/waivers/W-###.md` | `Finding` | gate | the gate finding it clears |

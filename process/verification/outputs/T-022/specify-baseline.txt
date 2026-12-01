@@ -1,0 +1,20 @@
+# T-022 specify baseline, HEAD 8f94090, 2026-12-01T12:48:07Z
+$ npm run asdlc -- init <tmp target>
+asdlc 0.1.0 installed into /tmp/T-022-baseline-Guqj
+  installed: 38  refreshed: 0  kept (yours): 0
+Next: fill process/input/ (hlr/, conception.md, levels.md, assignments.md, procedure.md), then `asdlc doctor`.
+exit: 0
+
+$ grep -rn 'npm run' <target> (excluding .git)
+<target>/AGENTS.md:11:repository: `npm run asdlc -- orient …`). It prints your pack — the exact files, their size — and the legal
+<target>/process/tools/README.md:5:checkout, `npm install`, then `npm run build` (it writes `dist/`, which the installed command runs and which is not
+<target>/process/tools/README.md:6:in git), then `npm install -g .`; after a change to the asdlc source, `npm run build` again. Without the install it
+<target>/process/tools/README.md:7:runs as `npx tsx <asdlc>/src/cli/asdlc.ts`; in the asdlc repository itself it is `npm run asdlc --`. The tool code
+<target>/process/tools/README.md:17:| `lexmap`, `lexmap-eval`, `transcript`, `view` | carried from agent-manager (`npm run <name> --`) |
+exit: 0
+
+$ test -f <target>/process/tools/README.md
+exit: 0
+
+$ wc -l <target>/AGENTS.md
+      64

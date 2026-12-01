@@ -13,3 +13,5 @@ Exit: a test with a change inside and a change outside `Files`; the reviewer's p
 the size the provider refused.
 
 2026-12-01, the manager: F-036 — `src/tools/start-commit.test.ts` holds tests that LLR-046 changes; it is added to `Files`.
+
+2026-12-01, the manager: the design after challenge and rebuttal — C-T-035-1 agrees with D-1, D-3, D-4 and challenges one point of D-2; B-T-035-1 concedes it: the untracked half also leaves out task status files. The builder implements DDD-004 with that correction and appends it as a dated entry. Design approval is not asked now (DEC-012).

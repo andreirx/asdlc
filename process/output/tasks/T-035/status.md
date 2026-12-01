@@ -1,4 +1,4 @@
-State: specified
+State: designed
 Level: B
 Owner: none
 Builder conversation: e835db4a-2294-445d-b021-9febdc613d2f
@@ -11,3 +11,4 @@ Log:
 - 2026-12-01 stays specified, requirements verified (run T-035-req-verifier-1 through run-role, codex/gpt-6.1-sol: V-req-T-035-1, Result verified; bookkeeper, then the builder with purpose design)
 - 2026-12-01 stays specified (run T-035-builder-2 through run-role, claude/claude-opus-5-5, purpose design: DDD-004 with decisions D-1 to D-4, finding F-036, builder commit ee36462; the manager adds src/tools/start-commit.test.ts to Files; bookkeeper, then the challenger and the rebutter)
 - 2026-12-01 stays specified (run T-035-challenger-1 through run-role, codex/gpt-6.1-sol: C-T-035-1 — three decisions agreed; D-2 challenged on one point: the untracked half must also leave out task status files; bookkeeper, then the rebutter)
+- 2026-12-01 specified → designed (run T-035-rebutter-1 through run-role, claude/claude-opus-5-5: B-T-035-1 concedes the one challenge; DDD-004 stands with the correction; bookkeeper, then the builder with purpose implement)

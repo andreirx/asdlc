@@ -67,3 +67,26 @@ input they could not read is listed as an unknown entry, whatever the result of 
 | The code already selects the deciding review first | `grep -n "const judged" -A22 src/core/gate.ts` | `judged` returns the newest record for the current candidate only when its result is the success word | as expected (lines 369–389 at HEAD 850b318): an older approval is skipped once a newer record decides | EXECUTED | `process/verification/outputs/T-026/specify-r2-judged.txt` |
 
 No source, test or prompt was changed. The test suite was not run: no code changed (NOT RUN, nothing to test).
+
+## Round 3, design (run T-026-builder-3), 2026-12-01, after V-req-T-026-2 (verified)
+
+Baseline: HEAD 3591b17. Already in the working tree before this run, not this run's work:
+`process/output/tasks/T-026/runs/T-026-builder-3.md` (untracked, written by run-role).
+
+Deliverable: `process/output/design/DDD-006-independence-b-a.md`, decisions D-1 to D-6:
+- D-1: a new required fact `assignments: string | undefined` in `GateFacts`, read by `gatherFacts`.
+- D-2: the B/A cases go into the existing chain of the independence branch, in LLR-048's order. At B and A, unreadable
+  models are listed always.
+- D-3: `approvesHumanReview` is beside `approvesMerge`. The branch gives the reviewer half and, at A, the owner half,
+  and one `check` call gives the stronger of the two.
+- D-4: the warning and its unknown entries are computed in `evaluateGate` after the independence check.
+- D-5: the gate fixture's reviewer run gets model `n` (the builder keeps `m`), so the existing B/A tests pass unchanged.
+- D-6: `PROCESS.md`, the `Reviewer` line and the CLI are not changed.
+
+No source, test or prompt was changed.
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Fixture models, B/A tests, `GateFacts` callers, imports, the independence branch | the `grep` commands in the output file | the facts DDD-006 cites | the fixture's builder and reviewer both use model `m`; four tests run the gate at B or A; `gatherFacts` is the only builder of `GateFacts`; `core/assignments` imports only `core/packs` and `core/task` | EXECUTED | `process/verification/outputs/T-026/design-probe.txt` |
+
+The test suite was not run: no code changed (NOT RUN, nothing to test).

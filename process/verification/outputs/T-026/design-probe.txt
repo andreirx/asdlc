@@ -1,0 +1,44 @@
+# T-026 design probe — HEAD 3591b1798e44a4d168c6df7500862534607d9a5a
+
+## 1. The gate fixture's models (src/tools/gate.test.ts)
+Command: grep -n "Model: \|Reviewer: " src/tools/gate.test.ts
+55:    `Role: builder\nProvider: claude\nModel: m\nStarted: 2026-11-30T10:00:00.000Z\nEnded: 2026-11-30T11:00:00.000Z\nOutcome: completed\nConversation: ${conversation}\nCandidate: ${candidate}\n\n# Run T-9-builder-1\n`;
+57:    `Role: ${role}\nProvider: codex\nModel: m\nStarted: 2026-11-30T11:10:00.000Z\nEnded: 2026-11-30T11:20:00.000Z\nOutcome: completed\nConversation: ${conversation}\n\n# Run T-9-reviewer-1\n\nThe provider call ended: completed.\nThe role's final message was written, unchanged, to ${REVIEW}.\n`;
+84:    await write(REVIEW, `Result: approved\nReviewer: codex/m\nCandidate: ${candidate}\n\nApproved. I-1: the module src, checked against LLR-901.\n`);
+711:    const review = (body: string): Promise<void> => write(REVIEW, `Result: approved\nReviewer: codex/m\nCandidate: ${candidate}\n\n${body}\n`);
+
+## 2. Tests that run the gate at B or A
+Command: grep -n "setStatus(.*'[AB]')" src/tools/gate.test.ts
+114:      await setStatus('accepted', 'B');
+868:      await setStatus('accepted', 'B');
+901:      await setStatus('accepted', 'B');
+979:      await setStatus('accepted', 'A');
+
+## 3. Callers of evaluateGate / gatherFacts (who builds GateFacts)
+Command: grep -rn "evaluateGate(\|gatherFacts(" src
+src/tools/gate.ts:99:export async function gatherFacts(root: string, task: string, now: string): Promise<GateFacts | undefined> {
+src/tools/gate.ts:146:  const facts = await gatherFacts(args.root, args.task, now);
+src/tools/gate.ts:148:  const result = evaluateGate(facts);
+src/core/gate.ts:249:export function evaluateGate(f: GateFacts): GateResult {
+
+## 4. Imports of the modules core/gate would add
+Command: grep -n "^import" src/core/assignments.ts src/core/packs.ts
+src/core/packs.ts:12:import { LEVELS, type Level, type Purpose, type Role } from './task.js';
+src/core/assignments.ts:11:import { tableWithHeader } from './packs.js';
+src/core/assignments.ts:12:import type { Role } from './task.js';
+
+## 5. The independence branch and the acceptance listing today
+Command: grep -n "independence\|unreadable.*Rules\|textNamesId(d.text" src/core/gate.ts
+36:  /** Short name: spec, built, evidence, input, trace, review, independence, trace-verification, acceptance, … */
+441:  // ---- independence (C+: a separate session) of the review that decides
+442:  if (!C_PLUS) check('independence', 'reviewed', 'not evaluated', 'not required at level D (a sampled note counts)');
+443:  else if (f.currentCandidate === undefined) check('independence', 'reviewed', 'unknown', `the current candidate is unknown: ${candidateUnknownWhy}`);
+444:  else if (!approved) check('independence', 'reviewed', 'not evaluated', 'no approved review for the current candidate');
+454:      if (unfinished.length > 0) check('independence', 'reviewed', 'unknown', `no finished run record placed ${approved.path}; ${unfinished.map((r) => r.path).join(', ')} did n
+455:      else { find(`independence:${rid}`, 'reviewed', `independence not shown: no run record placed ${approved.path}`); check('independence', 'reviewed', 'finding', `${rid}: not
+462:      if (role !== undefined && role !== 'reviewer') { find(`independence:${rid}`, 'reviewed', `self-review: ${approved.path} was placed by a ${role} run (${placer.path})`); ch
+463:      else if (conv !== undefined && builderIds.has(conv)) { find(`independence:${rid}`, 'reviewed', `self-review: ${placer.path} ran in conversation ${conv}, a builder convers
+464:      else if (role === undefined || conv === undefined) { if (conv === undefined) unknown.push({ record: placer.path, key: 'Conversation' }); check('independence', 'reviewed',
+465:      else if (unclear.length > 0) check('independence', 'reviewed', 'unknown', `${rid}: conversation ${conv}; ${unclear.map((r) => r.path).join(', ')} give no readable role or
+466:      else check('independence', 'reviewed', 'pass', `${rid}: separate session ${conv}`);
+479:    const unreadable = f.decisions.filter((d) => headerValue(head(d), 'Rules') === undefined && textNamesId(d.text, T));

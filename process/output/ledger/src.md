@@ -545,3 +545,11 @@ and what the next session must know.
   (Default column)`; a builder run without `Model` lists that run. Neither changes a check's result.
 - **Independence judges `judged`'s decider only.** An older approval of the current candidate after a newer `revise`
   is never judged (LLR-048 correction); `approved` in `core/gate` already gives this.
+
+2026-12-01 (T-026 design, DDD-006). What the next session must know before it builds:
+
+- **The gate fixture gave builder and reviewer the same model `m`.** DDD-006 D-5 gives the reviewer `n`. A new test
+  that writes its own reviewer run on `m` at B or A is a same-model review, not a passing task.
+- **`GateFacts.assignments` is required** (D-1), as `level` is: a new builder of `GateFacts` reads `assignments.md`.
+- **The independence branch returns halves and calls `check` once** (D-3); at A the owner half is evaluated also when no
+  run placed the review.

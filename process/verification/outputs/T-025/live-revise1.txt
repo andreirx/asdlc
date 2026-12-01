@@ -1,0 +1,27 @@
+# live, revise round 1: a temporary clone of 3d38f3008670aeaa784183308160e05cdaedab29; status.md and run records copied from the tree (State: revise)
+
+## asdlc impact --task T-025: standard output against the written file (change 7), twice
+exit 0
+stderr: Written to process/verification/trace/T-025-impact.md.
+e9edb72d4ffb4bcadc122e98093a154ecb083476ad7081e5443622165f37cf28  stdout
+e9edb72d4ffb4bcadc122e98093a154ecb083476ad7081e5443622165f37cf28  process/verification/trace/T-025-impact.md
+second run: e9edb72d4ffb4bcadc122e98093a154ecb083476ad7081e5443622165f37cf28  process/verification/trace/T-025-impact.md
+Items: 47
+Changed files: 28
+
+## no file-level import between core/gate and core/impact (change 6)
+src/core/impact.ts imports nothing from ./gate.js
+26:import { impactFileOf, readImpactFile } from './impact.js';
+
+## gate --task T-025 (state revise, which stands at built)
+State revise · Level B · current candidate 7758593412c3908440663e9350732dc5d748ed8a+9b6ec7413335f52b802537c488b6db48e009a7eb006c74915773caa86ee30c13 (builder run T-025-builder-5)
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+
+## gate --task T-023
+| impact set | reviewed | finding | process/verification/trace/T-023-impact.md absent |
+- `T-023:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-023-impact.md absent): process/verification/reviews/R-T-023-3.md cannot be shown to address it
+
+## run-role --role reviewer --task T-025 --dry-run
+Dry run: reviewer on T-025 — nothing is launched and no file is written.
+Impact set: not written (dry run); a launch writes process/verification/trace/T-025-impact.md.
+ls: process/verification/trace/T-025-impact.md: No such file or directory

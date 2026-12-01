@@ -398,3 +398,17 @@ and what the next session must know.
 - **`readCandidateChanges` keeps git's rename detection unless it is told `renames: false`.** Only `impact` turns it off;
   `asdlc lexmap` and the viewer still name a moved file by its new path only.
 - **The hints index still holds the run records** (F-033 open): a reviewer's own records can move the hint rows.
+
+2026-12-01 (T-025 revise round 1, after R-T-025-1). Corrections to the T-025 implement lines above:
+
+- **No import cycle any more.** The implement line "`core/gate` and `core/impact` import each other" no longer applies:
+  `textNamesId` is in `core/record`; only `core/gate` imports `core/impact`.
+- **The hints index leaves out the run records and `status.md`.** The implement line "The hints index still holds the run
+  records (F-033 open)" no longer applies.
+- **Absence is only `ENOENT` or `ENOTDIR`.** `tools/impact`, `tools/gate` (impact file) and `orient`'s `impact` selector
+  treat any other read error as "could not be read", with the reason. A new reader in these tools follows the same rule.
+- **`impact` reads through real paths and writes only into its own folder.** A linked `process/verification/trace` or
+  impact file makes `asdlc impact` exit 2 and `run-role` record "Impact set: not written: …"; the reviewer is then
+  launched with whatever file is there, and `orient` says whether it is current.
+- **`run-role` takes a new reviewer run's lock before writing the impact file.** A held lock gives "locked … the impact
+  set is not written"; after one lease the same command runs.

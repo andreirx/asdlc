@@ -173,3 +173,66 @@ candidate and its review names `I-1`; the review bodies of the two readable form
 - The thirteen accepted tasks now read `T-<n>:impact set` (F-032, taken by the manager): seen live on T-023 and T-014.
 - PROCESS.md §2's row for the impact file still names `run-role` as a reader of `Candidate` and describes `Items` as the
   ids (round 2 of specify, note for the manager); not in `Files`.
+
+## 2026-12-01 — revise round 1 (run T-025-builder-6, after R-T-025-1)
+
+The seven changes of R-T-025-1, all taken (task.md, disposition of R-T-025-1; F-033 taken in the same task record).
+Code commit `3d38f30`. For each change, the rule that closes its class:
+
+1. **Ids identify items one to one; a range is tested against the ids.** `core/gate`: the item lines must run `I-1 …
+   I-N` in order, each once; otherwise `unknown` with `Items` listed. `idsNamedBy` returns a test function over the
+   single ids and the range bounds; no expansion, no cut-off. LLR-045 dated entry.
+2. **Only a confirmed absence (`ENOENT`, `ENOTDIR`) is absence.** In `tools/impact` (status.md, task.md, findings folder
+   and files, failure-modes files, changed-file existence), in `tools/gate` (the impact file) and in `orient`'s `impact`
+   selector. An unreadable input is listed with its reason; a finding whose `Status` is `unknown` may be open. LLR-042 and
+   LLR-045 dated entries.
+3. **Every write and read of `impact` stays inside the repository and outside what a reviewer never receives.** The write
+   refuses a linked folder or file on the way (exit 2, nothing written); findings, failure-modes files and test files are
+   read through real paths checked against the repository and `REVIEWER_EXCLUDED`; the lexmap reader does the same with
+   `resolvedWithin` for the index and the changed untracked files. LLR-043 dated entry; DDD-002 dated entry.
+4. **A reviewer's own records do not move its impact set (F-033).** The hints index leaves out every task's `runs/` and
+   `status.md`. LLR-043 dated entry.
+5. **`run-role` admits a reviewer on the same reading of `Files` as its pack, and publishes nothing it then refuses.** A
+   missing `Files` stays missing for the judging call; the new run's lock is taken before the impact file is written.
+   LLR-044 dated entry.
+6. **No file-level import cycle in `src/core`.** `textNamesId` moved to `core/record`.
+7. **Standard output is the file.** `runImpact` returns `text` (the file) and `note` (the location or the refusal); the CLI
+   writes them to standard output and standard error.
+
+### Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Whole suite | `npm test` | all pass | 32 suites, 411 tests passed, exit 0 | EXECUTED | `process/verification/outputs/T-025/npm-test-revise1.txt` |
+| Type check | `npm run typecheck` | 0 errors | exit 0 | EXECUTED | `process/verification/outputs/T-025/typecheck-revise1.txt` |
+| Live, in a `T-025-*` clone of `3d38f30`: stdout against the file, twice; no `core/gate` import in `core/impact`; gate on T-025 (revise, stands at built) and T-023; reviewer dry run | as listed in the file | same sha256 for stdout and file, twice; T-025 `not evaluated`; T-023 `blocking`; no file after the dry run | sha256 `e9edb72d…` three times; `Items: 47`; T-025 `not evaluated`, "no approved review for the current candidate"; T-023 `T-023:impact set` blocking; "Impact set: not written (dry run)", no file | EXECUTED | `process/verification/outputs/T-025/live-revise1.txt` |
+
+The new tests, inside the suite run above, by change: 1 — `src/tools/gate.test.ts` "repeated or out-of-order item
+numbers …"; 2 — `src/core/impact.test.ts` "unreadable is never absent" (3 tests), `src/tools/impact.test.ts` "change 2"
+(2), `src/tools/gate.test.ts` "an impact file that cannot be read …"; 3 — `src/tools/impact.test.ts` "change 3" (2);
+4 — `src/tools/impact.test.ts` "change 4 (F-033)", `src/tools/impact-pack.test.ts` "change 4 (F-033)"; 5 —
+`src/tools/impact-pack.test.ts` "change 5" (2); 7 — `src/tools/impact.test.ts` "change 7" (at the CLI, byte equality).
+Three of them were also checked against the code with the correction taken out, and failed there: the link into
+`process/.local/` (guard off), and both F-033 tests (exclusion off). The code was restored after each check, and the
+suite run above is on the restored code. These counter-checks were run by hand; their output is not stored.
+
+Changed expectations: in `src/tools/impact.test.ts`, the first LLR-041 test now expects `o.text` to equal the file and
+`o.note` to be "Written to …"; the LLR-043 command-line test expects the "no task record" words in `note`, with `text`
+empty (change 7). No other expectation changed.
+
+### Changed files
+
+`src/core/gate.ts` (changes 1, 2, 6), `src/core/record.ts` (change 6), `src/core/impact.ts` (changes 2, 6),
+`src/tools/impact.ts` (changes 2, 3, 4, 7), `src/tools/depgraph.ts` (change 3: the exclusion in `readTestFacts`),
+`src/adapters/lexmap/git-working-tree.ts` (change 3: `resolvedWithin`), `src/tools/gate.ts` (change 2),
+`src/tools/orient.ts` (changes 2, 6), `src/tools/run-role.ts` (change 5), `src/cli/asdlc.ts` (change 7); tests
+`src/core/impact.test.ts`, `src/tools/impact.test.ts`, `src/tools/impact-pack.test.ts`, `src/tools/gate.test.ts`.
+
+### Not done, and notes for the manager
+
+- F-033's `Status` line is the manager's to rewrite; this round closes its point (LLR-043 correction, code, tests).
+- PROCESS.md §2, both copies: the impact-file row should say `Items` is a count or `unknown` (R-T-025-1, last paragraph),
+  and `run-role` no longer reads `Candidate` there. Outside `Files`.
+- The review asked for the gate's live output on T-025 at `built` for the corrected candidate. The candidate this round
+  produces is recorded when the run ends, so `live-revise1.txt` shows the gate on the candidate of run T-025-builder-5 with
+  the state `revise` (which stands at `built`). The next gate run after this round shows the new candidate.

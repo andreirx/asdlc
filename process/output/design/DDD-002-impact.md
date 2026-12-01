@@ -196,3 +196,23 @@ B-T-025-1. As built:
 Not applied: **D-3, CH-2** (the impact index leaving out `process/output/tasks/*/runs/` and `*/status.md`). B-T-025-1
 routes it to the human as a correction of LLR-043, and the manager's disposition does not take it. LLR-043's index rule
 is built as verified (`REVIEWER_EXCLUDED` and `process/verification/`). F-033 states the point and its evidence.
+
+## 2026-12-01 — revise round 1, after R-T-025-1 (run T-025-builder-6)
+
+Three decisions change as the review's corrections require (task.md, disposition of R-T-025-1):
+
+- **D-1, the shared prose-id rule.** `textNamesId` moves from `core/gate` to `core/record`, where the gate, `orient` and
+  `core/impact` read it. `core/impact` no longer imports `core/gate`; only `core/gate` imports `core/impact` (the file's
+  reader). There is no file-level cycle in `src/core` any more.
+- **D-3, one more option in the lexmap reader.** `WorkingTreeReadParams.resolvedWithin` (optional, default off): a file is
+  read only through a real path inside the repository that `exclude` does not match. Only `impact` sets it, for its index
+  and for the untracked files of the change. The other callers' reads are unchanged. The hints index also leaves out the
+  tasks' `runs/` folders and `status.md` files (F-033, LLR-043 correction).
+- **D-5, the order in `run-role`.** For a new run, the run's lock is taken before the impact file is written, so a request
+  that is refused as locked publishes nothing; the later lock step skips a lock this run already holds. The judging call
+  gets `Files` as missing when `task.md` has none.
+
+`tools/impact` writes only into the repository's own `process/verification/trace/` (no folder on the way and no existing
+file may be a link), and reads findings and failure-modes files only through real paths inside the repository and outside
+`REVIEWER_EXCLUDED`. `readTestFacts` applies the same exclusion. `runImpact` returns the file's bytes for standard output
+and the location for standard error.

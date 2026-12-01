@@ -47,3 +47,14 @@ their authorized paths, links resolved first; (4) F-033 as already disposed; (5)
 through the judging call, and nothing is written when the next-run lock is held; (6) the shared prose-token check
 moves to `core/record.ts` so that `core/gate` and `core/impact` do not import each other; (7) standard output is the
 impact file's bytes. First cycle. Nothing beyond these seven.
+
+## 2026-12-01 — the manager: disposition of R-T-025-2
+
+Change 1 (a reviewer is not launched when the impact set could not be refreshed; otherwise the old set is delivered
+and the gate cannot see that it is stale): taken whole. It is the failure this task exists to prevent.
+Changes 2 and 3 (link-resolved exclusion checks on five more read paths; refuse a hard-linked destination): not taken
+in this task. They need a link deliberately placed in the repository; they are one class across all tools, and are
+filed as F-034 for one task that corrects the class in one place. The link checks already made in this task stay.
+From change 2 one line is taken because it is not about links: an impact file that the gate cannot read is `unknown`,
+never absent — only when the candidate does not already do that.
+Second cycle. Scope frozen: the next review confirms change 1 and that line and gives its result.

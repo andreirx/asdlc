@@ -1,23 +1,27 @@
 /**
  * The trace at levels B and A (LLR-051, LLR-052, LLR-053 and their corrections; DDD-007). Pure: `tools/trace` and
  * `tools/gate` read the files, git and the syntax tree and hand the facts in. The level-C links are LLR-011's
- * `traceLinks` in `core/gate`, unchanged. At B and A every step uses `textNamesId`; the step from LLR to test is
- * computed in `core/gate` over the `Tests` texts and passed in as `TestLinks` (the manager's disposition of F-040,
- * task.md of T-027; LLR-051 correction of 2026-12-01).
+ * `traceLinks` in `core/gate`, unchanged, and are never called at B and A. At B and A this module reads the task's
+ * `HLR` and `Tests` lines, chooses the task's LLRs and makes every link itself, with one rule for a declared id,
+ * `textNamesId` (the manager's dispositions of F-040 and R-T-027-1, task.md of T-027).
  *
  * The rule of absence (LLR-051 correction): a link is stated missing only when every fact that could give it was
- * read; otherwise the step is `unknown` and names the facts not read.
+ * read; otherwise the step is `unknown` and names the facts not read. A header that reads `unknown` is an unread key.
  *
  * @module core
  * @maturity PROTOTYPE
  */
 
+import { foldPath } from './depgraph.js';
 import { headerList, headerValue, linesOutsideFences, readHeader, textNamesId } from './record.js';
 
 // ---------------------------------------------------------------- the facts (DDD-007 D-2)
 
 /** A changed source file of the task's change: its text, or why it could not be read. */
 export type CodeItem = { readonly path: string; readonly text: string } | { readonly path: string; readonly unreadable: string };
+
+/** The one guarded read of a file: its text, a confirmed absence, or why it could not be read (R-T-027-1 change 2). */
+export type FileRead = { readonly kind: 'text'; readonly text: string } | { readonly kind: 'absent' } | { readonly kind: 'unreadable'; readonly reason: string };
 
 /** One `it`/`test` call (DDD-007 D-4): its line, its title, its source text and the titles of the `describe` calls around it. */
 export interface TestCase {
@@ -35,35 +39,26 @@ export type Listing = { readonly kind: 'names'; readonly names: readonly string[
 export interface TraceDepthFacts {
   /** The words naming the change's basis, and the `BLANK_START_COMMIT` words when they apply. */
   readonly baseline: string;
-  /** LLR-041's change: the code items and the changed test files, or why it could not be read. */
+  /** LLR-041's change: the code items and the changed test files (by `repoPath`), or why it could not be read. */
   readonly change:
     | { readonly kind: 'known'; readonly code: readonly CodeItem[]; readonly changedTests: readonly string[] }
     | { readonly kind: 'unknown'; readonly reason: string };
-  /** For each file of `Tests` ∪ the changed test files that exists, in path order. */
+  /** The one read of each file of `Tests` ∪ the changed test files, keyed by `repoPath` (R-T-027-1 changes 2 and 4). */
+  readonly testFiles: ReadonlyMap<string, FileRead>;
+  /** For each test file read as text: its test cases, or "does not parse". Keyed as `testFiles`. */
   readonly testCases: ReadonlyMap<string, TestCases>;
   /** `process/output/llr/`, `process/output/tasks/` (folders), `process/input/hlr/` (D-3). */
   readonly requirementFiles: { readonly llr: Listing; readonly tasks: Listing; readonly hlr: Listing };
+  /** Every LLR file read, before any choice by `Task` (R-T-027-1 change 1): the B/A trace chooses the members itself. */
+  readonly llrRecords: readonly { readonly path: string; readonly text: string }[];
   /** LLR files that are listed and could not be read: possible members whose `Task` and `Parent` were not read (B-T-027-1, D-2). */
   readonly unreadableLlrs: readonly string[];
-}
-
-/** The step from LLR to test: the `Tests` files that exist, and per LLR id those whose text names it (`textNamesId`). */
-export interface TestLinks {
-  /** The `Tests` paths that exist; `undefined` when `Tests` could not be read. */
-  readonly tests: readonly string[] | undefined;
-  readonly missingTests: readonly string[];
-  /** Per LLR id of the task (and per possible member's id), the test files of `Tests` that name it. */
-  readonly byLlr: ReadonlyMap<string, readonly string[]>;
 }
 
 export interface DepthInput {
   readonly task: string;
   readonly level: 'B' | 'A';
   readonly taskRecord: { readonly path: string; readonly text: string } | undefined;
-  readonly llrs: readonly { readonly path: string; readonly text: string }[];
-  /** LLR files with no readable `Task` (LLR-011 correction). */
-  readonly unassignedLlrs: readonly { readonly path: string; readonly text: string }[];
-  readonly testLinks: TestLinks;
   readonly depth: TraceDepthFacts;
 }
 
@@ -74,8 +69,8 @@ export type Step = { readonly kind: 'linked' } | { readonly kind: 'missing' } | 
 export interface LlrRow {
   readonly id: string;
   readonly path: string;
-  /** The HLR ids its `Parent` names; `undefined` when `Parent` could not be read. */
-  readonly parents: readonly string[] | undefined;
+  /** The readable `Parent` value; `undefined` when `Parent` could not be read. */
+  readonly parent: string | undefined;
   readonly parentStep: Step;
   readonly code: readonly string[];
   readonly codeStep: Step;
@@ -85,6 +80,15 @@ export interface LlrRow {
 }
 
 export interface HlrRow { readonly id: string; readonly step: Step }
+
+/** The `Tests` files of the task, as the depth read them. */
+export interface TestsLine {
+  /** The listed paths (by `repoPath`), once each; `undefined` when `Tests` could not be read. */
+  readonly listed: readonly string[] | undefined;
+  readonly present: readonly string[];
+  readonly missing: readonly string[];
+  readonly unreadable: readonly { readonly path: string; readonly reason: string }[];
+}
 
 export type DerivedKind = 'derived requirement' | 'requirement with no parent' | 'code with no requirement of the task' | 'test with no requirement';
 export interface DerivedEntry {
@@ -108,10 +112,11 @@ export interface DepthTrace {
   readonly hlrs: readonly string[] | undefined;
   readonly hlrRows: readonly HlrRow[];
   readonly llrRows: readonly LlrRow[];
-  /** Rows for the possible members: an LLR file with no readable `Task`, or one that could not be read. */
-  readonly possibleMembers: readonly { readonly id: string; readonly path: string; readonly why: string }[];
-  readonly testLinks: TestLinks;
+  /** Rows for the possible members: an LLR file whose `Task` cannot be read, or one that could not be read. */
+  readonly possibleMembers: readonly { readonly id: string; readonly path: string; readonly why: string; readonly tests: readonly string[] }[];
+  readonly tests: TestsLine;
   readonly changeUnknown: string | undefined;
+  readonly codeUnread: readonly { readonly path: string; readonly unreadable: string }[];
   readonly derived: readonly DerivedEntry[];
   readonly unknownKeys: readonly { readonly record: string; readonly key: string }[];
 }
@@ -123,9 +128,18 @@ const DERIVED = /(?<![A-Za-z0-9_])DERIVED(?![A-Za-z0-9_])/;
 export const flaggedDerived = (text: string): boolean => DERIVED.test(text);
 
 const nameOf = (path: string): string => path.split('/').pop() ?? path;
-const mdId = (path: string): string => nameOf(path).replace(/\.md$/, '');
-/** The id of an LLR file: its leading `LLR-<digits>`, else its name without `.md` (as `core/gate`'s `llrIdOf`). */
-export const llrIdOfPath = (path: string): string => /^(LLR-\d+)/.exec(nameOf(path))?.[1] ?? mdId(path);
+/** The id of an LLR file at B and A: its name without `.md`, the same id the reverse direction reads (R-T-027-1 change 3). */
+export const llrIdOfPath = (path: string): string => nameOf(path).replace(/\.md$/, '');
+
+/**
+ * One spelling per repository path (R-T-027-1 change 4): `.` and `..` segments and repeated `/` folded
+ * (`./src/a.test.ts` is `src/a.test.ts`). A path that leaves the repository, or an absolute one, is kept as written:
+ * its read says why it is not a file of the repository.
+ */
+export function repoPath(path: string): string {
+  if (path.startsWith('/')) return path;
+  return foldPath(path) ?? path;
+}
 
 /** DDD-003 of T-027 (DDD-007 D-3): which listed names are requirement ids. */
 export function requirementIds(files: TraceDepthFacts['requirementFiles']): { ids: ReadonlySet<string>; unlisted: readonly string[] } {
@@ -146,13 +160,12 @@ export function requirementIds(files: TraceDepthFacts['requirementFiles']): { id
   return { ids, unlisted };
 }
 
-/** A header value that reads as a value: present, and not the word `unknown` (as the gate reads `Role` at B and A). */
+/** A header value that reads as a value: present, and not the word `unknown` (R-T-027-1 change 1, as `Role` at B and A). */
 const valueOf = (text: string, key: string): string | undefined => {
   const v = headerValue(readHeader(text), key);
   return v === undefined || v.trim().toLowerCase() === 'unknown' ? undefined : v;
 };
 const listOf = (text: string, key: string): string[] | undefined => (valueOf(text, key) === undefined ? undefined : headerList(readHeader(text), key));
-const sameId = (a: string, b: string): boolean => a.toUpperCase() === b.toUpperCase();
 
 export function traceAtDepth(input: DepthInput): DepthTrace {
   const { task: T, depth } = input;
@@ -161,46 +174,69 @@ export function traceAtDepth(input: DepthInput): DepthTrace {
   const hlrs = input.taskRecord ? listOf(input.taskRecord.text, 'HLR') : undefined;
   if (hlrs === undefined) unknownKeys.push({ record: taskPath, key: 'HLR' });
 
-  // The facts that could give a link nobody read (the rule of absence).
+  // ---- the task's LLRs: chosen here, by `textNamesId` on a readable `Task` (R-T-027-1 changes 1 and 3)
+  const members: { path: string; text: string }[] = [];
+  const possible: { id: string; path: string; text: string | undefined; why: string }[] = [];
+  for (const r of depth.llrRecords) {
+    const taskValue = valueOf(r.text, 'Task');
+    if (taskValue === undefined) { possible.push({ id: llrIdOfPath(r.path), path: r.path, text: r.text, why: 'Task could not be read; may be this task\'s' }); unknownKeys.push({ record: r.path, key: 'Task' }); }
+    else if (textNamesId(taskValue, T)) members.push(r);
+  }
+  for (const p of depth.unreadableLlrs) { possible.push({ id: llrIdOfPath(p), path: p, text: undefined, why: 'file could not be read; may be this task\'s' }); unknownKeys.push({ record: p, key: '(file could not be read)' }); }
+  possible.sort((a, b) => a.id.localeCompare(b.id));
   const llrUnlisted = depth.requirementFiles.llr.kind === 'unreadable' ? `process/output/llr could not be listed (${depth.requirementFiles.llr.reason})` : undefined;
-  const possibleMembers = [
-    ...input.unassignedLlrs.map((r) => ({ id: llrIdOfPath(r.path), path: r.path, text: r.text as string | undefined, why: 'Task could not be read; may be this task\'s' })),
-    ...depth.unreadableLlrs.map((p) => ({ id: llrIdOfPath(p), path: p, text: undefined as string | undefined, why: 'file could not be read; may be this task\'s' })),
-  ].sort((a, b) => a.id.localeCompare(b.id));
-  for (const p of possibleMembers) unknownKeys.push({ record: p.path, key: p.text === undefined ? '(file could not be read)' : 'Task' });
+
+  // ---- the task's Tests files: one read outcome each (R-T-027-1 changes 1, 2, 4)
+  const testsValue = input.taskRecord ? valueOf(input.taskRecord.text, 'Tests') : undefined;
+  if (input.taskRecord && testsValue === undefined) unknownKeys.push({ record: taskPath, key: 'Tests' });
+  const listed = testsValue === undefined ? undefined : [...new Set(headerList(readHeader(input.taskRecord!.text), 'Tests').map(repoPath))];
+  const present: string[] = [];
+  const missing: string[] = [];
+  const testsUnread: { path: string; reason: string }[] = [];
+  for (const p of listed ?? []) {
+    const r = depth.testFiles.get(p) ?? { kind: 'unreadable', reason: 'not read' };
+    if (r.kind === 'text') present.push(p); else if (r.kind === 'absent') missing.push(p); else testsUnread.push({ path: p, reason: r.reason });
+  }
+  const textOf = (p: string): string => { const r = depth.testFiles.get(p); return r?.kind === 'text' ? r.text : ''; };
+  const testStepOf = (id: string): { tests: string[]; step: Step } => {
+    if (listed === undefined) return { tests: [], step: { kind: 'unknown', why: 'Tests could not be read' } };
+    const tests = present.filter((p) => textNamesId(textOf(p), id));
+    if (tests.length > 0) return { tests, step: { kind: 'linked' } };
+    if (testsUnread.length > 0) return { tests, step: { kind: 'unknown', why: `${testsUnread.map((u) => `${u.path} (${u.reason})`).join(', ')} could not be read` } };
+    return { tests, step: { kind: 'missing' } };
+  };
 
   // ---- LLR rows
   const codeUnread = depth.change.kind === 'unknown' ? [] : depth.change.code.filter((c): c is { path: string; unreadable: string } => 'unreadable' in c);
   const codeRead = depth.change.kind === 'unknown' ? [] : depth.change.code.filter((c): c is { path: string; text: string } => 'text' in c);
   const changeUnknown = depth.change.kind === 'unknown' ? depth.change.reason : undefined;
-  const llrRows: LlrRow[] = [...input.llrs].sort((a, b) => llrIdOfPath(a.path).localeCompare(llrIdOfPath(b.path))).map((r) => {
+  const llrRows: LlrRow[] = [...members].sort((a, b) => llrIdOfPath(a.path).localeCompare(llrIdOfPath(b.path))).map((r) => {
     const id = llrIdOfPath(r.path);
-    const parents = listOf(r.text, 'Parent');
-    if (parents === undefined) unknownKeys.push({ record: r.path, key: 'Parent' });
-    const parentStep: Step = parents === undefined ? { kind: 'unknown', why: 'Parent could not be read' }
+    const parent = valueOf(r.text, 'Parent');
+    if (parent === undefined) unknownKeys.push({ record: r.path, key: 'Parent' });
+    const parentStep: Step = parent === undefined ? { kind: 'unknown', why: 'Parent could not be read' }
       : hlrs === undefined ? { kind: 'unknown', why: 'the HLR line of task.md could not be read' }
-        : parents.some((p) => hlrs.some((h) => sameId(p, h))) ? { kind: 'linked' } : { kind: 'missing' };
+        : hlrs.some((h) => textNamesId(parent, h)) ? { kind: 'linked' } : { kind: 'missing' };
     const code = codeRead.filter((c) => textNamesId(c.text, id)).map((c) => c.path).sort();
     const codeStep: Step = code.length > 0 ? { kind: 'linked' }
       : changeUnknown !== undefined ? { kind: 'unknown', why: `the change could not be read: ${changeUnknown}` }
         : codeUnread.length > 0 ? { kind: 'unknown', why: `${codeUnread.map((c) => `${c.path} (${c.unreadable})`).join(', ')} could not be read` }
           : { kind: 'missing' };
-    const tests = input.testLinks.byLlr.get(id) ?? [];
-    const testStep: Step = input.testLinks.tests === undefined ? { kind: 'unknown', why: 'Tests could not be read' } : tests.length > 0 ? { kind: 'linked' } : { kind: 'missing' };
+    const { tests, step: testStep } = testStepOf(id);
     const flagged = flaggedDerived(linesOutsideFences(r.text).map((l) => l.text).join('\n'));
-    return { id, path: r.path, parents, parentStep, code, codeStep, tests, testStep, flagged };
+    return { id, path: r.path, parent, parentStep, code, codeStep, tests, testStep, flagged };
   });
 
   // ---- HLR rows (LLR-051 correction: a possible member makes the step unknown only when it could name the HLR)
   const hlrRows: HlrRow[] = (hlrs ?? []).map((h) => {
-    if (llrRows.some((r) => r.parents?.some((p) => sameId(p, h)))) return { id: h, step: { kind: 'linked' } };
+    if (llrRows.some((r) => r.parent !== undefined && textNamesId(r.parent, h))) return { id: h, step: { kind: 'linked' } };
     const could: string[] = [];
-    for (const r of llrRows) if (r.parents === undefined) could.push(`${r.path} (Parent)`);
-    for (const p of possibleMembers) {
-      const pp = p.text === undefined ? undefined : listOf(p.text, 'Parent');
+    for (const r of llrRows) if (r.parent === undefined) could.push(`${r.path} (Parent)`);
+    for (const p of possible) {
+      const pp = p.text === undefined ? undefined : valueOf(p.text, 'Parent');
       if (p.text === undefined) could.push(`${p.path} (file)`);
       else if (pp === undefined) { could.push(`${p.path} (Task, Parent)`); unknownKeys.push({ record: p.path, key: 'Parent' }); }
-      else if (pp.some((x) => sameId(x, h))) could.push(`${p.path} (Task)`);
+      else if (textNamesId(pp, h)) could.push(`${p.path} (Task)`);
     }
     if (llrUnlisted !== undefined) could.push(llrUnlisted);
     return { id: h, step: could.length > 0 ? { kind: 'unknown', why: `not read: ${could.join(', ')}` } : { kind: 'missing' } };
@@ -208,15 +244,15 @@ export function traceAtDepth(input: DepthInput): DepthTrace {
 
   // ---- derived items (LLR-052 and its correction)
   const derived: DerivedEntry[] = [];
-  for (const r of llrRows) if (r.flagged) derived.push({ kind: 'derived requirement', location: r.path, path: r.path, state: 'flagged derived', note: `Parent ${r.parents?.join(', ') ?? 'unknown'}`, id: r.id });
-  for (const r of llrRows) if (r.parentStep.kind === 'missing') derived.push({ kind: 'requirement with no parent', location: r.path, path: r.path, state: r.flagged ? 'flagged derived' : 'not flagged derived', note: `Parent ${r.parents!.join(', ') || 'none'}`, id: r.id });
+  for (const r of llrRows) if (r.flagged) derived.push({ kind: 'derived requirement', location: r.path, path: r.path, state: 'flagged derived', note: `Parent ${r.parent ?? 'unknown'}`, id: r.id });
+  for (const r of llrRows) if (r.parentStep.kind === 'missing') derived.push({ kind: 'requirement with no parent', location: r.path, path: r.path, state: r.flagged ? 'flagged derived' : 'not flagged derived', note: `Parent ${r.parent || 'none'}`, id: r.id });
 
   const memberIds = llrRows.map((r) => r.id);
   if (changeUnknown !== undefined) derived.push({ kind: 'code with no requirement of the task', location: '(the change)', path: '', state: 'unknown', note: `the change could not be read: ${changeUnknown}` });
   for (const c of [...codeRead, ...codeUnread].sort((a, b) => a.path.localeCompare(b.path))) {
     if ('unreadable' in c) { derived.push({ kind: 'code with no requirement of the task', location: `${c.path}:1`, path: c.path, state: 'unknown', note: `could not be read (${c.unreadable})` }); continue; }
     if (textNamesId(c.text, T) || memberIds.some((id) => textNamesId(c.text, id))) continue;
-    const maybe = possibleMembers.filter((p) => textNamesId(c.text, p.id));
+    const maybe = possible.filter((p) => textNamesId(c.text, p.id));
     if (maybe.length > 0) derived.push({ kind: 'code with no requirement of the task', location: `${c.path}:1`, path: c.path, state: 'unknown', note: `it names ${maybe.map((p) => `${p.id} (${p.path}: ${p.text === undefined ? 'file could not be read' : 'Task could not be read'})`).join(', ')}` });
     else if (llrUnlisted !== undefined) derived.push({ kind: 'code with no requirement of the task', location: `${c.path}:1`, path: c.path, state: 'unknown', note: llrUnlisted });
     else derived.push({ kind: 'code with no requirement of the task', location: `${c.path}:1`, path: c.path, state: flaggedDerived(c.text) ? 'flagged derived' : 'not flagged derived' });
@@ -225,7 +261,10 @@ export function traceAtDepth(input: DepthInput): DepthTrace {
   const { ids, unlisted } = requirementIds(depth.requirementFiles);
   const idList = [...ids];
   if (changeUnknown !== undefined) derived.push({ kind: 'test with no requirement', location: '(the changed test files)', path: '', state: 'unknown', note: `the change could not be read: ${changeUnknown}; the files of Tests were read` });
-  for (const [path, tc] of [...depth.testCases].sort(([a], [b]) => a.localeCompare(b))) {
+  for (const [path, read] of [...depth.testFiles].sort(([a], [b]) => a.localeCompare(b))) {
+    if (read.kind === 'absent') continue; // a listed file that does not exist is `trace:missing`, not a test case
+    if (read.kind === 'unreadable') { derived.push({ kind: 'test with no requirement', location: path, path, state: 'unknown', note: `could not be read (${read.reason})` }); continue; }
+    const tc = depth.testCases.get(path) ?? { kind: 'unknown', reason: 'not parsed' };
     if (tc.kind === 'unknown') { derived.push({ kind: 'test with no requirement', location: path, path, state: 'unknown', note: tc.reason }); continue; }
     if (tc.cases.length === 0) { derived.push({ kind: 'test with no requirement', location: path, path, state: 'no test case found' }); continue; }
     for (const c of tc.cases) {
@@ -237,19 +276,31 @@ export function traceAtDepth(input: DepthInput): DepthTrace {
     }
   }
 
-  return { task: T, level: input.level, baseline: depth.baseline, hlrs, hlrRows, llrRows, possibleMembers: possibleMembers.map(({ id, path, why }) => ({ id, path, why })), testLinks: input.testLinks, changeUnknown, derived, unknownKeys };
+  return {
+    task: T, level: input.level, baseline: depth.baseline, hlrs, hlrRows, llrRows,
+    possibleMembers: possible.map(({ id, path, why }) => ({ id, path, why, tests: testStepOf(id).tests })),
+    tests: { listed, present, missing, unreadable: testsUnread }, changeUnknown, codeUnread, derived, unknownKeys,
+  };
 }
 
-/** The entries `asdlc trace` lists under "Derived" that count as derived items (not "no test case found"). */
-export const derivedCount = (t: DepthTrace): number => t.derived.filter((d) => d.state !== 'no test case found').length;
+/** The derived items `asdlc trace` counts: established ones only, flagged or not (R-T-027-1 change 2). */
+export const derivedCount = (t: DepthTrace): number => t.derived.filter((d) => d.state === 'flagged derived' || d.state === 'not flagged derived').length;
 
 /**
- * LLR-053: the findings the depth adds to LLR-011's, by level, and why the check is `unknown` when no finding is
- * given. Ids are without the task prefix (`find` adds it).
+ * LLR-053: every finding of the trace check at B and A (LLR-011's included, on this module's links), and why the check
+ * is `unknown` when no finding is given. Ids are without the task prefix (`find` adds it).
  */
 export function depthFindings(t: DepthTrace): { findings: { id: string; text: string }[]; unknown: string[] } {
   const findings: { id: string; text: string }[] = [];
   const unknown: string[] = [];
+  // LLR-011's findings, on the depth's read of Tests: an unreadable file is not "does not exist"
+  if (t.tests.listed === undefined) unknown.push('Tests could not be read');
+  else {
+    for (const p of t.tests.missing) findings.push({ id: `trace:missing:${p}`, text: `${p} is listed in Tests and does not exist` });
+    if (t.tests.present.length === 0 && t.tests.unreadable.length === 0) findings.push({ id: 'trace:task', text: 'Tests names no test file that exists: the task has no test' });
+    for (const u of t.tests.unreadable) unknown.push(`${u.path} is listed in Tests and could not be read (${u.reason})`);
+  }
+  for (const r of t.llrRows) if (r.testStep.kind === 'missing') findings.push({ id: `trace:${r.id}`, text: `${r.id} is named by no test file listed in Tests` });
   for (const h of t.hlrRows) {
     if (h.step.kind === 'missing') findings.push({ id: `trace:hlr:${h.id}`, text: `${h.id} is refined by no LLR of ${t.task}` });
     else if (h.step.kind === 'unknown') unknown.push(`${h.id}: ${h.step.why}`);
@@ -257,14 +308,16 @@ export function depthFindings(t: DepthTrace): { findings: { id: string; text: st
   if (t.hlrs === undefined) unknown.push('the HLR line of task.md could not be read');
   for (const r of t.llrRows) {
     if (r.codeStep.kind === 'missing') findings.push({ id: `trace:nocode:${r.id}`, text: `${r.id} is named by no changed source file of ${t.task}` });
-    else if (r.codeStep.kind === 'unknown') unknown.push(`${r.id}: ${r.codeStep.why}`);
+    else if (r.codeStep.kind === 'unknown' && t.codeUnread.length === 0) unknown.push(`${r.id}: ${r.codeStep.why}`);
     if (r.parentStep.kind === 'unknown') unknown.push(`${r.id}: ${r.parentStep.why}`);
   }
+  // an unread changed source file is `unknown` at B and A, whatever the links the other files give (R-T-027-1 change 2)
+  for (const c of t.codeUnread) unknown.push(`${c.path}, a changed source file, could not be read (${c.unreadable})`);
   if (t.possibleMembers.length > 0) unknown.push(`the LLR set is incomplete: ${t.possibleMembers.map((p) => `${p.id} (${p.why})`).join(', ')}`);
   if (t.level === 'A') {
     const byFile = new Map<string, string[]>();
     for (const d of t.derived) {
-      if (d.state === 'unknown') { unknown.push(`${d.location}: ${d.note ?? 'unknown'}`); continue; }
+      if (d.state === 'unknown') { if (!(d.kind === 'code with no requirement of the task' && t.codeUnread.some((c) => c.path === d.path))) unknown.push(`${d.location}: ${d.note ?? 'unknown'}`); continue; }
       if (d.state !== 'not flagged derived') continue;
       if (d.kind === 'test with no requirement') byFile.set(d.path, [...(byFile.get(d.path) ?? []), d.location.slice(d.path.length + 1)]);
       else if (d.kind === 'code with no requirement of the task') findings.push({ id: `trace:code:${d.path}`, text: `${d.path} is a changed source file that names no requirement of ${t.task} and is not flagged DERIVED` });
@@ -275,9 +328,10 @@ export function depthFindings(t: DepthTrace): { findings: { id: string; text: st
   return { findings, unknown };
 }
 
-/** LLR-053: the `pass` detail at B and A (DDD-007 D-5 wording). */
+/** LLR-053: the check's detail at B and A (DDD-007 D-5 wording). */
 export function depthPassDetail(t: DepthTrace): string {
-  const chain = t.llrRows.map((r) => `${r.id} → ${r.code.join(', ') || 'none'} → ${r.tests.join(', ') || 'none'}`).join('; ') || 'no LLR';
+  const cellOf = (s: Step, xs: readonly string[]): string => (xs.length > 0 ? xs.join(', ') : s.kind === 'unknown' ? 'unknown' : 'none');
+  const chain = t.llrRows.map((r) => `${r.id} → ${cellOf(r.codeStep, r.code)} → ${cellOf(r.testStep, r.tests)}`).join('; ') || 'no LLR';
   const n = derivedCount(t);
   return n > 0 ? `${chain}; ${n} derived items listed by \`asdlc trace\` in process/verification/trace/${t.task}.md` : chain;
 }
@@ -295,13 +349,18 @@ function chainState(r: LlrRow, task: string): string {
   return parts.length === 0 ? 'linked' : parts.join('; ');
 }
 
+/** A cell of linked files: the files, or `unknown` when the step is unknown, or `none` (R-T-027-1 change 2). */
+const linkCell = (s: Step, xs: readonly string[]): string => cell(xs.length > 0 ? xs.join(', ') : s.kind === 'unknown' ? 'unknown' : 'none');
+
 export function renderDepthTrace(t: DepthTrace): string {
-  const tl = t.testLinks;
+  const ts = t.tests;
   const title = t.level === 'B' ? 'level B: HLR → LLR → code → test' : 'level A: both directions';
+  const taskTests = ts.listed === undefined ? 'unknown (Tests could not be read)' : ts.present.length > 0 ? cell(ts.present.join(', ')) : ts.unreadable.length > 0 ? 'unknown' : 'none';
+  const taskLink = ts.listed === undefined ? 'unknown' : ts.present.length > 0 ? 'linked' : ts.unreadable.length > 0 ? 'unknown' : 'unlinked';
   const rows = [
-    `| ${t.task} (the task) | ${t.hlrs === undefined ? 'unknown' : cell(t.hlrs.join(', ') || 'none')} | — | ${tl.tests === undefined ? 'unknown (Tests could not be read)' : cell(tl.tests.join(', ') || 'none')} | ${tl.tests === undefined ? 'unknown' : tl.tests.length > 0 ? 'linked' : 'unlinked'} |`,
-    ...t.llrRows.map((r) => `| ${r.id} | ${r.parents === undefined ? 'unknown' : cell(r.parents.join(', ') || 'none')} | ${cell(r.code.join(', ') || 'none')} | ${tl.tests === undefined ? 'unknown' : cell(r.tests.join(', ') || 'none')} | ${cell(chainState(r, t.task))} |`),
-    ...t.possibleMembers.map((p) => `| ${p.id} (${p.why}) | unknown | — | ${cell((tl.byLlr.get(p.id) ?? []).join(', ') || 'none')} | unknown |`),
+    `| ${t.task} (the task) | ${t.hlrs === undefined ? 'unknown' : cell(t.hlrs.join(', ') || 'none')} | — | ${taskTests} | ${taskLink} |`,
+    ...t.llrRows.map((r) => `| ${r.id} | ${r.parent === undefined ? 'unknown' : cell(r.parent || 'none')} | ${linkCell(r.codeStep, r.code)} | ${linkCell(r.testStep, r.tests)} | ${cell(chainState(r, t.task))} |`),
+    ...t.possibleMembers.map((p) => `| ${p.id} (${p.why}) | unknown | — | ${cell(p.tests.join(', ') || 'none')} | unknown |`),
     ...t.hlrRows.flatMap((h) => (h.step.kind === 'missing' ? [`| ${h.id} | — | — | — | no LLR |`] : h.step.kind === 'unknown' ? [`| ${h.id} | — | — | — | ${cell(`unknown: ${h.step.why}`)} |`] : [])),
   ];
   const derived = t.derived.length === 0 ? ['None.'] : t.derived.map((d) => `- ${d.kind[0]!.toUpperCase()}${d.kind.slice(1)}: ${d.location}${d.state === 'no test case found' ? ' — no test case found' : ` — ${d.state}`}${d.note !== undefined ? ` (${d.note})` : ''}`);
@@ -316,7 +375,8 @@ export function renderDepthTrace(t: DepthTrace): string {
     '| Requirement | HLR | Code naming it | Test files naming it | Chain |',
     '|---|---|---|---|---|',
     ...rows,
-    ...(tl.missingTests.length > 0 ? ['', `Listed in Tests and missing: ${tl.missingTests.join(', ')}`] : []),
+    ...(ts.missing.length > 0 ? ['', `Listed in Tests and missing: ${ts.missing.join(', ')}`] : []),
+    ...(ts.unreadable.length > 0 ? ['', `Listed in Tests and could not be read: ${ts.unreadable.map((u) => `${u.path} (${u.reason})`).join(', ')}`] : []),
     ...(t.possibleMembers.length > 0 ? ['', `The requirement set is incomplete: ${t.possibleMembers.map((p) => p.path).join(', ')} (→ bookkeeper).`] : []),
     '',
     '## Derived (reported upward)',

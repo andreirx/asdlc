@@ -214,3 +214,57 @@ reason given, and the stored run is the second.
   name it.
 - `impact`: F-012 ("after T-002:") is now related to T-002; it shows at the next `asdlc impact` run for T-002, which
   the gate does not run.
+
+## Round 6, revise (run T-027-builder-6), 2026-12-01, after R-T-027-1
+
+Baseline: HEAD 9d605ac (state `revise`). Already in the working tree before this run, not this run's work:
+`process/output/tasks/T-027/runs/T-027-builder-6.md` (untracked, written by run-role).
+
+The disposition (task.md): R-T-027-1 changes 1 to 4, taken whole; level C unchanged; nothing beyond these four. Change 5
+of the review (a non-ASCII letter next to `DERIVED`) is not in the disposition and was not built.
+
+### The rule that closes each class
+
+1. A header that reads `unknown` is an unread key at B and A; the B/A trace chooses the task's LLRs from every LLR file
+   read, before any filter by `Task`.
+2. One read outcome per file (text, confirmed absence, reason it could not be read) decides the row, the finding and the
+   count; only a confirmed absence is "missing", only an established entry is counted.
+3. One rule for a declared id through the B/A chain: `textNamesId` on the readable value of `Task` and `Parent`, the
+   file name without `.md` as the LLR id; `traceLinks` (C) is never called at B and A.
+4. One spelling per path (`repoPath`, on `foldPath`) before any union or key.
+
+### Changes
+
+- `src/core/trace.ts`: the facts carry `testFiles` (one read per path) and `llrRecords`; `traceAtDepth` chooses the
+  members and reads `Tests`; `Parent` and `Task` by `textNamesId`; `llrIdOfPath` is the file name without `.md`;
+  `repoPath`; `depthFindings` gives LLR-011's findings on these links and makes an unread changed source `unknown` at B
+  and A; `derivedCount` counts established entries; cells of an unknown step read `unknown`.
+- `src/core/gate.ts`: the B/A branch takes every finding from `depthFindings`; `traceLinks` runs on the C path only (the
+  C block's lines are unchanged, now inside an `else`); `testLinksOf` removed.
+- `src/tools/gate.ts`: `traceFacts` also returns every LLR file read (`llrRecords`); both callers pass it on.
+- `src/tools/trace.ts`: one guarded read per `repoPath`; a changed test whose existence check failed is kept, with its
+  reason.
+- Tests: `src/core/trace.test.ts` (the helper builds the new facts; one fixture call given the `byLlr` of the trace above
+  it, because `depthFindings` now also gives `trace:<LLR>`; 10 new cases); `src/tools/gate.test.ts` (5 new cases at the
+  gathering boundary, on the git fixture). No other expectation changed.
+- Records: LLR-051, LLR-052, LLR-053 and DDD-007 dated entries; the ledger.
+
+### Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Suite | `npm test` (through bash, exit kept) | pass | 36 suites, 585 tests passed, exit 0 | EXECUTED | `process/verification/outputs/T-027/revise2-test.txt` |
+| Typecheck | `npm run typecheck` | exit 0 | exit 0 | EXECUTED | `process/verification/outputs/T-027/revise2-typecheck.txt` |
+| The gate of every task, before and after this round's `src/` change | `npx tsx gate-all.mts <clone>` before and after, then `npx tsx compare.mts before.txt after.txt` (temporary clone, fixed clock) | no new finding | 37 tasks, 0 changed, 0 new findings (65 findings before and after) | EXECUTED | `process/verification/outputs/T-027/revise2-gate-compare.txt` (snapshots `revise2-gate-before.txt`, `revise2-gate-after.txt`) |
+| The task's exit: `asdlc trace --task T-026` at B | same clone | level B, LLR-048…050 linked, derived items listed | as expected, the same rows as round 5 | EXECUTED | `process/verification/outputs/T-027/revise2-live-trace-T-026.txt` |
+| The B trace of the other accepted B tasks | `npx tsx src/cli/asdlc.ts trace --task <T>`, same clone | every LLR row linked | every LLR row linked; 144 entries "not flagged derived", as in round 5 | EXECUTED | `process/verification/outputs/T-027/revise2-live-trace-b-tasks.txt` |
+
+The two helper scripts live in a temporary folder, removed with the clone; each stored output names its command.
+
+### Not changed
+
+- R-T-027-1 change 5 (non-ASCII letters next to `DERIVED`): not in the disposition.
+- At C, `traceLinks` still builds `\b<id>\b` from an LLR id without escaping it; an LLR file named with a
+  regular-expression character still fails at C. LLR-011 P-1 keeps C unchanged; the B/A path no longer calls it.
+- F-040 point 3 (`src/core/trace.ts` reads "flagged derived").
+- task.md still has no `Tests` line (the manager's).

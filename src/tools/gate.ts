@@ -91,10 +91,11 @@ async function inputChanges(root: string, runs: readonly RecordText[], now: stri
 }
 
 /**
- * What the trace needs: task.md, the task's LLRs, the text of each file `Tests` lists (`undefined`: absent), and the LLR
- * files that are listed and could not be read (`unreadableLlrs`, read only at B and A: B-T-027-1 on DDD-007 D-2).
+ * What the trace needs: task.md, the task's LLRs, the text of each file `Tests` lists (`undefined`: absent), every LLR
+ * file read (`llrRecords`) and those that are listed and could not be read (`unreadableLlrs`); the last two are read
+ * only at B and A, where the trace chooses the task's LLRs itself (B-T-027-1 on DDD-007 D-2; R-T-027-1 change 1).
  */
-async function traceFacts(root: string, task: string): Promise<Pick<GateFacts, 'taskRecord' | 'llrs' | 'unassignedLlrs' | 'tests'> & { unreadableLlrs: string[] }> {
+async function traceFacts(root: string, task: string): Promise<Pick<GateFacts, 'taskRecord' | 'llrs' | 'unassignedLlrs' | 'tests'> & { llrRecords: RecordText[]; unreadableLlrs: string[] }> {
   const path = `${taskDir(task)}/task.md`;
   const taskText = await readIn(root, path);
   const taskHeader = taskText !== undefined ? readHeader(taskText) : undefined;
@@ -103,7 +104,7 @@ async function traceFacts(root: string, task: string): Promise<Pick<GateFacts, '
   const unassignedLlrs = all.filter((r) => headerValue(readHeader(r.text), 'Task') === undefined);
   const tests = new Map<string, string | undefined>();
   for (const p of taskHeader ? headerList(taskHeader, 'Tests') : []) tests.set(p, await readIn(root, p));
-  return { taskRecord: taskText !== undefined ? { path, text: taskText } : undefined, llrs, unassignedLlrs, tests, unreadableLlrs };
+  return { taskRecord: taskText !== undefined ? { path, text: taskText } : undefined, llrs, unassignedLlrs, tests, llrRecords: all, unreadableLlrs };
 }
 
 /** The facts of one task, read from the repository at `root`. The task id must be a plain name. */
@@ -111,7 +112,7 @@ export async function gatherFacts(root: string, task: string, now: string): Prom
   const dir = taskDir(task);
   const statusText = await readIn(root, `${dir}/status.md`);
   if (statusText === undefined) return undefined;
-  const { taskRecord, llrs, unassignedLlrs, tests, unreadableLlrs } = await traceFacts(root, task);
+  const { taskRecord, llrs, unassignedLlrs, tests, llrRecords, unreadableLlrs } = await traceFacts(root, task);
   const taskHeader = taskRecord ? readHeader(taskRecord.text) : undefined;
 
   const filesKnown = taskHeader !== undefined && headerValue(taskHeader, 'Files') !== undefined;
@@ -144,7 +145,7 @@ export async function gatherFacts(root: string, task: string, now: string): Prom
     waivers: await records(root, `${INPUT_DIR}/waivers`, (n) => /^W-.*\.md$/.test(n)),
     level: await gatherLevelInput(root, task),
     assignments: await readIn(root, `${INPUT_DIR}/assignments.md`),
-    traceDepth: await gatherTraceDepth(root, statusText, [...tests.keys()], unreadableLlrs),
+    traceDepth: await gatherTraceDepth(root, statusText, [...tests.keys()], llrRecords, unreadableLlrs),
     impact: await readFile(join(root, impactFileOf(task)), 'utf-8').then(
       (text) => ({ path: impactFileOf(task), text }),
       (cause: { code?: unknown; message?: unknown }) => (['ENOENT', 'ENOTDIR'].includes(String(cause.code)) ? undefined : { path: impactFileOf(task), unreadable: String(cause.message ?? cause).split('\n')[0] ?? 'unknown error' })),
@@ -175,8 +176,8 @@ export async function runTrace(args: { root: string; task: string }): Promise<To
   const dir = taskDir(args.task);
   const statusText = await readIn(args.root, `${dir}/status.md`);
   if (statusText === undefined) return { code: 2, text: `trace: no task record at ${dir}/status.md\n` };
-  const { unreadableLlrs, ...facts } = await traceFacts(args.root, args.task);
-  const traceDepth = await gatherTraceDepth(args.root, statusText, [...facts.tests.keys()], unreadableLlrs);
+  const { llrRecords, unreadableLlrs, ...facts } = await traceFacts(args.root, args.task);
+  const traceDepth = await gatherTraceDepth(args.root, statusText, [...facts.tests.keys()], llrRecords, unreadableLlrs);
   const text = traceFileOf({ task: args.task, status: { path: `${dir}/status.md`, text: statusText }, ...facts, traceDepth });
   const out = `${VERIFICATION_DIR}/trace/${args.task}.md`;
   await mkdir(join(args.root, VERIFICATION_DIR, 'trace'), { recursive: true });

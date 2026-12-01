@@ -173,3 +173,10 @@ D-5's step from LLR to test is no longer LLR-011's link at B and A: `testLinksOf
 so the row and the finding are one link set. `traceLinks` and the C block are unchanged. `textNamesId` (`core/record`)
 takes an id followed by `:` and white space or the end of the text (LLR-051 correction). The stored comparison of the
 gate of every task before and after shows no new finding (`process/verification/outputs/T-027/revise-gate-compare.txt`).
+
+## 2026-12-01 — correction (run T-027-builder-6, after R-T-027-1)
+
+D-2: `TraceDepthFacts` also carries `testFiles` (one read outcome per test path, keyed by `repoPath`) and `llrRecords`
+(every LLR file read); `core/trace` chooses the members and reads `Tests` itself. D-5: the gate's B/A branch takes every
+finding from `depthFindings`; `traceLinks` is called on the C path only, so `depthTraceOf` and the B/A file never
+build a regular expression from an id. `repoPath` uses `foldPath` of `core/depgraph`.

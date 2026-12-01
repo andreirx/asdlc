@@ -2,7 +2,7 @@
  * T-027: the trace at B and A, pure (LLR-051, LLR-052, LLR-053 and their corrections; DDD-007 D-7). Each case builds
  * plain facts — no repository — and checks the links, the rule of absence, the derived items and the findings by level.
  */
-import { depthFindings, depthPassDetail, flaggedDerived, renderDepthTrace, requirementIds, traceAtDepth, type DepthInput, type TestCases, type TraceDepthFacts } from './trace.js';
+import { depthFindings, depthPassDetail, flaggedDerived, renderDepthTrace, repoPath, requirementIds, traceAtDepth, type DepthInput, type FileRead, type TestCases, type TraceDepthFacts } from './trace.js';
 import { textNamesId } from './record.js';
 
 const T = 'T-9';
@@ -18,29 +18,34 @@ interface Opts {
   unreadableLlrs?: string[];
   code?: TraceDepthFacts['change'];
   testCases?: [string, TestCases][];
+  /** `undefined`: the Tests line reads `unknown`. */
   tests?: string[] | undefined;
+  /** Which LLR ids the text of `src/a.test.ts` names (the forward link reads the file's text). */
   byLlr?: [string, string[]][];
+  /** The read outcome of each test file; by default `src/a.test.ts` is text naming the ids of `byLlr`. */
+  testFiles?: [string, FileRead][];
   llrNames?: string[] | { unreadable: string };
 }
 function input(o: Opts = {}): DepthInput {
   const llrs = o.llrs ?? [llr('LLR-a', `Parent: HLR-000\nTask: ${T}`)];
   const names = Array.isArray(o.llrNames) ? o.llrNames : [...llrs, ...(o.unassigned ?? [])].map((r) => r.path.split('/').pop()!);
+  const testsLine = o.tests === undefined && 'tests' in o ? 'unknown' : (o.tests ?? ['src/a.test.ts']).join(' ');
+  const named = (o.byLlr ?? [['LLR-a', ['src/a.test.ts']]]).filter(([, fs]) => fs.includes('src/a.test.ts')).map(([id]) => id);
   return {
     task: T,
     level: o.level ?? 'B',
-    taskRecord: { path: `process/output/tasks/${T}/task.md`, text: `# T-9\n\n${o.hlrLine === null ? '' : `HLR: ${o.hlrLine ?? 'HLR-000'}\n`}Tests: src/a.test.ts\n\nThe function a returns 2.\n` },
-    llrs,
-    unassignedLlrs: o.unassigned ?? [],
-    testLinks: { tests: o.tests === undefined && 'tests' in o ? undefined : o.tests ?? ['src/a.test.ts'], missingTests: [], byLlr: new Map(o.byLlr ?? [['LLR-a', ['src/a.test.ts']]]) },
+    taskRecord: { path: `process/output/tasks/${T}/task.md`, text: `# T-9\n\n${o.hlrLine === null ? '' : `HLR: ${o.hlrLine ?? 'HLR-000'}\n`}Tests: ${testsLine}\n\nThe function a returns 2.\n` },
     depth: {
       baseline: 'the start commit abc',
       change: o.code ?? { kind: 'known', code: [{ path: 'src/a.ts', text: '// LLR-a\nexport const a = 2;\n' }], changedTests: [] },
+      testFiles: new Map(o.testFiles ?? [['src/a.test.ts', { kind: 'text', text: `// ${named.join(' ')}\n` }]]),
       testCases: new Map(o.testCases ?? [['src/a.test.ts', cases({ line: 2, title: 'a returns 2 (LLR-a)' })]]),
       requirementFiles: {
         llr: o.llrNames !== undefined && !Array.isArray(o.llrNames) ? { kind: 'unreadable', reason: o.llrNames.unreadable } : { kind: 'names', names },
         tasks: { kind: 'names', names: [T, 'T-8'] },
         hlr: { kind: 'names', names: ['HLR-000-asdlc.md', 'README.md'] },
       },
+      llrRecords: [...llrs, ...(o.unassigned ?? [])],
       unreadableLlrs: o.unreadableLlrs ?? [],
     },
   };
@@ -56,7 +61,7 @@ describe('T-027 core/trace (LLR-051, LLR-052, LLR-053)', () => {
       expect(text).toContain('# Trace — T-9 (level B: HLR → LLR → code → test)');
       expect(text).toContain('| LLR-a | HLR-000 | src/a.ts | src/a.test.ts | linked |');
       expect(text).toContain('| LLR-b | HLR-000 | none | src/a.test.ts | no code |');
-      expect(findingIds({ llrs: [llr('LLR-a', `Parent: HLR-000\nTask: ${T}`), llr('LLR-b', `Parent: HLR-000\nTask: ${T}`)] })).toEqual(['trace:nocode:LLR-b']);
+      expect(findingIds({ llrs: [llr('LLR-a', `Parent: HLR-000\nTask: ${T}`), llr('LLR-b', `Parent: HLR-000\nTask: ${T}`)], byLlr: [['LLR-a', ['src/a.test.ts']], ['LLR-b', ['src/a.test.ts']]] })).toEqual(['trace:nocode:LLR-b']);
     });
 
     it('LLR-051: Parent HLR-999 → "parent not an HLR of T-9"; HLR-001 with no LLR → a "no LLR" row and trace:hlr:HLR-001', () => {
@@ -234,6 +239,100 @@ describe('T-027 core/trace (LLR-051, LLR-052, LLR-053)', () => {
       const d = depthFindings(t);
       expect(d.findings).toEqual([]);
       expect(d.unknown.length).toBeGreaterThan(0);
+    });
+  });
+  describe('R-T-027-1: the four changes (task.md, disposition of R-T-027-1)', () => {
+    it('change 1: Task: unknown is a possible member, like an absent Task; a readable nonmember cannot supply the link', () => {
+      const hlr1 = { hlrLine: 'HLR-000 HLR-001' };
+      const unknownTask = trace({ ...hlr1, unassigned: [llr('LLR-p', 'Task: unknown\nParent: HLR-001')] });
+      expect(unknownTask.hlrRows.find((h) => h.id === 'HLR-001')!.step.kind).toBe('unknown');
+      expect(unknownTask.unknownKeys).toContainEqual({ record: 'process/output/llr/LLR-p.md', key: 'Task' });
+      expect(depthFindings(unknownTask).findings.map((f) => f.id)).not.toContain('trace:hlr:HLR-001');
+      const absentTask = trace({ ...hlr1, unassigned: [llr('LLR-p', 'Parent: HLR-001')] });
+      expect(absentTask.hlrRows.find((h) => h.id === 'HLR-001')!.step.kind).toBe('unknown');
+      const nonmember = trace({ ...hlr1, unassigned: [llr('LLR-q', 'Task: T-8\nParent: HLR-001')] });
+      expect(nonmember.possibleMembers).toEqual([]);
+      expect(depthFindings(nonmember).findings.map((f) => f.id)).toContain('trace:hlr:HLR-001');
+    });
+
+    it('change 1: Tests: unknown is an unread key, not a file name: no trace:missing:unknown, no trace:task, no trace:<LLR>; unknown, Tests listed', () => {
+      const t = trace({ tests: undefined });
+      const d = depthFindings(t);
+      expect(d.findings).toEqual([]);
+      expect(d.unknown).toContain('Tests could not be read');
+      expect(t.unknownKeys).toContainEqual({ record: `process/output/tasks/${T}/task.md`, key: 'Tests' });
+    });
+
+    it('change 2: a listed test that cannot be read is not "does not exist": no trace:missing, trace:task or trace:<LLR>; unknown; its cell reads unknown', () => {
+      const t = trace({ testFiles: [['src/a.test.ts', { kind: 'unreadable', reason: 'EACCES: permission denied' }]] });
+      const d = depthFindings(t);
+      expect(d.findings).toEqual([]);
+      expect(d.unknown).toContain('src/a.test.ts is listed in Tests and could not be read (EACCES: permission denied)');
+      expect(renderDepthTrace(t)).toContain('| LLR-a | HLR-000 | src/a.ts | unknown | unknown: src/a.test.ts (EACCES: permission denied) could not be read |');
+      // the same file confirmed absent: LLR-011's findings stand
+      expect(depthFindings(trace({ testFiles: [['src/a.test.ts', { kind: 'absent' }]] })).findings.map((f) => f.id)).toEqual(['trace:missing:src/a.test.ts', 'trace:task', 'trace:LLR-a']);
+    });
+
+    it('change 2: a readable test file with a syntax error still gives its forward link; only its test cases are unknown', () => {
+      const t = trace({ testCases: [['src/a.test.ts', { kind: 'unknown', reason: 'does not parse' }]] });
+      expect(t.llrRows[0]!.testStep).toEqual({ kind: 'linked' });
+      expect(t.derived).toEqual([expect.objectContaining({ location: 'src/a.test.ts', state: 'unknown', note: 'does not parse' })]);
+    });
+
+    it('change 2: a changed-only test whose existence could not be checked is listed unknown; at A it prevents a pass, at B it is a notice', () => {
+      const o = (level: 'B' | 'A'): Opts => ({ level, testFiles: [['src/a.test.ts', { kind: 'text', text: '// LLR-a\n' }], ['src/b.test.ts', { kind: 'unreadable', reason: 'EIO' }]] });
+      expect(trace(o('B')).derived).toEqual([expect.objectContaining({ kind: 'test with no requirement', location: 'src/b.test.ts', state: 'unknown', note: 'could not be read (EIO)' })]);
+      expect(depthFindings(trace(o('B'))).unknown).toEqual([]);
+      expect(depthFindings(trace(o('A'))).unknown).toEqual(['src/b.test.ts: could not be read (EIO)']);
+    });
+
+    it('change 2: an unreadable changed source keeps the known links, makes B unknown, is not counted as derived; a readable finding still comes first', () => {
+      const code: TraceDepthFacts['change'] = { kind: 'known', code: [{ path: 'src/a.ts', text: 'LLR-a' }, { path: 'src/extra.ts', unreadable: 'EACCES: permission denied' }], changedTests: [] };
+      const t = trace({ code });
+      expect(t.llrRows[0]!.code).toEqual(['src/a.ts']);
+      const d = depthFindings(t);
+      expect(d.findings).toEqual([]);
+      expect(d.unknown).toEqual(['src/extra.ts, a changed source file, could not be read (EACCES: permission denied)']);
+      expect(depthPassDetail(t)).toBe('LLR-a → src/a.ts → src/a.test.ts');
+      expect(renderDepthTrace(t)).toContain('- Code with no requirement of the task: src/extra.ts:1 — unknown (could not be read (EACCES: permission denied))');
+      expect(depthFindings(trace({ code, hlrLine: 'HLR-000 HLR-001' })).findings.map((f) => f.id)).toEqual(['trace:hlr:HLR-001']);
+      // a code cell whose step is unknown reads unknown, not none
+      const onlyUnread = trace({ code: { kind: 'known', code: [{ path: 'src/extra.ts', unreadable: 'EACCES' }], changedTests: [] } });
+      expect(renderDepthTrace(onlyUnread)).toContain('| LLR-a | HLR-000 | unknown | src/a.test.ts |');
+    });
+
+    it('change 3: Parent and Task are read by textNamesId: "HLR-000: the policy" names HLR-000, "hlr-000" does not; "Task: T-9: the trace" is a member', () => {
+      expect(trace({ llrs: [llr('LLR-a', `Parent: HLR-000: the policy\nTask: ${T}`)] }).llrRows[0]!.parentStep).toEqual({ kind: 'linked' });
+      const lower = trace({ llrs: [llr('LLR-a', `Parent: hlr-000\nTask: ${T}`)] });
+      expect(lower.llrRows[0]!.parentStep).toEqual({ kind: 'missing' });
+      expect(depthFindings(lower).findings.map((f) => f.id)).toEqual(['trace:hlr:HLR-000']);
+      expect(trace({ llrs: [llr('LLR-a', 'Parent: HLR-000\nTask: T-9: the trace')] }).llrRows.map((r) => r.id)).toEqual(['LLR-a']);
+      expect(trace({ llrs: [llr('LLR-a', 'Parent: HLR-000\nTask: T-90')] }).llrRows).toEqual([]);
+    });
+
+    it('change 3: one id per LLR file in both directions: LLR-048-sub.md is LLR-048-sub in the row and in the reverse test case', () => {
+      const sub = llr('LLR-048-sub', `Parent: HLR-000\nTask: ${T}`);
+      const t = trace({
+        llrs: [sub],
+        code: { kind: 'known', code: [{ path: 'src/a.ts', text: '// LLR-048-sub\n' }], changedTests: [] },
+        byLlr: [['LLR-048-sub', ['src/a.test.ts']]],
+        testCases: [['src/a.test.ts', cases({ line: 2, title: 'a (LLR-048-sub)' })]],
+      });
+      expect(t.llrRows.map((r) => [r.id, r.codeStep.kind, r.testStep.kind])).toEqual([['LLR-048-sub', 'linked', 'linked']]);
+      expect(t.derived).toEqual([]);
+    });
+
+    it('change 3: an LLR file name with regular-expression characters is an id, not a pattern', () => {
+      const t = trace({ llrs: [llr('LLR-[x', `Parent: HLR-000\nTask: ${T}`)], code: { kind: 'known', code: [{ path: 'src/a.ts', text: '// LLR-[x\n' }], changedTests: [] }, byLlr: [['LLR-[x', ['src/a.test.ts']]] });
+      expect(t.llrRows.map((r) => [r.id, r.codeStep.kind, r.testStep.kind])).toEqual([['LLR-[x', 'linked', 'linked']]);
+    });
+
+    it('change 4: one spelling per path: Tests "./src/a.test.ts" is src/a.test.ts; repoPath folds . and // and keeps a path that leaves the repository', () => {
+      expect([repoPath('./src/a.test.ts'), repoPath('src//a.test.ts'), repoPath('src/x/../a.test.ts'), repoPath('../a.test.ts'), repoPath('/abs/a.test.ts')])
+        .toEqual(['src/a.test.ts', 'src/a.test.ts', 'src/a.test.ts', '../a.test.ts', '/abs/a.test.ts']);
+      const t = trace({ tests: ['./src/a.test.ts'] });
+      expect(t.tests.present).toEqual(['src/a.test.ts']);
+      expect(t.llrRows[0]!.testStep).toEqual({ kind: 'linked' });
     });
   });
 });

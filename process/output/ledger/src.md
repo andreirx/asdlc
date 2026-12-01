@@ -636,3 +636,17 @@ cell, or removed the file.
 - **A change to `textNamesId` is measured on the whole repository:** the gate of every task before and after, compared
   by exit, finding ids and trace result (`process/verification/outputs/T-027/revise-gate-compare.txt`), and old against
   new over every decision, waiver and finding file × task id (`revise-names-diff.txt`). A later change does the same.
+
+2026-12-01 (T-027 revise round 2, after R-T-027-1). Corrections to the T-027 lines above:
+
+- **At B and A the trace reads its own inputs.** `core/trace` chooses the task's LLRs from `TraceDepthFacts.llrRecords`
+  (every LLR file read; `Task` absent or `unknown` → possible member; a readable `Task` naming the task by `textNamesId`
+  → member) and reads `Tests` itself (`unknown` is an unread key). `GateFacts.llrs`, `unassignedLlrs` and `tests` serve
+  the C path and the spec check only. `traceLinks` is never called at B and A.
+- **A test file is read once, by `repoPath`** (`TraceDepthFacts.testFiles`: text, absent, or unreadable with its reason).
+  Only a confirmed absence is `trace:missing`. A changed source that cannot be read makes the B/A check `unknown` and is
+  not counted as derived.
+- **The B/A id of an LLR file is its whole name without `.md`** (`LLR-048-sub`); at C it is still the leading `LLR-<n>`
+  (`llrIdOf`, `core/gate`).
+- **At C an LLR file name with a regular-expression character still throws** in `traceLinks` (unescaped `\b<id>\b`);
+  C is kept as it was. A session that sees a `SyntaxError` from `asdlc trace` at C on such a name knows where it comes from.

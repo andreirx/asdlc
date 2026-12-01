@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import type * as TS from 'typescript';
 import { changedKind } from '../core/impact.js';
 import { INPUT_DIR, OUTPUT_DIR } from '../core/layout.js';
-import type { CodeItem, Listing, TestCase, TestCases, TraceDepthFacts } from '../core/trace.js';
+import { repoPath, type CodeItem, type FileRead, type Listing, type TestCase, type TestCases, type TraceDepthFacts } from '../core/trace.js';
 import { BLANK_START_COMMIT, resolveStartCommit, startCommitNotACommit } from './candidate.js';
 import { parseTypeScript } from './depgraph.js';
 import { changedFiles, readInside } from './impact.js';
@@ -86,10 +86,11 @@ async function listing(root: string, rel: string, folders: boolean): Promise<Lis
 }
 
 /**
- * Everything `core/trace` needs beyond the gate's existing trace facts. `testsListed`: the paths of `Tests` (an empty
- * list when `Tests` could not be read); `unreadableLlrs`: the LLR files that are listed and could not be read.
+ * Everything `core/trace` needs beyond the gate's existing trace facts. `testsListed`: the words of `Tests` as written
+ * (`core/trace` decides whether the line is readable); `llrRecords`: every LLR file read; `unreadableLlrs`: the LLR
+ * files that are listed and could not be read. Each test path is read once, by its `repoPath` (R-T-027-1 changes 2, 4).
  */
-export async function gatherTraceDepth(root: string, statusText: string, testsListed: readonly string[], unreadableLlrs: readonly string[]): Promise<TraceDepthFacts> {
+export async function gatherTraceDepth(root: string, statusText: string, testsListed: readonly string[], llrRecords: readonly { path: string; text: string }[], unreadableLlrs: readonly string[]): Promise<TraceDepthFacts> {
   const realRoot = await realpath(root);
   const start = await resolveStartCommit(root, statusText);
   const basis = start.kind === 'commit' ? start.id : 'HEAD';
@@ -97,6 +98,7 @@ export async function gatherTraceDepth(root: string, statusText: string, testsLi
     : start.kind === 'unreadable' ? `the start commit ${start.value}`
       : start.blank ? `HEAD (${BLANK_START_COMMIT}: the change is taken against HEAD)` : 'HEAD (no start commit recorded)';
 
+  const testFiles = new Map<string, FileRead>();
   let change: TraceDepthFacts['change'];
   if (start.kind === 'unreadable') change = { kind: 'unknown', reason: startCommitNotACommit(start.value) };
   else {
@@ -107,7 +109,12 @@ export async function gatherTraceDepth(root: string, statusText: string, testsLi
       const changedTests: string[] = [];
       for (const f of listed.files) {
         const kind = changedKind(f.path);
-        if (kind === 'test' && f.exists && f.existsUnknown === undefined) changedTests.push(f.path);
+        if (kind === 'test' && f.exists) {
+          const p = repoPath(f.path);
+          changedTests.push(p);
+          // a failed existence check is kept with its reason: it is not a deletion (R-T-027-1 change 2)
+          if (f.existsUnknown !== undefined) testFiles.set(p, { kind: 'unreadable', reason: f.existsUnknown });
+        }
         if (kind !== 'source' || !f.exists) continue; // a deleted source file has no text to name a requirement
         if (f.existsUnknown !== undefined) { code.push({ path: f.path, unreadable: f.existsUnknown }); continue; }
         const r = await readInside(realRoot, root, f.path);
@@ -115,31 +122,30 @@ export async function gatherTraceDepth(root: string, statusText: string, testsLi
         else if (r.kind === 'unreadable') code.push({ path: f.path, unreadable: r.reason });
       }
       code.sort((a, b) => a.path.localeCompare(b.path));
-      changedTests.sort();
-      change = { kind: 'known', code, changedTests };
+      change = { kind: 'known', code, changedTests: [...new Set(changedTests)].sort() };
     }
   }
 
-  const testPaths = [...new Set([...testsListed, ...(change.kind === 'known' ? change.changedTests : [])])].sort();
+  const testPaths = [...new Set([...testsListed.map(repoPath), ...(change.kind === 'known' ? change.changedTests : [])])].sort();
   const texts = new Map<string, string>();
-  const testCases = new Map<string, TestCases>();
   for (const p of testPaths) {
+    if (testFiles.has(p)) continue;
     const r = await readInside(realRoot, root, p);
+    testFiles.set(p, r.kind === 'text' ? { kind: 'text', text: r.text } : r.kind === 'absent' ? { kind: 'absent' } : { kind: 'unreadable', reason: r.reason });
     if (r.kind === 'text') texts.set(p, r.text);
-    else if (r.kind === 'unreadable') testCases.set(p, { kind: 'unknown', reason: `could not be read (${r.reason})` });
-    // absent: a listed file that does not exist is LLR-011's `trace:missing`, not a test case
   }
-  for (const [p, tc] of await testCasesOf(texts)) testCases.set(p, tc);
 
   return {
     baseline,
     change,
-    testCases: new Map([...testCases].sort(([a], [b]) => a.localeCompare(b))),
+    testFiles: new Map([...testFiles].sort(([a], [b]) => a.localeCompare(b))),
+    testCases: await testCasesOf(texts),
     requirementFiles: {
       llr: await listing(root, `${OUTPUT_DIR}/llr`, false),
       tasks: await listing(root, `${OUTPUT_DIR}/tasks`, true),
       hlr: await listing(root, `${INPUT_DIR}/hlr`, false),
     },
+    llrRecords,
     unreadableLlrs,
   };
 }

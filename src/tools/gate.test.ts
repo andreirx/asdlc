@@ -1526,6 +1526,72 @@ describe('gate (T-004)', () => {
       expect(await traceCheck()).toMatchObject({ result: 'pass', ids: [] });
     });
 
+    it('R-T-027-1 change 1, gathered: an LLR file with Task: unknown makes HLR-001 unknown, listed; Tests: unknown at B is no file name (at C unchanged)', async () => {
+      await passingTask();
+      await write(`${TASK}/task.md`, TASK_MD.replace('HLR: HLR-000', 'HLR: HLR-000 HLR-001'));
+      await write('process/output/llr/LLR-905.md', 'Task: unknown\nParent: HLR-001\n\n# LLR-905\n');
+      await setStatus('accepted', 'B');
+      const t = await traceCheck();
+      expect(t).toMatchObject({ result: 'unknown', ids: [] });
+      expect(t.unknown).toContainEqual({ record: 'process/output/llr/LLR-905.md', key: 'Task' });
+      await unlink(join(repo, 'process/output/llr/LLR-905.md'));
+      expect((await traceCheck()).ids).toEqual([`${T}:trace:hlr:HLR-001`]);
+      await write(`${TASK}/task.md`, TASK_MD.replace('Tests: src/a.test.ts', 'Tests: unknown'));
+      const b = await traceCheck();
+      expect(b).toMatchObject({ result: 'unknown', ids: [] });
+      expect(b.unknown).toContainEqual({ record: `${TASK}/task.md`, key: 'Tests' });
+      await setStatus('accepted', 'C');
+      expect((await traceCheck()).ids).toEqual([`${T}:trace:missing:unknown`, `${T}:trace:task`, `${T}:trace:LLR-901`]); // LLR-011, unchanged (P-1)
+    });
+
+    it('R-T-027-1 change 2, gathered: a listed test that cannot be read gives no trace:missing, trace:task or trace:<LLR> at B; unknown', async () => {
+      await passingTask();
+      await setStatus('accepted', 'B');
+      await chmod(join(repo, 'src/a.test.ts'), 0o000);
+      try {
+        const t = await traceCheck();
+        expect(t).toMatchObject({ result: 'unknown', ids: [] });
+        expect(t.detail).toContain('src/a.test.ts is listed in Tests and could not be read');
+        await runTrace({ root: repo, task: T });
+        expect(await read(TRACE_FILE)).toContain('Listed in Tests and could not be read: src/a.test.ts');
+      } finally { await chmod(join(repo, 'src/a.test.ts'), 0o644); }
+    });
+
+    it('R-T-027-1 change 2, gathered: an unreadable changed source keeps the links, makes B unknown and is not counted as derived', async () => {
+      await passingTask({ change: { 'src/extra.ts': 'export const x = 1;\n' } });
+      await setStatus('accepted', 'B');
+      expect(await traceCheck()).toMatchObject({ result: 'pass', detail: `LLR-901 → src/a.ts → src/a.test.ts; 1 derived items listed by \`asdlc trace\` in ${TRACE_FILE}` });
+      await chmod(join(repo, 'src/extra.ts'), 0o000);
+      try {
+        const t = await traceCheck();
+        expect(t).toMatchObject({ result: 'unknown', ids: [] });
+        expect(t.detail).toContain('src/extra.ts, a changed source file, could not be read');
+        await runTrace({ root: repo, task: T });
+        const file = await read(TRACE_FILE);
+        expect(file).toContain('| LLR-901 | HLR-000 | src/a.ts | src/a.test.ts | linked |');
+        expect(file).toContain('- Code with no requirement of the task: src/extra.ts:1 — unknown');
+      } finally { await chmod(join(repo, 'src/extra.ts'), 0o644); }
+    });
+
+    it('R-T-027-1 change 3, gathered: an LLR file named LLR-[x.md is an id at B, not a pattern; the gate and asdlc trace run', async () => {
+      await passingTask({ change: { 'src/a.ts': '// LLR-901 LLR-[x\nexport const a = (): number => 2;\n' } });
+      await write('process/output/llr/LLR-[x.md', `Parent: HLR-000\nTask: ${T}\n\n# LLR-[x\n`);
+      await setStatus('accepted', 'B');
+      expect(await traceCheck()).toMatchObject({ result: 'finding', ids: [`${T}:trace:LLR-[x`] });
+      expect((await runTrace({ root: repo, task: T })).code).toBe(0);
+      expect(await read(TRACE_FILE)).toContain('| LLR-[x | HLR-000 | src/a.ts | none | no test |');
+    });
+
+    it('R-T-027-1 change 4, gathered: Tests "./src/a.test.ts" and git\'s src/a.test.ts are one file: one trace:test finding at A, and one waiver clears it', async () => {
+      await passingTask({ change: { 'src/a.test.ts': PLANTED } });
+      await write(`${TASK}/task.md`, TASK_MD.replace('Tests: src/a.test.ts', 'Tests: ./src/a.test.ts'));
+      await owner();
+      await setStatus('accepted', 'A');
+      expect((await gate()).result?.findings.map((x) => x.id)).toEqual([`${T}:trace:test:src/a.test.ts`]);
+      await write('process/input/waivers/W-002.md', `Finding: ${T}:trace:test:src/a.test.ts\n\nThe owner accepts the parser test.\n`);
+      expect((await gate()).code).toBe(0);
+    });
+
     it('LLR-051 P-1: at C the trace file is LLR-011\'s, byte for byte; an unreadable Level adds one line', async () => {
       await passingTask();
       const C_FILE = [

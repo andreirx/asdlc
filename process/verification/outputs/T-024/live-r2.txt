@@ -1,0 +1,33 @@
+# T-024 revise round 2, live, in a T-024 copy of the tree at 85abb08 plus the uncommitted round (/tmp/T-024-live-r2/repo)
+
+## 1. The level check on the nine tasks of the implement round (unchanged expectations)
+T-024: | level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+T-003: | level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-002-asdlc-level.md (level T-003 = C) |
+T-013: | level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-019-level-T-013-T-020-T-021.md (level T-013 = C) |
+T-020: | level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-019-level-T-013-T-020-T-021.md (level T-020 = C) |
+T-021: | level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-019-level-T-013-T-020-T-021.md (level T-021 = C) |
+T-006: | level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+T-014: | level | specified | pass | proposal D, recorded C: the recorded level is at least the proposal |
+T-000: | level | specified | pass | proposal D, recorded C: the recorded level is at least the proposal |
+T-012: | level | specified | pass | proposal D, recorded C: the recorded level is at least the proposal |
+
+## 2. R-T-024-2 change 1 on the real tree (copy only): T-024's status set to Level C, then one decision at a time
+### no decision
+| level | specified | finding | proposal B, recorded C: lower, and no decision lowers it |
+- `T-024:level` — blocking — level C is lower than the proposal B of asdlc level (levels.md rule 3 (B), a change reaching more than one module (it touches two modules or more, or another module uses a touched module): the change touches 14 modules: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view), and no decision lowers it
+- process/output/tasks/T-024/task.md: Tests
+### Rules: level T-024: C
+| level | specified | unknown | proposal B, recorded C: the recorded level is lower than the proposal, and whether a decision lowers it is unknown: process/input/decisions/DEC-099-probe.md its rule "level T-024: C" names T-024's level and gives no readable level |
+- process/output/tasks/T-024/task.md: Tests
+- process/input/decisions/DEC-099-probe.md: Rules
+### Rules: unknown, prose naming T-024
+| level | specified | unknown | proposal B, recorded C: the recorded level is lower than the proposal, and whether a decision lowers it is unknown: process/input/decisions/DEC-099-probe.md names T-024 and gives no readable Rules |
+- process/output/tasks/T-024/task.md: Tests
+- process/input/decisions/DEC-099-probe.md: Rules
+### Rules: level T-024 = C
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-099-probe.md (level T-024 = C) |
+- process/output/tasks/T-024/task.md: Tests
+
+## 3. R-T-024-2 change 2 (copy only): T-024's task.md mode 000; the gate's level check and its unknown keys
+| level | specified | unknown | proposal unknown, recorded C: the proposal is unknown: process/output/tasks/T-024/task.md could not be read (EACCES: permission denied, open '/private/tmp/T-024-live-r2/repo/process/output/tasks/T-024/task.md') |
+- process/output/tasks/T-024/task.md: Files

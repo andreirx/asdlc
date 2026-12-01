@@ -491,6 +491,8 @@ export function evaluateGate(f: GateFacts): GateResult {
     const cmp = compareLevel(proposal, level, f.level.decisions, T);
     const first: State = level === 'D' ? 'built' : 'specified';
     for (const file of proposal.unknownSeverityFiles) unknown.push({ record: file, key: 'Severity' });
+    // The scope the level check used (R-T-024-2 change 2): its task.md's Files, when it could not be read there.
+    if ('unknown' in f.level.scope && f.level.scope.record !== undefined) unknown.push({ record: f.level.scope.record, key: 'Files' });
     // Every possible lowering decision is listed whatever the verdict (R-T-024-1 change 3).
     for (const d of cmp.possible) unknown.push({ record: d.path, key: d.path.endsWith('.md') ? 'Rules' : 'decision files (not listed)' });
     const shown = `proposal ${proposalWord(proposal)}, recorded ${level}`;

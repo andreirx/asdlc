@@ -459,3 +459,10 @@ and what the next session must know.
 - **`gatherLevelInput(root, task)` reads `task.md` and the decisions itself**; the gate's own `decisions` and task
   record are not what the `level` check uses. A failed read there is unread data in `LevelInput`, never absence.
 - **The comparison always carries its possible decisions**; the gate lists them as unknown keys even when the check passes.
+
+2026-12-01 (T-024 revise round 2, after R-T-024-2). What the code does not say:
+
+- **A lowering is granted only by `level <T> = <L>`;** anything else that mentions `level` and the task id is a possible
+  decision and makes "no decision lowers it" unknown. A session that sees a possible decision listed fixes its `Rules`
+  line (the owner's file) or confirms it does not apply.
+- **`Rules: unknown` reads as an unread key**, as for any key a tool writes `unknown` for.

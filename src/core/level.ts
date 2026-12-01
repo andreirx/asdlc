@@ -48,8 +48,11 @@ export interface DecisionsRead {
 
 /** Everything the proposal and the comparison need, as facts `tools/level` gathered (D-2: a failed read is a fact here). */
 export interface LevelInput {
-  /** The paths of `task.md`'s `Files`, or why there are none to judge (absent, no `Files`, or `task.md` unreadable). */
-  readonly scope: readonly ScopePath[] | { readonly unknown: string };
+  /**
+   * The paths of `task.md`'s `Files`, or why there are none to judge (absent, no `Files`, or `task.md` unreadable).
+   * `record`: the `task.md` whose `Files` key could not be read, when it exists (R-T-024-2 change 2: the gate lists it).
+   */
+  readonly scope: readonly ScopePath[] | { readonly unknown: string; readonly record?: string };
   readonly source: SourceFacts;
   /** `process/input/levels.md`. */
   readonly levelsFile: FileRead;
@@ -226,9 +229,17 @@ export function irreversibleItems(text: string): { readonly found: boolean; read
   return { found: true, items, placeholders };
 }
 
+/**
+ * Whether a scope path can match any `irreversible:` item at all: a path inside the repository (not absolute, folding
+ * does not leave the root). `overlap` and the unread-`levels.md` case use this one rule (R-T-024-2 change 3).
+ */
+export function mayMatchAnItem(scopePath: string): boolean {
+  return !scopePath.startsWith('/') && foldPath(scopePath) !== undefined;
+}
+
 /** How a scope path and an `irreversible:` item overlap (LLR-038, round 4), or `undefined` when they do not. */
 export function overlap(scopePath: string, item: string): 'equal' | 'under' | 'contains' | undefined {
-  if (scopePath.startsWith('/') || item.startsWith('/')) return undefined;
+  if (!mayMatchAnItem(scopePath) || !mayMatchAnItem(item)) return undefined;
   const a = foldPath(scopePath);
   const b = foldPath(item);
   if (a === undefined || b === undefined) return undefined;
@@ -317,7 +328,7 @@ export function proposeLevel(input: LevelInput): Proposal {
   if (input.levelsFile.kind === 'absent') facts.push(`${LEVELS_FILE}: not found; levels.md rule 1 gives nothing`);
   else if (input.levelsFile.kind === 'unreadable') {
     facts.push(`${LEVELS_FILE}: could not be read (${input.levelsFile.reason})`);
-    if (paths0.length > 0) unread.push({ text: `${LEVELS_FILE} could not be read (${input.levelsFile.reason}): an irreversible: item may match the scope`, couldGive: 'A' });
+    if (paths0.some((p) => mayMatchAnItem(p.given))) unread.push({ text: `${LEVELS_FILE} could not be read (${input.levelsFile.reason}): an irreversible: item may match the scope`, couldGive: 'A' });
   } else {
     const irr = irreversibleItems(input.levelsFile.text);
     if (!irr.found) facts.push(`${LEVELS_FILE}: no irreversible: line; levels.md rule 1 gives nothing`);
@@ -397,7 +408,7 @@ export function proposeLevel(input: LevelInput): Proposal {
       else reasons.push({ source: 'rule 5', level: 'D', text: `levels.md rule 5 (D), a change with no dependents: ${m} is used by no other module and no source file imports a touched file` });
     }
   }
-  if (touched.length === 0) facts.push('the scope names no module: the reach rules give nothing');
+  if (touched.length === 0 && !paths.some((r) => r.unclassified !== undefined)) facts.push('the scope names no module: the reach rules give nothing');
 
   // Lower bound: each item that may hide a dependent can give B; a severity not fully read, an unread levels.md or an
   // unclassified path can give A. Every item is named with its file and line (change 4).
@@ -427,23 +438,28 @@ export function firstReason(p: Proposal): Reason | undefined {
 // ---------------------------------------------------------------- LLR-039: the comparison
 
 /**
- * The rules of a `Rules` value (separated by `;` or `,`) that concern `task`'s level (D-7): `level <T> = <L>` gives L;
- * a rule that names the task's level and gives no readable L (`level T-9 = Z`) is unreadable (R-T-024-1 change 3).
- * `T-9` is not named by `level T-90 = C`.
+ * The rules of a `Rules` value (separated by `;` or `,`) that concern `task`'s level (D-7). The grammar that grants a
+ * lowering is exact: `level <T> = <L>` gives L. Identifying a rule that may be about the task's level is looser
+ * (R-T-024-2 change 1): a rule that holds the word `level` and the task id as a whole token (not followed or preceded by
+ * a word character or `-`; `T-9:` and `T-9=` name T-9, `T-90` does not) and is not the exact grant is unreadable
+ * (`level T-9 = Z`, `level T-9: C`).
  */
 export function levelRulesOf(rules: string | undefined, task: string): { readonly levels: readonly Level[]; readonly unreadable: readonly string[] } {
   const esc = task.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const names = new RegExp(`^level\\s+${esc}(?=\\s|=|$)`, 'i');
   const exact = new RegExp(`^level\\s+${esc}\\s*=\\s*([abcd])$`, 'i');
+  const aboutLevel = new RegExp(`\\blevel\\b[\\s\\S]*(?<![\\w-])${esc}(?![\\w-])|(?<![\\w-])${esc}(?![\\w-])[\\s\\S]*\\blevel\\b`, 'i');
   const levels: Level[] = [];
   const unreadable: string[] = [];
   for (const r of (rules ?? '').split(/[;,]/).map((x) => x.trim())) {
-    if (!names.test(r)) continue;
     const m = exact.exec(r);
-    if (m) levels.push(m[1]!.toUpperCase() as Level); else unreadable.push(r);
+    if (m) { levels.push(m[1]!.toUpperCase() as Level); continue; }
+    if (aboutLevel.test(r)) unreadable.push(r);
   }
   return { levels, unreadable };
 }
+
+/** A `Rules` value a tool cannot read: absent, or the word `unknown` (what a tool writes for a key it could not read). */
+const unreadRules = (v: string | undefined): boolean => v === undefined || v.trim().toLowerCase() === 'unknown';
 
 /** A decision that may lower the task's level and could not be read as doing so or not: the file and why. */
 export interface PossibleDecision { readonly path: string; readonly why: string }
@@ -453,7 +469,7 @@ export function possibleDecisions(d: DecisionsRead, task: string): PossibleDecis
   const out: PossibleDecision[] = [];
   for (const x of d.texts) {
     const rules = headerValue(readHeader(x.text), 'Rules');
-    if (rules === undefined) { if (textNamesId(x.text, task)) out.push({ path: x.path, why: `names ${task} and gives no readable Rules` }); continue; }
+    if (unreadRules(rules)) { if (textNamesId(x.text, task)) out.push({ path: x.path, why: `names ${task} and gives no readable Rules` }); continue; }
     for (const r of levelRulesOf(rules, task).unreadable) out.push({ path: x.path, why: `its rule "${r}" names ${task}'s level and gives no readable level` });
   }
   for (const u of d.unreadable) out.push({ path: u.path, why: `could not be read (${u.reason})` });

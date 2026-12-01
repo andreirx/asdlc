@@ -35,10 +35,10 @@ async function readPlain(root: string, rel: string): Promise<FileRead> {
 async function readScopeOf(root: string, task: string): Promise<LevelInput['scope']> {
   const path = `${taskDir(task)}/task.md`;
   const r = await readPlain(root, path);
-  if (r.kind === 'unreadable') return { unknown: `${path} could not be read (${r.reason})` };
+  if (r.kind === 'unreadable') return { unknown: `${path} could not be read (${r.reason})`, record: path };
   if (r.kind === 'absent') return { unknown: NO_FILES };
   const header = readHeader(r.text);
-  if (headerValue(header, 'Files') === undefined) return { unknown: NO_FILES };
+  if (headerValue(header, 'Files') === undefined) return { unknown: NO_FILES, record: path };
   const scope: ScopePath[] = [];
   for (const given of headerList(header, 'Files')) {
     if (given.startsWith('/')) { scope.push({ given, isExistingDirectory: false }); continue; }

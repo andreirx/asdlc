@@ -217,3 +217,20 @@ one rule.
    `Severity` line read and each unreadable line); "Facts read" prints them. Each unresolved or non-literal import,
    unreadable file and file with syntax errors is its own unread item with file and line, and the comparison's unknown
    reason names the items that could raise the level.
+
+## 2026-12-01 — entry (T-024 revise round 2, run T-024-builder-8, after R-T-024-2)
+
+The three corrections of R-T-024-2 (task.md, disposition), as built; each closes its class with one rule.
+
+1. **Granting is exact, identifying is loose.** `levelRulesOf` grants a lowering only for `level <T> = <L>`. A rule that
+   holds the word `level` and the task id as a whole token (not preceded or followed by a word character or `-`), and
+   is not that grant, is unreadable (`level T-024: C`, `level T-024 = Z`). A `Rules` value that is absent or the word
+   `unknown` reads as unread, so a decision with it whose text names the task is a possible decision. `Rules: none`,
+   `level T-0240 = C` and a `gate …` rule stay non-possible.
+2. **The level check's scope names its record.** `LevelInput.scope`, when unknown, carries `record`: the `task.md` whose
+   `Files` key could not be read (unreadable, or read without `Files`; not when absent). `core/gate` lists
+   `{record, Files}` from it, so the key comes from the input the check used, once.
+3. **One eligibility rule for rule 1.** `mayMatchAnItem` (a path inside the repository: not absolute, folding does not
+   leave the root) is what `overlap` and the unread-`levels.md` case both use: only an eligible scope path makes an
+   unread `levels.md` an item that could give A. The fact "the scope names no module" is printed only when no path is
+   unclassified.

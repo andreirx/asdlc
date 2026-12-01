@@ -315,3 +315,47 @@ describe('R-T-024-1: corrections', () => {
     expect(text).toMatch(/Recorded\n  unknown: .*demo\/src\.ts:7.*demo\/src\.ts:13/);
   });
 });
+
+describe('R-T-024-2: corrections', () => {
+  const dec = (path: string, text: string): DecisionText => ({ path, text });
+  const ds = (...texts: DecisionText[]): DecisionsRead => ({ texts, unreadable: [] });
+  const B = () => proposeLevel(input(['src/a/x.ts']));
+
+  it('change 1: the grammar that grants a lowering stays exact; a decision that names the task but grants nothing readable is possible', () => {
+    const cases: [string, string, string][] = [
+      ['Rules: level T-9: C\n', 'unknown', 'level T-9: C'],
+      ['Rules: unknown\n\nThe owner lowers T-9 to C.\n', 'unknown', 'names T-9 and gives no readable Rules'],
+      ['Rules: level T-9 = Z\n', 'unknown', 'level T-9 = Z'],
+    ];
+    for (const [text, kind, why] of cases) {
+      const c = compareLevel(B(), 'C', ds(dec('d/DEC-1.md', text)), 'T-9');
+      expect(c.kind).toBe(kind);
+      expect(c.possible.map((x) => x.why).join()).toContain(why);
+    }
+    expect(compareLevel(B(), 'C', ds(dec('d/DEC-1.md', 'Rules: level T-9 = C\n')), 'T-9')).toMatchObject({ kind: 'lowered', possible: [] });
+    for (const text of ['Rules: none\n', 'Rules: level T-90 = C\n', 'Rules: gate T-9 merge approved\n']) {
+      expect(compareLevel(B(), 'C', ds(dec('d/DEC-1.md', text)), 'T-9')).toMatchObject({ kind: 'lower', possible: [] });
+    }
+    const beside = compareLevel(B(), 'C', ds(dec('d/DEC-1.md', 'Rules: level T-9: C\n'), dec('d/DEC-2.md', 'Rules: level T-9 = C\n')), 'T-9');
+    expect(beside).toMatchObject({ kind: 'lowered', decision: 'd/DEC-2.md', possible: [{ path: 'd/DEC-1.md' }] });
+  });
+
+  it('change 3: "possibly A" for an unreadable levels.md only when a scope path could match an item', () => {
+    const unreadable: FileRead = { kind: 'unreadable', reason: 'EACCES' };
+    for (const path of ['/abs/x.ts', '../x.ts']) {
+      const p = proposeLevel(input([path], { levels: unreadable }));
+      expect(lvl(p)).toBe('D');
+      expect(p.facts.join()).toContain('process/input/levels.md: could not be read (EACCES)');
+      expect(compareLevel(p, 'D', ds(), 'T-9').kind).toBe('at-least');
+    }
+    const readme = proposeLevel(input(['README.md'], { levels: unreadable }));
+    expect(lvl(readme)).toBe('at least D');
+    expect(readme.kind === 'level' && readme.lowerBound?.couldGive).toBe('A');
+  });
+
+  it('change 3: an unclassified path is not followed by "the scope names no module"', () => {
+    const p = proposeLevel(input(['zzz'], { kindUnknown: { zzz: 'EACCES' } }));
+    expect(p.facts.join('\n')).not.toContain('the scope names no module');
+    expect(proposeLevel(input(['docs/'])).facts.join('\n')).toContain('the scope names no module');
+  });
+});

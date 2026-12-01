@@ -946,6 +946,30 @@ describe('gate (T-004)', () => {
       } finally { await chmod(dec, 0o644); }
     });
 
+    it('R-T-024-2 change 1: "level T-9: C" and "Rules: unknown" naming T-9 are unknown and listed, never a finding', async () => {
+      await passingTask();
+      await twoModules();
+      for (const text of [`Rules: level ${T}: C\n\nKept at C.\n`, `Rules: unknown\n\nThe owner keeps ${T} at C.\n`]) {
+        await write('process/input/decisions/DEC-006.md', text);
+        const o = await gate();
+        expect(o.result?.checks.find((c) => c.name === 'level')?.result).toBe('unknown');
+        expect(o.result?.unknown).toContainEqual({ record: 'process/input/decisions/DEC-006.md', key: 'Rules' });
+        expect(o.result?.findings.map((x) => x.id)).not.toContain(`${T}:level`);
+      }
+    });
+
+    it('R-T-024-2 change 2: when the level check cannot read task.md, the gate lists its Files key', async () => {
+      if (process.getuid?.() === 0) return; // root reads a mode-000 file
+      await passingTask();
+      const task = join(repo, `${TASK}/task.md`);
+      await chmod(task, 0o000);
+      try {
+        const o = await gate();
+        expect(o.result?.checks.find((c) => c.name === 'level')).toMatchObject({ result: 'unknown', detail: expect.stringContaining('task.md could not be read') });
+        expect(o.result?.unknown.filter((u) => u.record === `${TASK}/task.md` && u.key === 'Files')).toHaveLength(1);
+      } finally { await chmod(task, 0o644); }
+    });
+
     it('REQ-6 through the gate: a scope that contains an irreversible item proposes A', async () => {
       await passingTask({ levels: '# Levels\n\nirreversible:\n  - src/critical/\n' });
       await write('src/critical/x.ts', 'export const x = 1;\n');

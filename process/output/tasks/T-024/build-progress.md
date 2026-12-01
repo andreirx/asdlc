@@ -144,3 +144,22 @@ the new change-3 test removes the `src/b` it added before going back to the pass
 | Live: level and gate on the nine tasks of the implement round, in a `T-024-*` copy | `level --task <T>`, `gate --task <T>` | the same results as `live-level.txt` and `live-gate.txt` | the same, every task | EXECUTED | `process/verification/outputs/T-024/live-r1.txt` §1 |
 | Live: the review's CRLF case on the real tree (copy only) | `levels.md` with `- src/critical/`, LF then CRLF; `gate --task T-024` | the same finding both times | `finding`, proposal A, recorded B, both | EXECUTED | `process/verification/outputs/T-024/live-r1.txt` §2 |
 | Live: the review's unreadable DEC-019 (copy only, mode 000) | `level --task T-013`, `gate --task T-013` | unknown, naming DEC-019; no finding | unknown, DEC-019 named with EACCES, in both | EXECUTED | `process/verification/outputs/T-024/live-r1.txt` §3 |
+
+## 2026-12-01 — revise round 2 (run T-024-builder-8, after R-T-024-2)
+
+The three corrections of R-T-024-2 (scope frozen) are made; rules in DDD-003, entry of this round. Files:
+`src/core/level.ts`, `src/tools/level.ts`, `src/core/gate.ts`, and two test files. No existing test expectation changed.
+
+| Change | Rule | Tests |
+|---|---|---|
+| 1, decisions | granting a lowering is the exact `level <T> = <L>`; a rule with `level` and the task id as a whole token, or `Rules: unknown` with the task named, is a possible decision | `src/core/level.test.ts` "R-T-024-2 change 1" (the reviewer's table); `src/tools/gate.test.ts` "R-T-024-2 change 1" |
+| 2, `Files` key | the gate lists `Files` from the scope the level check used | `src/tools/gate.test.ts` "R-T-024-2 change 2" (mode 000, skipped as root) |
+| 3, "possibly A" | one eligibility rule (`mayMatchAnItem`) for `overlap` and an unread `levels.md` | `src/core/level.test.ts` two "R-T-024-2 change 3" tests (`/abs/x.ts`, `../x.ts` exact D; `README.md` possibly A; no "names no module" after an unclassified path) |
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Suite | `npm test` | pass | 34 suites, 473 tests passed (468 + 3 pure, 2 gate); exit 0 | EXECUTED | `process/verification/outputs/T-024/npm-test-r2.txt` |
+| Type check | `npm run typecheck` | 0 errors | exit 0 | EXECUTED | `process/verification/outputs/T-024/typecheck-r2.txt` |
+| Live: the level check on the nine tasks of the implement round, in a `T-024-*` copy | `gate --task <T>` | as before | pass on all nine, same details | EXECUTED | `process/verification/outputs/T-024/live-r2.txt` §1 |
+| Live: the reviewer's decision probes on T-024 recorded C (copy only) | `gate --task T-024` with no decision, `level T-024: C`, `Rules: unknown` naming T-024, `level T-024 = C` | finding; unknown + `Rules` key; unknown + `Rules` key; pass | as expected, each | EXECUTED | `process/verification/outputs/T-024/live-r2.txt` §2 |
+| Live: T-024's `task.md` mode 000 (copy only) | `gate --task T-024` | level unknown naming the read error; `task.md: Files` listed | as expected | EXECUTED | `process/verification/outputs/T-024/live-r2.txt` §3 |

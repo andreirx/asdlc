@@ -78,3 +78,30 @@ each for the other instances.
 No command was needed for this round: the correction is to requirement text only, and its facts are the verifier's
 record (`process/verification/reviews/V-req-T-027-1.md`) and the LLRs themselves. No source, test or prompt changed.
 `npm test` and `npm run typecheck`: NOT RUN — no source changed.
+
+## Round 3, design (run T-027-builder-3), 2026-12-01
+
+Baseline: HEAD 77d0030 (after V-req-T-027-2, Result verified). Already in the working tree before this run, not this
+run's work: `process/output/tasks/T-027/runs/T-027-builder-3.md` (untracked, written by run-role).
+
+Deliverable: `process/output/design/DDD-007-trace-b-a.md`, eight decisions (D-1 a new `core/trace` for the B/A policy;
+D-2 one required `GateFacts.traceDepth` value gathered by a new `tools/trace`; D-3 which file names are requirement ids;
+D-4 test cases from the TypeScript syntax tree, the loader staying in `tools/depgraph`; D-5 a separate B/A branch in the
+gate and `traceFileOf` for `asdlc trace`, the C code untouched; D-6 the passing fixture made B-ready without changing an
+expectation; D-7 where the tests go; D-8 what stays out). No source, test or prompt changed.
+
+One wording point for the reviewer and the manager (D-5): the gate's `pass` detail says "<n> derived items listed by
+`asdlc trace` in …" instead of LLR-053's "listed in …", because the gate does not write the trace file.
+
+### Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Each accepted B task's LLRs are named by a changed source file | bash script: `git diff --name-only --no-renames <start> …` plus untracked, source files only, `grep -w <LLR>` | every LLR named | every LLR of T-023, T-024, T-025, T-026, T-035, T-036 named by at least one file | EXECUTED | `process/verification/outputs/T-027/design-probe.txt` §1 |
+| B tasks without a start commit are before `built` | `grep '^State:'` of their `status.md` | before `built` | all 14 `proposed` | EXECUTED | `process/verification/outputs/T-027/design-probe.txt` §4 |
+| Users of `traceLinks` / `renderTrace` | `grep -rln` over `src/` | gate files only | `src/tools/gate.ts`, `src/core/gate.ts` | EXECUTED | `process/verification/outputs/T-027/design-probe.txt` §5 |
+| Fixture calls at B or A | `grep -c` of `setStatus(…'B'|'A')` in `src/tools/gate.test.ts` | — | 30 | EXECUTED | `process/verification/outputs/T-027/design-probe.txt` §6 |
+
+The first run of the §1 script under zsh printed NONE for every LLR (zsh does not split an unquoted variable into
+words); it was rerun under bash and the file holds the bash run only. `npm test` and `npm run typecheck`: NOT RUN — no
+source changed.

@@ -1,0 +1,107 @@
+# T-027 design probe (77d0030, 2026-12-01T17:57:15Z), run under bash
+
+## 1. Level-B tasks with a Start commit: each LLR of the task, and the changed source files (since the start commit, tracked + untracked, less process/output|verification|.local, non-test source) whose text names it (grep -w, an approximation of textNamesId)
+- T-006: level B, no Start commit
+- T-011: level B, no Start commit
+- T-015: level B, no Start commit
+- T-016: level B, no Start commit
+- T-017: level B, no Start commit
+- T-018: level B, no Start commit
+- T-019: level B, no Start commit
+- T-023 (start af0b6ad), 15 changed source files:
+    LLR-031 -> src/core/depgraph.ts src/tools/depgraph.ts 
+    LLR-032 -> src/core/depgraph.ts src/tools/depgraph.ts 
+    LLR-033 -> src/core/depgraph.ts 
+    LLR-034 -> src/cli/asdlc.ts src/core/depgraph.ts src/core/impact.ts src/core/level.ts src/tools/depgraph.ts 
+    LLR-035 -> src/cli/asdlc.ts src/core/depgraph.ts src/tools/depgraph.ts src/tools/orient.ts 
+    changed source files naming no requirement of T-023 (derived at B): src/adapters/lexmap/git-working-tree.ts src/core/gate.ts src/core/lexmap/lexmap.ts src/core/record.ts src/core/run-record.ts src/tools/gate.ts src/tools/impact.ts src/tools/level.ts src/tools/run-role.ts 
+- T-024 (start 1a1b4e0), 15 changed source files:
+    LLR-036 -> src/core/level.ts src/tools/level.ts 
+    LLR-037 -> src/core/impact.ts src/core/level.ts src/tools/impact.ts 
+    LLR-038 -> src/core/level.ts 
+    LLR-039 -> src/cli/asdlc.ts src/core/level.ts src/tools/level.ts 
+    LLR-040 -> src/core/gate.ts src/core/level.ts src/tools/level.ts 
+    changed source files naming no requirement of T-024 (derived at B): src/adapters/lexmap/git-working-tree.ts src/core/depgraph.ts src/core/lexmap/lexmap.ts src/core/run-record.ts src/tools/depgraph.ts src/tools/gate.ts src/tools/orient.ts src/tools/run-role.ts 
+- T-025 (start 7758593), 15 changed source files:
+    LLR-041 -> src/adapters/lexmap/git-working-tree.ts src/core/impact.ts src/tools/impact.ts 
+    LLR-042 -> src/core/impact.ts src/tools/depgraph.ts 
+    LLR-043 -> src/core/gate.ts src/core/impact.ts src/core/lexmap/lexmap.ts src/tools/impact.ts 
+    LLR-044 -> src/core/run-record.ts src/tools/impact.ts src/tools/orient.ts src/tools/run-role.ts 
+    LLR-045 -> src/core/gate.ts 
+    changed source files naming no requirement of T-025 (derived at B): src/core/depgraph.ts src/core/level.ts src/core/record.ts src/tools/gate.ts 
+- T-026 (start c79952c), 2 changed source files:
+    LLR-048 -> src/core/gate.ts 
+    LLR-049 -> src/core/gate.ts 
+    LLR-050 -> src/core/gate.ts 
+    changed source files naming no requirement of T-026 (derived at B): none
+- T-027 (start 1ecda22), 0 changed source files:
+    LLR-051 -> NONE
+    LLR-052 -> NONE
+    LLR-053 -> NONE
+    changed source files naming no requirement of T-027 (derived at B): none
+- T-028: level B, no Start commit
+- T-029: level B, no Start commit
+- T-030: level B, no Start commit
+- T-031: level B, no Start commit
+- T-032: level B, no Start commit
+- T-033: level B, no Start commit
+- T-034: level B, no Start commit
+- T-035 (start 2217f6c), 3 changed source files:
+    LLR-046 -> src/tools/orient.ts 
+    changed source files naming no requirement of T-035 (derived at B): src/core/gate.ts src/tools/gate.ts 
+- T-036 (start 68805db), 3 changed source files:
+    LLR-047 -> src/tools/orient.ts 
+    changed source files naming no requirement of T-036 (derived at B): src/core/gate.ts src/tools/gate.ts 
+
+## 2. HLR files (LLR-052 reads HLR-000 from HLR-000-asdlc.md)
+HLR-000-asdlc.md
+README.md
+
+## 3. Every test file named in a Tests line exists
+  src/adapters/providers/antigravity/adapter.test.ts exists
+  src/adapters/providers/claude-code/adapter.test.ts exists
+  src/adapters/providers/codex/adapter.test.ts exists
+  src/adapters/providers/stop.test.ts exists
+  src/core/assignments.test.ts exists
+  src/core/depgraph.test.ts exists
+  src/core/impact.test.ts exists
+  src/core/level.test.ts exists
+  src/core/task.test.ts exists
+  src/tools/current-candidate.test.ts exists
+  src/tools/depgraph.test.ts exists
+  src/tools/gate.test.ts exists
+  src/tools/impact-pack.test.ts exists
+  src/tools/impact.test.ts exists
+  src/tools/level.test.ts exists
+  src/tools/lock.test.ts exists
+  src/tools/orientation.test.ts exists
+  src/tools/run-role-provider-error.test.ts exists
+  src/tools/run-role-restart.test.ts exists
+  src/tools/run-role-time-limit.test.ts exists
+  src/tools/run-role.test.ts exists
+  src/tools/start-commit.test.ts exists
+  src/tools/stop.test.ts exists
+
+## 4. States of the level-B tasks without a Start commit (the B trace is pending before built)
+  T-006 State: proposed
+  T-011 State: proposed
+  T-015 State: proposed
+  T-016 State: proposed
+  T-017 State: proposed
+  T-018 State: proposed
+  T-019 State: proposed
+  T-028 State: proposed
+  T-029 State: proposed
+  T-030 State: proposed
+  T-031 State: proposed
+  T-032 State: proposed
+  T-033 State: proposed
+  T-034 State: proposed
+
+## 5. Users of traceLinks / renderTrace (grep -rln over src/)
+src/tools/gate.ts
+src/core/gate.ts
+
+## 6. setStatus calls at B or A in src/tools/gate.test.ts: 30
+
+## 7. Note on §1: grep -w takes R-T-026-1 as naming T-026 ("-" is not a word character); textNamesId does not (specify-baseline.txt §6). §1 is therefore wider than the rule for the task id; LLR ids in §1 are not affected by that difference.

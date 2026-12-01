@@ -602,3 +602,12 @@ cell, or removed the file.
   absence, needs every fact that could give the link to be read; otherwise `unknown`, naming the facts not read. A
   possible member makes an HLR's step unknown only when its `Parent` names that HLR or cannot be read. LLR → test keeps
   LLR-011's rule (C unchanged).
+
+2026-12-01 (T-027 design, DDD-007). What the next session must know before it builds:
+
+- **The passing gate fixture must be B-ready** (D-6): `src/a.ts` is rewritten after the fixture's commit to name
+  LLR-901, and the test case's title names LLR-901. Without that, every one of the 30 B/A `setStatus` tests in
+  `src/tools/gate.test.ts` gets `trace:nocode:LLR-901` (and at A `trace:test:…`).
+- **`typescript` stays loaded only by `tools/depgraph`** (D-4): `tools/trace` uses its exported parse helper.
+- **A shell probe in this repository runs under bash**: zsh does not split an unquoted `$files` into words, and a loop
+  over it reads one name (design-probe.txt, run note).

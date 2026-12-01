@@ -1,0 +1,84 @@
+depgraph — facts: module dependencies read from the import statements of the source files (50 source files read, 29 test files not read).
+Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+
+Modules: 15
+
+.
+  depends on: none
+  used by: none
+  reaches 0 of 14: none
+
+src/adapters/activity
+  depends on: src/application/ports, src/core
+  used by: src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/tools
+  reaches 8 of 14: src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/cli, src/tools, src/view
+
+src/adapters/clock
+  depends on: src/application/ports
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/filesystem
+  depends on: src/application/ports
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/lexmap
+  depends on: src/adapters/activity, src/core, src/core/lexmap
+  used by: src/cli, src/view
+  reaches 2 of 14: src/cli, src/view
+
+src/adapters/providers/antigravity
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/providers/claude-code
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/providers/codex
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/providers/copilot
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/application/ports
+  depends on: src/core
+  used by: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/cli, src/tools
+  reaches 11 of 14: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/cli, src/tools, src/view
+
+src/cli
+  depends on: src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/core, src/core/lexmap, src/tools, src/view
+  used by: none
+  reaches 0 of 14: none
+
+src/core
+  depends on: none
+  used by: src/adapters/activity, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+  reaches 13 of 14: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+
+src/core/lexmap
+  depends on: src/core
+  used by: src/adapters/lexmap, src/cli, src/view
+  reaches 3 of 14: src/adapters/lexmap, src/cli, src/view
+
+src/tools
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/view
+  depends on: src/adapters/lexmap, src/core, src/core/lexmap
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+Not followed
+  non-relative names: node:child_process, node:crypto, node:fs, node:fs/promises, node:http, node:net, node:path, node:url, node:util, typescript
+  unresolved or non-literal imports: none
+exit 0

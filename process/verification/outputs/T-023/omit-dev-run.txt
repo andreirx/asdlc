@@ -1,0 +1,33 @@
+# T-023 — D-1: the built command runs depgraph with production dependencies only
+# copy of the working tree (git ls-files, process/ left out) in /tmp/T-023-omitdev-vCsk; npm ci --offline; npm run build; rm -rf node_modules; npm ci --omit=dev --offline
+$ ls node_modules (after --omit=dev)
+@babel
+@bcoe
+@esbuild
+@istanbuljs
+@jest
+@jridgewell
+@sinclair
+@sinonjs
+@types
+typescript
+$ test -d node_modules/jest; test -d node_modules/tsx
+jest absent
+tsx absent
+$ node dist/cli/asdlc.js depgraph --around src/core/depgraph.ts --root <this repository>
+depgraph --around — facts: the modules of the given paths and their direct dependents, read from the import statements of the source files (50 source files read, 29 test files not read).
+Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+
+Paths: src/core/depgraph.ts
+
+Touched modules: 1
+
+src/core
+  used by: src/adapters/activity, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+
+Direct dependents outside the touched modules: src/adapters/activity, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+
+Not followed
+  non-relative names: node:crypto
+  unresolved or non-literal imports: none
+exit 0

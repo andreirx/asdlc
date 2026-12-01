@@ -1,0 +1,96 @@
+# T-023 live: orient --role builder --task T-023 --purpose implement (Files: src/ package.json package-lock.json)
+$ npm run -s asdlc -- orient --role builder --task T-023 --purpose implement
+Role builder · task T-023 · state designed · level B · purpose implement
+
+Pack (14 files, 109,490 bytes) — context accounting (PROCESS.md §8: run-role stores it in the run record; a manager session copies it into its own summary):
+```csv
+role,task,purpose,selector,path,bytes,sha256
+builder,T-023,implement,entry,AGENTS.md,4168,b29349cccb6ecc3333105e5adbda7bc26b761d5cbc8a7ea1ff15c8313de8e387
+builder,T-023,implement,rules,process/prompts/system.md,29903,3773a2691071f7bae230acdaec11fc25412943a465ea586e3c2c6af2c75776e3
+builder,T-023,implement,role,process/prompts/roles/builder.md,4213,871d100f7c0d4cdd0488456404c0f497262424a377ec9b2180046c16bcbe1957
+builder,T-023,implement,task,process/output/tasks/T-023/task.md,2304,d6c1ae039afd02b5029347c5ef1b1f6af4789642c40e2f1ca866bd29aa8ed2e1
+builder,T-023,implement,task,process/output/tasks/T-023/status.md,2672,bc062d488b81c7429ca10746acd6137a431ce966957e73e9e6c269f5b16790c4
+builder,T-023,implement,ledger,process/output/ledger/src.md,26393,bf435a963dc6cc81d7a78c9f39b76e3333669906f8013240532ce8b4aeffa888
+builder,T-023,implement,procedure,process/input/procedure.md,680,6d3e272cb5825acb44b3dac20f877a9c2bbbeffc2baa6526fee8ffd813d96a08
+builder,T-023,implement,llrs,process/output/llr/LLR-031.md,3933,3605f0824570ee2992ad2c53023f3cca58ebe6a521503bd8e5595c823741836f
+builder,T-023,implement,llrs,process/output/llr/LLR-032.md,5986,6c6ea73c2f9a5d3c422fc4b079fb2068fa68e6ace622a5cfa640e4862842e777
+builder,T-023,implement,llrs,process/output/llr/LLR-033.md,3879,4c0030ff1a4f8e39679b26ab1351377f280ddb739548eacdb032e51df2af13f7
+builder,T-023,implement,llrs,process/output/llr/LLR-034.md,5750,dec17b433ddf1a882e75c256f1c0f3958841c87d0f675661e3501ecd33a1ce49
+builder,T-023,implement,llrs,process/output/llr/LLR-035.md,7719,3451f4ea70256133788012ec17178678050e5f5123458c92b51e9ebdaf242df0
+builder,T-023,implement,depslice,(asdlc depgraph --around src/ package.json package-lock.json: facts),1885,556ca8bec642918e0e927eae2aa166ee5c0af9d78957df07d768a60e6b60879a
+builder,T-023,implement,design,process/output/design/DDD-001-depgraph.md,10005,f2d88f24e9172911c624a632467456b9a38e188a6dde9f87bd3bf78b9f920b6a
+builder,T-023,implement,total,14 files,109490,
+```
+
+Not resolved (reported, not an error):
+  ledger: process/output/ledger/package.md not found
+  ledger: process/output/ledger/package-lock.md not found
+  hints: no tool puts lexmap hints into a pack yet (run-role, T-003, does not: its task record does not ask for it)
+  failure-modes: process/input/failure-modes/src.md not found
+  failure-modes: process/input/failure-modes/package.md not found
+  failure-modes: process/input/failure-modes/package-lock.md not found
+
+Never in this pack: other tasks
+
+Legal next transitions:
+  → built: the builder's test report exists; every claim points at a stored output under verification/outputs/; no change under input/; candidate recorded
+
+$ npm run -s asdlc -- depgraph --around src/ package.json package-lock.json   (the text the depslice item carries)
+depgraph --around — facts: the modules of the given paths and their direct dependents, read from the import statements of the source files (50 source files read, 29 test files not read).
+Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+
+Paths: src/, package.json, package-lock.json
+
+Touched modules: 15
+
+.
+  used by: none
+
+src/adapters/activity
+  used by: src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/tools
+
+src/adapters/clock
+  used by: src/cli
+
+src/adapters/filesystem
+  used by: src/cli
+
+src/adapters/lexmap
+  used by: src/cli, src/view
+
+src/adapters/providers/antigravity
+  used by: src/cli
+
+src/adapters/providers/claude-code
+  used by: src/cli
+
+src/adapters/providers/codex
+  used by: src/cli
+
+src/adapters/providers/copilot
+  used by: src/cli
+
+src/application/ports
+  used by: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/cli, src/tools
+
+src/cli
+  used by: none
+
+src/core
+  used by: src/adapters/activity, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+
+src/core/lexmap
+  used by: src/adapters/lexmap, src/cli, src/view
+
+src/tools
+  used by: src/cli
+
+src/view
+  used by: src/cli
+
+Direct dependents outside the touched modules: none
+
+Not followed
+  non-relative names: node:child_process, node:crypto, node:fs, node:fs/promises, node:http, node:net, node:path, node:url, node:util, typescript
+  unresolved or non-literal imports: none
+exit 0

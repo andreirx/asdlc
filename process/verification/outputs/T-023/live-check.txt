@@ -1,0 +1,15 @@
+# T-023 live check: asdlc depgraph on this repository vs specify-baseline.txt (computed without depgraph)
+# command: npm run -s asdlc -- depgraph (output: live-depgraph.txt); compare script below (python3 -I)
+git status --porcelain around a second run (output written to /tmp): same before and after; exit 0; its output compared with live-depgraph.txt (its last line, "exit 0", left out) by cmp: byte-identical (cmp)
+modules (15): ., src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view
+baseline §1 directories: same
+edges: live 39, baseline §3 39, equal: True
+reach vs baseline §7, every module: equal
+  . reaches 0 of 14
+  src/adapters/activity reaches 8 of 14
+  src/application/ports reaches 11 of 14
+  src/cli reaches 0 of 14
+  src/core reaches 13 of 14
+  src/core/lexmap reaches 3 of 14
+incompleteness line present: False
+scope line: Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.

@@ -299,3 +299,18 @@ and what the next session must know.
   one pattern for every short form.
 - **The gate matches the word, not a claim.** A report that writes the word in prose (not as a claim) gets a line
   finding; T-021's own report has two. Writing the label only on real claims avoids it.
+
+2026-12-01 (T-023, `depgraph` and the dependency slice). What the code does not say:
+
+- **Two module rules, on purpose for now.** `graphModuleOf` (`core/depgraph`) is the directory that holds a file;
+  `moduleOf` (`tools/orient`) is the first path segment and still names the ledger and failure-modes files (task.md of
+  T-023, F-029 point 1). Do not merge them without the owner's answer; T-030 is where it is settled.
+- **Policy in `core/depgraph`, reading in `tools/depgraph`**, as for the gate. `typescript` is loaded only by
+  `tools/depgraph`, on first use, and is a run-time dependency (`package.json`, DDD-001 D-1). A new import form goes
+  into `importFactsOf`; a specifier is literal only as a plain string literal, anything else is `null` and reported.
+- **The `depslice` row is not part of a builder's "same request"** (`accountingInputs`, `core/run-record`). After a
+  builder run the slice usually changed; the same command still reports "already completed". A session that wants a
+  builder to see a changed graph uses `--again`.
+- **`depgraph` lists files with `git ls-files --cached --others --exclude-standard`.** A file deleted in the working
+  tree but still in the index is listed as "could not be read (ENOENT…)" and makes the output incomplete until the
+  deletion is staged or committed.

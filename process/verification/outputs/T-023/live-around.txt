@@ -1,0 +1,55 @@
+$ npm run -s asdlc -- depgraph --around src/tools/orient.ts
+depgraph --around — facts: the modules of the given paths and their direct dependents, read from the import statements of the source files (50 source files read, 29 test files not read).
+Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+
+Paths: src/tools/orient.ts
+
+Touched modules: 1
+
+src/tools
+  used by: src/cli
+
+Direct dependents outside the touched modules: src/cli
+
+Not followed
+  non-relative names: node:child_process, node:crypto, node:fs/promises, node:path, node:url, node:util, typescript
+  unresolved or non-literal imports: none
+exit 0
+
+$ npm run -s asdlc -- depgraph --around src/core/
+depgraph --around — facts: the modules of the given paths and their direct dependents, read from the import statements of the source files (50 source files read, 29 test files not read).
+Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+
+Paths: src/core/
+
+Touched modules: 2
+
+src/core
+  used by: src/adapters/activity, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+
+src/core/lexmap
+  used by: src/adapters/lexmap, src/cli, src/view
+
+Direct dependents outside the touched modules: src/adapters/activity, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/tools, src/view
+
+Not followed
+  non-relative names: node:crypto
+  unresolved or non-literal imports: none
+exit 0
+
+$ npm run -s asdlc -- depgraph --around process/
+depgraph --around — facts: the modules of the given paths and their direct dependents, read from the import statements of the source files (50 source files read, 29 test files not read).
+Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+
+Paths: process/
+
+Touched modules: 0
+
+Direct dependents outside the touched modules: none
+process/: names no module
+
+Not followed
+  non-relative names: none
+  unresolved or non-literal imports: none
+exit 0
+

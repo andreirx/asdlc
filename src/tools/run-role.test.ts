@@ -117,7 +117,8 @@ describe('run-role with a fake provider', () => {
       expect(input).not.toContain('UNREADABLE-LLR-TEXT');
       expect(input).toContain('\nNot resolved (reported, not an error):\n');
       expect(input).toContain(`\n  llrs: process/output/llr/${unreadable} gives no readable Task; it may belong in this pack — not delivered (→ bookkeeper)\n`);
-      expect(input).toContain('\n  depslice: tools/depgraph not built yet (T-006)\n'); // every kind of notice alike
+      expect(input).toContain('\n  hints: no tool puts lexmap hints into a pack yet (run-role, T-003, does not: its task record does not ask for it)\n'); // every kind of notice alike
+      expect(input).toMatch(/\n=== \(asdlc depgraph --around src\/: facts\) \(sha256:[0-9a-f]{64}\)\n/); // T-023: the slice is a pack item, not a notice
       // the notices come after the task context's own lines, as text, not as a pack file
       expect(input.indexOf('Not resolved (reported, not an error):')).toBeGreaterThan(input.indexOf('=== task context (from run-role)'));
       const record = await read(out.runRecord);

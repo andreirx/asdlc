@@ -20,6 +20,7 @@ import { textNamesId } from '../core/gate.js';
 import { headerList, headerValue, readHeader, UNKNOWN } from '../core/record.js';
 import { legalTransitions, parseStatus, type Level, type Purpose, type Role } from '../core/task.js';
 import { BLANK_START_COMMIT, resolveStartCommit, startCommitNotACommit } from './candidate.js';
+import { depgraphAround } from './depgraph.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -198,7 +199,15 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
       }
       case 'summary': { const g = await taskRecords(root, `${OUTPUT_DIR}/sessions`, task); await addAll(word, g.members.slice(-1), 'no session summary names this task'); addPossible(word, 'Task', g.possible); break; }
       case 'ledger': await addAll(word, [...new Set(scope.map(moduleOf))].map((m) => `${OUTPUT_DIR}/ledger/${m}.md`), scope.length === 0 ? 'task.md names no Files' : 'no ledger for the touched modules'); break;
-      case 'depslice': missing.push({ selector: word, note: 'tools/depgraph not built yet (T-006)' }); break;
+      case 'depslice': {
+        // LLR-035: `asdlc depgraph --around <Files>`, run here, delivered as one generated item as `diff` is.
+        if (scope.length === 0) { missing.push({ selector: word, note: 'task.md names no Files' }); break; }
+        const slice = await depgraphAround(root, scope);
+        if (slice.kind === 'unknown') missing.push({ selector: word, note: `the file list is unknown (${slice.reason ?? 'no reason given'})` });
+        else if (slice.touched.length === 0) missing.push({ selector: word, note: 'the files in scope name no module of the graph' });
+        else await add(word, `(asdlc depgraph --around ${scope.join(' ')}: facts)`, slice.text);
+        break;
+      }
       case 'hints': missing.push({ selector: word, note: 'no tool puts lexmap hints into a pack yet (run-role, T-003, does not: its task record does not ask for it)' }); break;
       case 'failure-modes': await addAll(word, [...new Set(scope.map(moduleOf))].map((m) => `${INPUT_DIR}/failure-modes/${m}.md`), 'no failure-modes file for the touched modules'); break;
       case 'decisions': {

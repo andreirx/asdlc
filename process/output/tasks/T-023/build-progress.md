@@ -144,3 +144,70 @@ NOT RUN: `npm test` and `npm run typecheck`: no source file changed in this run.
 
 Open for the manager: D-1 needs `package.json` and `package-lock.json` added to the task's `Files` (DECISION_REQUIRED
 in this run's final message).
+
+## Run T-023-builder-5 (purpose implement), 2026-12-01
+
+Baseline: HEAD f23b88d. Pre-existing change, not mine: `process/output/tasks/T-023/runs/T-023-builder-5.md` (the run
+record, untracked). Contract: LLR-031 to LLR-035 with their corrections (verified, V-req-T-023-2); DDD-001 with
+B-T-023-1's correction of D-1 (task.md, "the design after challenge and rebuttal").
+
+### Files changed and why
+
+| File | Hunk | Serves |
+|---|---|---|
+| `src/core/depgraph.ts` (new) | modules, resolution, edges, dependents, reach, around-selection, incompleteness, rendering; pure | LLR-031 … LLR-035; DDD-001 D-2, D-3, D-4 |
+| `src/tools/depgraph.ts` (new) | git listing, file reads, TypeScript parse (`importFactsOf`, plain-string-literal rule), syntax-error check, `--around` stat | LLR-031, LLR-032, LLR-034, LLR-035; D-1 (as corrected), D-3 |
+| `src/cli/asdlc.ts` | `depgraph [--around <path>…]` case; two usage lines | LLR-034, LLR-035 |
+| `src/tools/orient.ts` | `depslice` selector runs the slice over `Files`, delivers it with `add`, or reports why not | LLR-035 |
+| `src/core/run-record.ts` | `accountingInputs` leaves out the `depslice` row | preservation of LLR-008 / invariant 12 (DDD-001 entry of 2026-12-01, point 2) |
+| `src/tools/orientation.test.ts`, `src/tools/run-role.test.ts` | the two expectations LLR-035 names, changed as its correction says | LLR-035 |
+| `src/core/depgraph.test.ts`, `src/tools/depgraph.test.ts` (new) | the oracles | LLR-031 … LLR-035 |
+| `package.json`, `package-lock.json` | `typescript` from devDependencies to dependencies (root entry lists, the `dev` flag) | D-1; task.md, Files extended for it |
+
+Records: DDD-001 entry (B-T-023-1 correction; the accounting consequence), LLR-035 correction (fixture facts, the live
+count with the extended Files), ledger `src.md` entry.
+
+### Checks
+
+1. Full suite. EXECUTED. `npm test`. Expected: every suite passes, only the two named expectations changed. Actual:
+   29 suites, 351 tests passed, exit 0. Output: `process/verification/outputs/T-023/npm-test.txt`.
+2. Types. EXECUTED. `npm run typecheck`. Expected: exit 0. Actual: exit 0. Output:
+   `process/verification/outputs/T-023/typecheck.txt`.
+3. Live whole graph against the baseline. EXECUTED. `npm run -s asdlc -- depgraph`, then the comparison script in the
+   check output. Expected: the 15 modules of LLR-031, the 39 edges of baseline §3, the reach of every module as in
+   baseline §7, the scope line, no incompleteness line, exit 0, git status unchanged, the same bytes on a second run.
+   Actual: all as expected (15 modules, 39 = 39 edges, reach equal for every module, `src/core` 13 of 14, no
+   incompleteness line, exit 0, status same, cmp byte-identical). Outputs:
+   `process/verification/outputs/T-023/live-depgraph.txt`, `process/verification/outputs/T-023/live-check.txt`.
+4. Live slices. EXECUTED. `npm run -s asdlc -- depgraph --around` with `src/tools/orient.ts`, `src/core/`, `process/`.
+   Expected (LLR-035 oracle): `src/tools` used by `src/cli`; `src/core` and `src/core/lexmap` touched, used by the 11
+   and the 3 modules; `process/` names no module; exit 0 each. Actual: as expected. Output:
+   `process/verification/outputs/T-023/live-around.txt`.
+5. Live pack. EXECUTED. `npm run -s asdlc -- orient --role builder --task T-023 --purpose implement`. Expected: one
+   `depslice` row in the accounting; no "not built yet" notice. Actual: the row
+   `depslice,(asdlc depgraph --around src/ package.json package-lock.json: facts)`, 15 touched modules (`.` named by
+   `package.json`; see LLR-035's correction), no such notice. Output:
+   `process/verification/outputs/T-023/live-orient-depslice.txt`.
+6. D-1 with production dependencies only. EXECUTED. A copy of the tree in a temporary `T-023-omitdev-*` directory
+   (removed): `npm ci --offline`, `npm run build`, `rm -rf node_modules`, `npm ci --omit=dev --offline`, then
+   `node dist/cli/asdlc.js depgraph --around src/core/depgraph.ts --root <repo>`. Expected: no jest, no tsx; the
+   command runs. Actual: jest and tsx absent, typescript present; the slice of `src/core` printed; exit 0. Output:
+   `process/verification/outputs/T-023/omit-dev-run.txt`.
+
+### Requirement results (each by the unit tests in check 1, unless named)
+
+| Obligation | Result | Evidence |
+|---|---|---|
+| LLR-031 files, test files, modules | PASS | `src/core/depgraph.test.ts` (LLR-031 block); `src/tools/depgraph.test.ts` (fixture of LLR-031: 6 modules, 3 test files); check 3 |
+| LLR-032 forms, resolution, counterexamples, template substitutions, non-literal reports | PASS | `src/core/depgraph.test.ts` (resolution table); `src/tools/depgraph.test.ts` (each form, templates, JSX, regex, JSDoc, backtick, bad.ts); check 3 (39 edges, `${sessionId}`/`FAKE_REPLAY`/JSDoc not reported) |
+| LLR-033 chain, cycle, diamond, lower bound | PASS | `src/core/depgraph.test.ts`; check 3 (reach equal to baseline §7) |
+| LLR-034 output, order, scope and incompleteness lines, unknown, empty, unreadable, idempotent, exit 0 | PASS | both test files; check 3 |
+| LLR-035 path naming, slice, outside dependents, incoming non-literal, orient delivery and notices | PASS | both test files; checks 4, 5 |
+| D-1 as corrected (plain string literal only) | PASS | `src/tools/depgraph.test.ts` (`a/backtick.ts`: three `null`, three reports); check 6 |
+| D-3 syntax errors reported and counted | PASS | `src/tools/depgraph.test.ts` ("D-3") |
+| Preservation: other suites, run-role's "already completed" for a repeated builder request | PASS | check 1 (`run-role-restart.test.ts` passes unchanged); `src/tools/depgraph.test.ts` (accounting test) |
+
+Coverage of changed lines (level B) is NOT RUN: no coverage tool runs in this repository yet (T-028). Unreadable-file
+test is skipped when the tests run as root (they did not here).
+
+Not in this run: `README.md` and `template/process/tools/README.md` do not mention `depgraph`; neither is in `Files`.

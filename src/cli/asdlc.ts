@@ -21,6 +21,7 @@ import { pastLimitNoticeOfLock, readLock, releaseLock, renderHolder, renderLockS
 import { stopRun } from '../tools/stop.js';
 import { renderRunRole, runRole } from '../tools/run-role.js';
 import { runGate, runTrace } from '../tools/gate.js';
+import { depgraph, depgraphAround } from '../tools/depgraph.js';
 import { doctor, init, renderDoctor, renderInit } from '../tools/init.js';
 import { orient, renderAccounting, renderOrientation, renderPackContent } from '../tools/orient.js';
 import { parsePurpose, parseRole, PURPOSES, ROLES } from '../core/task.js';
@@ -44,6 +45,8 @@ const USAGE = `Usage:
         evaluates the task against its level; prints and writes process/verification/gate/<T>.md; never moves the task.
         Exit 0; with --enforce, 1 when a finding is not waived. A format problem is "unknown", never a failure.
   asdlc trace --task <T-###> [--root <dir>]          task → test links (level C); writes process/verification/trace/<T>.md
+  asdlc depgraph [--around <path>…] [--root <dir>]  module dependencies and reach of the TypeScript/JavaScript sources, as facts;
+        --around: the modules of the given paths and their direct dependents. Writes nothing; exit 0.
         roles: ${ROLES.join(' ')}
         purposes: ${PURPOSES.join(' ')}
 `;
@@ -139,6 +142,14 @@ async function main(argv: string[]): Promise<number> {
       const o = cmd === 'gate' ? await runGate({ root, task, enforce: rest.includes('--enforce') }) : await runTrace({ root, task });
       (o.code === 2 ? process.stderr : process.stdout).write(o.text);
       return o.code;
+    }
+    case 'depgraph': {
+      // LLR-034, LLR-035: the paths are the words after --around up to the next word that begins with --.
+      const at = rest.indexOf('--around');
+      if (at < 0) { process.stdout.write(await depgraph(root)); return 0; }
+      const end = rest.findIndex((w, i) => i > at && w.startsWith('--'));
+      process.stdout.write((await depgraphAround(root, rest.slice(at + 1, end < 0 ? undefined : end))).text);
+      return 0;
     }
     default:
       process.stderr.write(USAGE);

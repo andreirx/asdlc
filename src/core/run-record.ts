@@ -144,10 +144,13 @@ export function accountingOf(recordText: string): string | undefined {
 
 /**
  * What identifies a run's inputs for "is this the same request" (LLR-008): the accounting rows without the row of
- * the task's `status.md` (tools rewrite that file after every run) and without the total row (it sums that row in).
+ * the task's `status.md` (tools rewrite that file after every run), without the `depslice` row, and without the total
+ * row (it sums those rows in). The dependency slice is computed from the source tree, which a builder's own run
+ * changes; the source tree is not part of a builder's "same request" (T-023, DDD-001 entry of 2026-12-01).
  */
 export function accountingInputs(accounting: string): string {
-  return accounting.split('\n').filter((row) => row !== '' && !/,total,/.test(row) && !/\/status\.md,\d+,[0-9a-f]{64}$/.test(row)).join('\n');
+  return accounting.split('\n').filter((row) => row !== '' && !/,total,/.test(row) && !/\/status\.md,\d+,[0-9a-f]{64}$/.test(row)
+    && !/^[^,]*,[^,]*,[^,]*,depslice,/.test(row)).join('\n');
 }
 
 /** The purpose column of an accounting block (`role,task,purpose,…`); `''` when the run had none. */

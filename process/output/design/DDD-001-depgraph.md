@@ -120,3 +120,23 @@ Decision D-4: the facts handed from `tools` to `core` are plain data defined in 
 The oracles of LLR-031 to LLR-035 and their corrections, as unit tests of `core/depgraph` on plain facts and of
 `tools/depgraph` on `T-023-*` git fixtures; the probe's cases as unit tests of the walk; the live runs of the LLRs,
 stored under `process/verification/outputs/T-023/`; `npm test` and `npm run typecheck`.
+
+## 2026-12-01 — entry (T-023 implement, run T-023-builder-5)
+
+1. **D-1 as corrected by B-T-023-1** (task.md, "the design after challenge and rebuttal"). The sentence of "Details
+   recorded" "A string literal or a no-substitution template is a literal; anything else is non-literal" is replaced:
+   a specifier is literal only when its node is a plain string literal (`ts.isStringLiteral`), in all five positions
+   (import and export declarations, `import x = require(…)`, a type-position `import(…)` whose argument is a literal
+   type holding a string literal, an `import(…)`/`require(…)` call). Any other node there, a backtick template
+   included, gives `specifier: null`, which `core/depgraph` reports with file and line and counts as incomplete.
+   Implemented in `importFactsOf` (`src/tools/depgraph.ts`); tested by `src/tools/depgraph.test.ts` (`a/backtick.ts`).
+2. **One more consequence, found when the suite ran:** the `depslice` item is computed from the source tree, which a
+   builder run changes. In `run-role`'s "is this the same request" comparison (LLR-008, `accountingInputs` in
+   `src/core/run-record.ts`) the item made every finished builder run's next pack new, so a repeated identical request
+   launched a second builder (`src/tools/run-role-restart.test.ts`, "a third call launches nothing", failed). The
+   `depslice` row is now left out of that comparison, as the `status.md` row already is; it stays in the accounting
+   and in the run record. This keeps the rule the ledger states (2026-11-30, correction 8): for a builder, the source
+   tree is not part of "the same request"; a session that wants a builder run after the graph changed uses `--again`.
+   Options considered: (a) leave the row out of the comparison — taken; (b) change the restart test's expectation —
+   rejected, it would give up a preservation duty (HLR-000 invariant 12) that LLR-035's preservation clause keeps;
+   (c) make the slice independent of the tree — not possible, the slice is a fact about the tree.

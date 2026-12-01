@@ -60,7 +60,9 @@ describe('init, doctor, orient on a temporary repository', () => {
     const spec = await orient({ root: repo, role: 'builder', task: 'T-001', purpose: 'specify' });
     const specPaths = spec.files.map((f) => f.path);
     expect(specPaths).toEqual(expect.arrayContaining(['AGENTS.md', 'process/prompts/system.md', 'process/prompts/roles/builder.md', 'process/output/tasks/T-001/task.md', 'process/output/tasks/T-001/status.md', 'process/output/ledger/src.md', 'process/input/procedure.md', 'process/input/hlr/HLR-001-settle.md', 'process/input/conception.md']));
-    expect(spec.missing.map((m) => m.selector)).toEqual(expect.arrayContaining(['llrs', 'depslice', 'hints']));
+    expect(spec.missing.map((m) => m.selector)).toEqual(expect.arrayContaining(['llrs', 'hints']));
+    // T-023 (LLR-035): src/orders.ts is a source file of this git repository, so the dependency slice is delivered
+    expect(spec.files.filter((f) => f.selector === 'depslice').map((f) => f.path)).toEqual(['(asdlc depgraph --around src/orders.ts: facts)']);
     expect(spec.transitions.map((t) => t.to)).toEqual(['specified']);
     expect(spec.bytes).toBe(spec.files.reduce((n, f) => n + f.bytes, 0));
     const text = renderOrientation({ root: repo, role: 'builder', task: 'T-001', purpose: 'specify' }, spec);

@@ -15,3 +15,4 @@ Log:
 - 2026-12-01 stays specified (run T-024-req-verifier-2 through run-role, codex/gpt-6.1-sol: V-req-T-024-2, Result findings, one: REQ-6, a directory scope that contains an irreversible path must propose A; taken; requirements scope frozen; the builder corrects, then the req-verifier)
 - 2026-12-01 stays specified (run T-024-builder-4 through run-role, claude/claude-opus-5-5, purpose specify, after V-req-T-024-2: REQ-6 corrected in LLR-038, builder commit 6abc6a8; bookkeeper, then the req-verifier)
 - 2026-12-01 stays specified, requirements verified (run T-024-req-verifier-3 through run-role, codex/gpt-6.1-sol: V-req-T-024-3, Result verified; bookkeeper, then the builder with purpose design)
+- 2026-12-01 stays specified (run T-024-builder-5 through run-role, claude/claude-opus-5-5, purpose design: DDD-003 with decisions D-1 to D-7, builder commit 7446058; no decision is asked of the manager; bookkeeper, then the challenger and the rebutter)

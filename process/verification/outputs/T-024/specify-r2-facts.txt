@@ -1,0 +1,51 @@
+# T-024 specify round 2 — facts read on 2026-12-01T13:59Z, HEAD f2267a1
+
+## 1. Every task: State, Level, Files
+T-000 | State: accepted | Level: C | Files: template/, process/, AGENTS.md, docs/VISION.md, README.md
+T-001 | State: accepted | Level: C | Files: src/
+T-002 | State: accepted | Level: C | Files: src/, template/
+T-003 | State: accepted | Level: C | Files: src/
+T-004 | State: accepted | Level: C | Files: src/
+T-005 | State: accepted | Level: C | Files: process/prompts/roles/manager.md template/process/prompts/roles/manager.md
+T-006 | State: proposed | Level: B | Files: src/
+T-007 | State: accepted | Level: C | Files: src/
+T-008 | State: accepted | Level: C | Files: src/
+T-009 | State: accepted | Level: C | Files: src/
+T-010 | State: accepted | Level: C | Files: src/
+T-011 | State: proposed | Level: B | Files: src/, process/PROCESS.md, template/process/PROCESS.md, template/process/prompts/roles/manager.md
+T-012 | State: built | Level: C | Files: process/output/tasks/T-012/drafts/
+T-013 | State: accepted | Level: C | Files: src/
+T-014 | State: accepted | Level: C | Files: README.md
+T-015 | State: proposed | Level: B | Files: src/, process/, template/
+T-016 | State: proposed | Level: B | Files: src/, template/
+T-017 | State: proposed | Level: B | Files: src/, template/, process/prompts/
+T-018 | State: proposed | Level: B | Files: src/, process/, template/
+T-019 | State: proposed | Level: B | Files: process/output/sessions/
+T-020 | State: accepted | Level: C | Files: src/
+T-021 | State: accepted | Level: C | Files: src/
+T-022 | State: accepted | Level: C | Files: template/AGENTS.md template/process/tools/README.md process/tools/README.md
+T-023 | State: accepted | Level: B | Files: src/ package.json package-lock.json
+T-024 | State: specified | Level: B | Files: src/
+T-025 | State: proposed | Level: B | Files: src/
+T-026 | State: proposed | Level: B | Files: src/
+T-027 | State: proposed | Level: B | Files: src/
+T-028 | State: proposed | Level: B | Files: src/
+T-029 | State: proposed | Level: B | Files: src/
+T-030 | State: proposed | Level: B | Files: src/
+T-031 | State: proposed | Level: B | Files: src/
+T-032 | State: proposed | Level: B | Files: src/
+T-033 | State: proposed | Level: B | Files: src/
+T-034 | State: proposed | Level: B | Files: src/
+
+## 2. Rules lines naming level (grep -H '^Rules:.*level' process/input/decisions/*.md)
+process/input/decisions/DEC-002-asdlc-level.md:Rules: level T-001 = C, level T-002 = C, level T-003 = C, level T-004 = C, level T-005 = C, level T-007 = C, level T-008 = C, level T-009 = C, level T-010 = C
+process/input/decisions/DEC-019-level-T-013-T-020-T-021.md:Rules: level T-013 = C, level T-020 = C, level T-021 = C
+
+## 3. Source files (LLR-031 extensions) under template/ and process/ (git ls-files --cached --others --exclude-standard)
+(none)
+
+## 4. The Severity row of PROCESS.md §2 (grep -n Severity process/PROCESS.md)
+85:| `input/failure-modes/<module>.md` | `Severity` | level, gate | A–D, one line per failure mode; the worst counts |
+
+## 5. process/input/failure-modes/ (ls)
+README.md

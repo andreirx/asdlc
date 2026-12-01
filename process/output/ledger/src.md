@@ -342,3 +342,13 @@ and what the next session must know.
   file). The gate's fixture proposes D (one file nothing imports), so the existing gate tests should not change.
 - **The check will give real findings** on T-006, T-013, T-020, T-021 (F-030 point 4). A session that sees
   `T-<n>:level` after T-024 lands is seeing that, not a regression.
+
+2026-12-01 (T-024 specify round 2, after V-req-T-024-1). Corrections to the T-024 lines above:
+
+- **The check gives no live finding.** The line above "The check will give real findings on T-006, T-013, T-020,
+  T-021" no longer applies: DEC-019 lowers T-013, T-020, T-021 to C and T-006 is at B. The defect is shown only by
+  the unit fixture.
+- **A new module counts before it exists, a directory does not foresee one.** A file path in `Files` names its
+  directory's module even when that directory is new (LLR-036 correction); a directory path names what is below it
+  when the tool runs. A gate run after the build sees what the builder wrote.
+- **Severity is a lower bound** ("at least X", exact only for A) until the owner approves an entry form (F-031).

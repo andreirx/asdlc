@@ -32,3 +32,25 @@ changed; no test was run against code, because there is no new code.
 
 - The design note (level B: `designed` follows `specified`); the code; the live oracles of LLR-036 to LLR-040, which
   need the tool.
+
+## 2026-12-01 — specify round 2 (run T-024-builder-2, after V-req-T-024-1)
+
+The manager took REQ-1, REQ-2, REQ-4 and REQ-5 whole; REQ-3 (the direction of `levels.md` rule 3) is the owner's, so
+LLR-038 is not changed in this round. Corrections are appended, dated; no published text was rewritten. No code
+changed.
+
+| Finding | Correction | Rule that closes the class |
+|---|---|---|
+| REQ-1 | LLR-036: a non-test source file path names its directory's module even when that module does not exist yet (listed as new, no dependent, no importer); a directory path that names no module now is listed as such and judged again at the next run | a path names the modules it states: a file its directory, a directory what is found below it when the tool runs |
+| REQ-2 | LLR-037: the worst severity read is "at least X" (exact only for A); the first-segment file name is marked provisional (F-029 point 1); F-031 asks the owner for an entry form | a severity is exact only when the tool can establish it read every failure mode's |
+| REQ-4 | LLR-039: live oracle restated after DEC-019 (T-013 lowered by DEC-019; T-006 at B) | — |
+| REQ-5 | LLR-040: live oracle restated (T-013, T-020, T-021 pass through DEC-019; T-006 passes at B; T-000 and T-012 pass at D proposed); the defect stays in the unit fixture | — |
+
+Consequences carried by the corrections and stated in them: LLR-038's oracle "`src/a/x.ts` with `src.md` holding
+`Severity: C`" now gives "at least C" (LLR-037 correction); LLR-038 itself is corrected after the owner's answer to
+REQ-3. F-030 point 4 is settled by DEC-019 and T-006's raise (the gate finds no live defect).
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Facts the corrected live oracles rely on | the commands named in each section of the file | facts recorded | DEC-019 lowers T-013, T-020, T-021 to C; T-006 `Level: B`; no source file under `template/` or `process/`; the `Severity` row is in PROCESS.md §2; no failure-modes file but the README | EXECUTED | `process/verification/outputs/T-024/specify-r2-facts.txt` |
+| Suite, type check | `npm test`, `npm run typecheck` | — | not run: no code changed in this round | NOT RUN | — |

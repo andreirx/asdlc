@@ -1,4 +1,4 @@
-State: revise
+State: built
 Level: B
 Owner: none
 Builder conversation: 67b64569-210e-4740-a54c-336834884811
@@ -17,3 +17,4 @@ Log:
 - 2026-12-01 specified → designed (run T-023-rebutter-1 through run-role, claude/claude-opus-5-5: B-T-023-1 concedes the one challenge of C-T-023-1 with the corrected option; DDD-001 stands with that correction; the human approval of the design is not asked now, DEC-012; the gate does not evaluate designed before T-031; bookkeeper, then the builder with purpose implement)
 - 2026-12-01 designed → built (run T-023-builder-5 through run-role, claude/claude-opus-5-5, purpose implement; builder commit 052bc76; bookkeeper, then the reviewer from the big column)
 - 2026-12-01 built → revise (run T-023-reviewer-1 through run-role, codex/gpt-6.2-astra from the big column: R-T-023-1, Result revise, six changes, all taken whole by the manager, disposition in task.md; first cycle)
+- 2026-12-01 revise → built (run T-023-builder-6 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-023-1; builder commit 53bcea1; bookkeeper, then the re-review)

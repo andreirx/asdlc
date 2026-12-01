@@ -11,12 +11,12 @@
 
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readdir, readFile, realpath, stat } from 'node:fs/promises';
+import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { INPUT_DIR, OUTPUT_DIR, PROMPTS_DIR, REVIEWER_EXCLUDED, REVIEWER_EXCLUDED_DIRS, REVIEWS_DIR, TASKS_DIR, TRANSCRIPTS_DIR, VERIFICATION_DIR, taskDir, transcriptRelPath } from '../core/layout.js';
 import { packWords, neverSees, parsePacks } from '../core/packs.js';
-import { textNamesId } from '../core/gate.js';
+import { textNamesId } from '../core/record.js';
 import { headerList, headerValue, readHeader, UNKNOWN } from '../core/record.js';
 import { legalTransitions, parseStatus, type Level, type Purpose, type Role } from '../core/task.js';
 import { impactFileOf, readImpactFile } from '../core/impact.js';
@@ -193,7 +193,14 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
         const rel = impactFileOf(task);
         const r = await readContained(root, rel);
         if (r.kind === 'outside') { missing.push({ selector: word, note: `${rel} resolves outside the repository — not delivered` }); break; }
-        if (r.kind === 'missing') { missing.push({ selector: word, note: `${rel} not found — \`asdlc impact --task ${task}\` writes it (run-role writes it when it launches a reviewer)` }); break; }
+        if (r.kind === 'missing') {
+          // R-T-025-1, change 2: only a confirmed absence is "not found"; a file that cannot be read is said so.
+          const why = await lstat(resolve(root, rel)).then(() => 'exists', (cause: { code?: unknown; message?: unknown }) => (['ENOENT', 'ENOTDIR'].includes(String(cause.code)) ? undefined : String(cause.message ?? cause).split('\n')[0]));
+          missing.push({ selector: word, note: why === undefined
+            ? `${rel} not found — \`asdlc impact --task ${task}\` writes it (run-role writes it when it launches a reviewer)`
+            : `${rel} could not be read (${why === 'exists' ? 'it exists but cannot be read' : why}) — not delivered` });
+          break;
+        }
         const filesKnown = headerValue(taskHeader, 'Files') !== undefined;
         const current = await currentCandidateOfTask(root, task, filesKnown ? scope : undefined).catch((cause: unknown) => ({ kind: 'failed' as const, reason: cause instanceof Error ? cause.message.split('\n')[0] ?? '' : String(cause) }));
         if (current.kind !== 'known') { missing.push({ selector: word, note: `the current candidate is unknown (${current.reason}) — whether ${rel} is current cannot be told; not delivered` }); break; }

@@ -155,7 +155,11 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
   const statusText = await readOpt(statusPath);
   if (statusText === undefined) return { kind: 'not-launched', reason: `no task record at ${taskDir(task)}/status.md` };
   const status = parseStatus(statusText);
-  const scope = headerList(readHeader((await readOpt(join(root, taskDir(task), 'task.md'))) ?? ''), 'Files');
+  const taskHeader = readHeader((await readOpt(join(root, taskDir(task), 'task.md'))) ?? '');
+  const scope = headerList(taskHeader, 'Files');
+  // R-T-025-1, change 5: a missing Files line stays missing for the judging call, as gate, orient and impact read it;
+  // an empty one (`Files: none`) is the empty scope.
+  const judgingScope = headerValue(taskHeader, 'Files') !== undefined ? scope : undefined;
   if (role === 'manager') return { kind: 'not-launched', reason: 'the manager is the session a human starts; run-role does not launch it' };
   if (role === 'bookkeeper' && !args.run) return { kind: 'not-launched', reason: 'the bookkeeper needs --run <runId>: the run whose transcript it summarizes' };
 
@@ -194,7 +198,7 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
   let treeLine: string | undefined;
   let blankStart: string | undefined; // the warning when a Start commit line with an empty value is met
   if (JUDGING_ROLES.includes(role)) {
-    const c = await currentCandidateOfTask(root, task, scope);
+    const c = await currentCandidateOfTask(root, task, judgingScope);
     // An unreadable start commit: the reviewer's diff is not delivered (LLR-016), so no judging role is launched (LLR-017).
     if (c.unreadableStartCommit !== undefined) return { kind: 'not-launched', reason: `start commit ${c.unreadableStartCommit} is not a commit in this repository (${taskDir(task)}/status.md): the candidate is unknown, so no ${role} is launched. Correct or remove the Start commit line` };
     if (c.kind === 'unknown') return { kind: 'not-launched', reason: `${c.reason} (${taskDir(task)}/runs): the current candidate is unknown, so no ${role} is launched` };
@@ -211,8 +215,18 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
   if (role === 'reviewer' && packWords(parsePacks((await readOpt(join(root, PROMPTS_DIR, 'packs.md'))) ?? ''), role, status.level ?? 'C', args.purpose).includes('impact')) {
     if (args.dryRun) impactLine = `Impact set: not written (dry run); a launch writes ${impactFileOf(task)}.`;
     else {
+      // R-T-025-1, change 5: the new run's lock is taken before the file is written, so a request refused as locked
+      // publishes nothing. An unfinished run's lock was taken before launch.
+      if (!unfinished) {
+        const next = makeRunId(task, role, newestRunNumber(past.names, task, role) + 1);
+        const l = await takeLock(root, next, { owner: owner(next), lengthMs: leaseMs });
+        if (l.kind !== 'taken') return { kind: 'not-launched', reason: `${heldReason(`run ${next}`, l)}. Another run-role call took this run id first; the impact set is not written` };
+        held.push({ name: next, token: l.token });
+      }
       const w = await writeImpact(root, task);
-      impactLine = w === undefined ? `Impact set: not written (no task record).` : `Impact set written: ${w.path} (${w.items === undefined ? 'items unknown' : `${w.items} items`}).`;
+      impactLine = w === undefined ? `Impact set: not written (no task record).`
+        : w.refused !== undefined ? `Impact set: not written: ${w.refused}.`
+        : `Impact set written: ${w.path} (${w.items === undefined ? 'items unknown' : `${w.items} items`}).`;
     }
   }
 
@@ -308,7 +322,7 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
   }
 
   // Locks: one process per run; one builder in the working tree. Both are renewed while the provider runs.
-  if (!unfinished) {
+  if (!unfinished && !held.some((h) => h.name === id)) {
     const l = await takeLock(root, id, { owner: owner(id), lengthMs: leaseMs });
     if (l.kind !== 'taken') return { kind: 'not-launched', reason: `${heldReason(`run ${id}`, l)}. Another run-role call took this run id first` };
     held.push({ name: id, token: l.token });

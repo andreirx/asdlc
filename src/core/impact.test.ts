@@ -187,3 +187,30 @@ describe('LLR-043: ids, the file, the hints item', () => {
     expect(readImpactFile(r.text).candidate).toBeUndefined();
   });
 });
+
+describe('R-T-025-1, change 2: unreadable is never absent', () => {
+  it('an unreadable finding, an unlisted findings folder and a changed file whose existence cannot be checked are listed under "Not read"; definite items stand', () => {
+    const r = computeImpact(input({
+      findings: [{ path: 'process/output/findings/F-001.md', text: 'Task: T-9\nStatus: open\n\n# One\n' }, { path: 'process/output/findings/F-002.md', unreadable: 'EACCES: permission denied' }],
+      findingsUnlisted: 'EIO: i/o error',
+      change: { kind: 'known', files: [present('src/a/x.ts'), { path: 'src/d/y.ts', exists: true, existsUnknown: 'EACCES: permission denied' }] },
+    }));
+    expect(r.text).toContain('Not read (the items they could give may be missing):');
+    expect(r.text).toContain('- process/output/findings/: could not be listed (EIO: i/o error); a related finding may be missing');
+    expect(r.text).toContain('- process/output/findings/F-002.md: could not be read (EACCES: permission denied); whether it is a related open finding cannot be told');
+    expect(r.text).toContain('- src/d/y.ts: whether it still exists could not be checked (EACCES: permission denied); taken as present');
+    expect((r.items ?? []).filter((x) => x.kind === 'finding').map((x) => x.line)).toEqual(['finding F-001 (process/output/findings/F-001.md): One — names T-9']);
+    expect(ofKind(input(), 'finding')).toEqual([]);
+    expect(computeImpact(input()).text).not.toContain('Not read');
+  });
+  it('a related finding whose Status reads unknown may be open: an item with "Status could not be read"', () => {
+    const f = [{ path: 'process/output/findings/F-007.md', text: 'Task: T-9\nStatus: unknown\n\n# Seven\n' }];
+    expect(ofKind(input({ findings: f }), 'finding')).toEqual(['finding F-007 (process/output/findings/F-007.md): Seven — names T-9; Status could not be read']);
+  });
+  it('an unreadable failure-modes file is an item with its reason, not "no failure-modes file"', () => {
+    const i = input({ failureModes: new Map([['process/input/failure-modes/src.md', { kind: 'unreadable', reason: 'EACCES: permission denied' }]]) });
+    expect(ofKind(i, 'failure modes')).toEqual(['failure modes process/input/failure-modes/src.md (for src/a): could not be read (EACCES: permission denied); read the modes this change bears on']);
+    expect(computeImpact(i).text).not.toContain('No failure-modes file for src/a');
+  });
+});
+

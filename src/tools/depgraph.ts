@@ -14,6 +14,7 @@ import { readFile, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import type * as TS from 'typescript';
+import { REVIEWER_EXCLUDED } from '../core/layout.js';
 import { hasSourceExtension, isTestFile, renderAround, renderDepgraph, type AroundPath, type AroundResult, type ImportFact, type SourceFacts } from '../core/depgraph.js';
 
 const execFileAsync = promisify(execFile);
@@ -171,6 +172,9 @@ export async function readTestFacts(root: string, testFiles: readonly string[]):
     let real: string;
     try { real = await realpath(join(root, path)); } catch (cause) { unreadable.push({ path, reason: readReason(cause) }); continue; }
     if (!inside(realRoot, real)) { unreadable.push({ path, reason: 'it resolves outside the repository; not read' }); continue; }
+    // A test's text reaches the reviewer (its requirement ids): never through a link into what a reviewer never receives.
+    const relReal = relative(realRoot, real).split(sep).join('/');
+    if (REVIEWER_EXCLUDED.test(relReal)) { unreadable.push({ path, reason: `it resolves to ${relReal}, a folder a reviewer never receives; not read` }); continue; }
     try { texts.set(path, await readFile(real, 'utf-8')); }
     catch (cause) { unreadable.push({ path, reason: readReason(cause) }); }
   }

@@ -149,8 +149,10 @@ async function main(argv: string[]): Promise<number> {
     case 'impact': {
       const task = flag(rest, '--task');
       if (!task) { process.stderr.write(USAGE); return 2; }
+      // R-T-025-1, change 7: standard output is the impact file's bytes; the location and any refusal go to standard error.
       const o = await runImpact({ root, task });
-      (o.code === 2 ? process.stderr : process.stdout).write(o.text);
+      process.stdout.write(o.text);
+      process.stderr.write(o.note);
       return o.code;
     }
     case 'depgraph': {

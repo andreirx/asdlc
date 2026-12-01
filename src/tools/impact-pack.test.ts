@@ -12,6 +12,7 @@ import { RunStatus } from '../core/run-record.js';
 import { candidateOfTask } from './candidate.js';
 import { init } from './init.js';
 import { orient } from './orient.js';
+import { releaseLock, takeLock } from './lock.js';
 import { runRole, type RunRoleOutcome } from './run-role.js';
 import { writeFixtureAssignments } from './test-fixtures.js';
 
@@ -105,4 +106,36 @@ describe('LLR-044: the impact set in the reviewer\'s pack (T-025)', () => {
     await runRole({ root: repo, role: 'trace-verifier', task: 'T-C' }, deps());
     expect(await exists(IMPACT)).toBe(false);
   });
+
+  it('R-T-025-1 change 5: a task.md with no Files line launches no reviewer (the candidate is unknown, as orient and impact read it)', async () => {
+    await write('process/output/tasks/T-C/task.md', '# T-C\n\nHLR: HLR-000\n\nAcceptance: x is 2.\n');
+    const o = await runRole({ root: repo, role: 'reviewer', task: 'T-C' }, deps());
+    expect(o).toMatchObject({ kind: 'not-launched', reason: expect.stringContaining('no readable Files') });
+    expect(codex.calls).toHaveLength(0);
+    expect(await exists(IMPACT)).toBe(false);
+  });
+
+  it('R-T-025-1 change 5: when the next run\'s lock is held and no launch record exists, the request is locked and the impact file is left as it was', async () => {
+    await write(IMPACT, 'the impact file of an earlier launch\n');
+    const l = await takeLock(repo, 'T-C-reviewer-1', { owner: 'a run-role that stopped before its launch record', lengthMs: 60_000 });
+    if (l.kind !== 'taken') throw new Error('fixture lock not taken');
+    const o = await runRole({ root: repo, role: 'reviewer', task: 'T-C' }, deps());
+    expect(o).toMatchObject({ kind: 'not-launched', reason: expect.stringContaining('the impact set is not written') });
+    expect(await read(IMPACT)).toBe('the impact file of an earlier launch\n');
+    expect(codex.calls).toHaveLength(0);
+    await releaseLock(repo, 'T-C-reviewer-1', l.token);
+  });
+
+  it('R-T-025-1 change 4 (F-033): a completed review asked again without --again is "already completed": one provider call, the impact file unchanged', async () => {
+    // the change shares an identifier ("impact") with the reviewer's own run record (its accounting row names the impact file)
+    await write('src/a/x.ts', 'export const impact = 2;\n');
+    ran(await runRole({ root: repo, role: 'builder', task: 'T-C', purpose: 'implement' }, deps()));
+    ran(await runRole({ root: repo, role: 'reviewer', task: 'T-C' }, deps()));
+    const before = await read(IMPACT);
+    const again = await runRole({ root: repo, role: 'reviewer', task: 'T-C' }, deps());
+    expect(again).toMatchObject({ kind: 'not-launched', reason: expect.stringContaining('already completed') });
+    expect(codex.calls).toHaveLength(1);
+    expect(await read(IMPACT)).toBe(before);
+  });
 });
+

@@ -83,3 +83,10 @@ export function headerList(header: RecordHeader, key: string): string[] {
   if (v === undefined || v.toLowerCase() === 'none') return [];
   return v.split(/[,\s]+/).map((s) => s.trim()).filter((s) => s.length > 0);
 }
+
+const escRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/**
+ * Does `text` name `id` as a whole token? `T-9` in "merge of T-9." yes; in `T-90`, `T-9:trace` or `T-9.1` no. One rule
+ * for every reader of prose ids: the gate (decisions, waivers), `orient` (decisions), `impact` (findings).
+ */
+export const textNamesId = (text: string, id: string): boolean => new RegExp(`(?<![\\w:/.-])${escRe(id)}(?![\\w:/-]|\\.\\w)`).test(text);

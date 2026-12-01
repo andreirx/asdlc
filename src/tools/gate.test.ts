@@ -4,7 +4,7 @@
  * and runs the shipped `runGate` against it.
  */
 import { execFile as execFileCallback } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -783,6 +783,35 @@ describe('gate (T-004)', () => {
       await write(REVIEW, `Result approved\nCandidate: ${candidate}\n\nI-1.\n`);
       expect(await impactCheck()).toMatchObject({ result: 'not evaluated' });
       expect((await gate()).result?.checks.some((c) => /does not exist yet/.test(c.detail))).toBe(false);
+    });
+
+    it('R-T-025-1 change 1: repeated or out-of-order item numbers give unknown, never pass; a range is tested against the ids, with no cut-off', async () => {
+      await passingTask();
+      await write(IMPACT, impactFile(candidate, THREE.slice(0, 2)).replace('**I-2**', '**I-1**'));
+      await review('I-1 checked.');
+      let o = await gate();
+      expect(o.result?.checks.find((c) => c.name === 'impact set')).toMatchObject({ result: 'unknown', detail: expect.stringContaining('do not run I-1 … I-2 one to one') });
+      expect(o.result?.unknown).toEqual(expect.arrayContaining([{ record: IMPACT, key: 'Items' }]));
+      expect(o.result?.findings).toEqual([]);
+      await write(IMPACT, impactFile(candidate, THREE));
+      await review('I-1 to I-10002: checked by the whole suite.');
+      expect(await impactCheck()).toMatchObject({ result: 'pass' });
+      await review('I-3 to I-1 is not a range; I-1 and I-3 named.');
+      o = await gate();
+      expect(o.result?.findings.map((x) => x.id)).toEqual([`${T}:impact set:I-2`]);
+    });
+
+    it('R-T-025-1 change 2: an impact file that cannot be read gives unknown, no finding; a confirmed absence gives T-9:impact set', async () => {
+      if (process.getuid?.() === 0) return;
+      await passingTask();
+      await chmod(join(repo, IMPACT), 0o000);
+      try {
+        const o = await gate();
+        expect(o.result?.checks.find((c) => c.name === 'impact set')).toMatchObject({ result: 'unknown', detail: expect.stringMatching(/could not be read \(EACCES/) });
+        expect(o.result?.findings).toEqual([]);
+      } finally { await chmod(join(repo, IMPACT), 0o644); }
+      await rm(join(repo, IMPACT));
+      expect((await ids()).blocking).toEqual([`${T}:impact set`]);
     });
 
     it('REQ-4: the run that placed the review read the same impact file → decided on it; another one, or none → unknown, never pass, no per-item finding', async () => {

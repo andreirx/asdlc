@@ -25,7 +25,7 @@ import { createHash } from 'node:crypto';
 import { sourceName, type CandidateSource } from './candidate.js';
 import { impactFileOf, readImpactFile } from './impact.js';
 import { accountingOf } from './run-record.js';
-import { headerList, headerValue, readHeader } from './record.js';
+import { headerList, headerValue, readHeader, textNamesId } from './record.js';
 import { BLANK_START_COMMIT, legalTransitions, TRANSITIONS, type Level, type State } from './task.js';
 
 export type CheckResult = 'pass' | 'finding' | 'unknown' | 'pending' | 'not evaluated';
@@ -94,8 +94,11 @@ export interface GateFacts {
   readonly inputChanges: readonly InputChange[] | undefined;
   readonly decisions: readonly RecordText[];
   readonly waivers: readonly RecordText[];
-  /** `process/verification/trace/<T>-impact.md` (LLR-043); absent when the file is not there. */
-  readonly impact?: RecordText | undefined;
+  /**
+   * `process/verification/trace/<T>-impact.md` (LLR-043): its text, or why it could not be read; `undefined` only when
+   * the file is confirmed absent (R-T-025-1, change 2).
+   */
+  readonly impact?: RecordText | { readonly path: string; readonly unreadable: string } | undefined;
 }
 
 export interface InputChange { readonly path: string; readonly how: string }
@@ -144,9 +147,6 @@ export function reached(state: State, target: State, level: Level): boolean {
 const idOf = (path: string): string => (path.split('/').pop() ?? path).replace(/\.md$/, '');
 /** The number a record's file name ends with (`R-T-9-10.md` → 10): the newest of a kind is the highest. */
 const recordNumber = (path: string): number => Number(/-(\d+)\.md$/.exec(path)?.[1] ?? Number.NaN);
-const escRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** Does `text` name `id` as a whole token? `T-9` in "merge of T-9." yes; in `T-90`, `T-9:trace` or `T-9.1` no. */
-export const textNamesId = (text: string, id: string): boolean => new RegExp(`(?<![\\w:/.-])${escRe(id)}(?![\\w:/-]|\\.\\w)`).test(text);
 /** The verdict word of a `Result` value: its first word, lower case (`Approved.` → `approved`). */
 const resultWord = (v: string | undefined): string | undefined => /^[a-z]+/.exec((v ?? '').trim().toLowerCase())?.[0];
 const llrIdOf = (path: string): string => /^(LLR-\d+)/.exec(path.split('/').pop() ?? '')?.[1] ?? idOf(path);
@@ -399,8 +399,10 @@ export function evaluateGate(f: GateFacts): GateResult {
       find(name, 'reviewed', `no impact set for the current candidate (${path} absent): ${approved.path} cannot be shown to address it`);
       check(name, 'reviewed', 'finding', `${path} absent`); return;
     }
-    const file = readImpactFile(f.impact.text);
-    const named = headerValue(head(f.impact), 'Candidate');
+    if (!('text' in f.impact)) { check(name, 'reviewed', 'unknown', `${path} could not be read (${f.impact.unreadable})`); return; }
+    const impact = f.impact;
+    const file = readImpactFile(impact.text);
+    const named = headerValue(head(impact), 'Candidate');
     if (file.candidate === undefined) { unknown.push({ record: path, key: 'Candidate' }); check(name, 'reviewed', 'unknown', `${path} gives no readable Candidate`); return; }
     if (file.candidate !== f.currentCandidate) {
       stale.push(`${path} (names ${named})`);
@@ -410,6 +412,10 @@ export function evaluateGate(f: GateFacts): GateResult {
     if (file.items === undefined) { unknown.push({ record: path, key: 'Items' }); check(name, 'reviewed', 'unknown', `${path} gives no readable Items`); return; }
     if (file.items === 'unknown') { check(name, 'reviewed', 'unknown', `the impact set is unknown: ${file.unknownReason ?? 'the file gives no reason'}`); return; }
     if (file.ids.length !== file.items) { unknown.push({ record: path, key: 'Items' }); check(name, 'reviewed', 'unknown', `${path} says Items: ${file.items} and holds ${file.ids.length} item line(s)`); return; }
+    // R-T-025-1, change 1: an id names one item only when the ids run I-1 … I-N, each once (LLR-043). A repeated, missing
+    // or out-of-order number makes the list unreadable as written: unknown, never a pass or a finding against the review.
+    const wrong = file.ids.findIndex((it, i) => it.n !== i + 1);
+    if (wrong >= 0) { unknown.push({ record: path, key: 'Items' }); check(name, 'reviewed', 'unknown', `${path}: item line ${wrong + 1} is numbered I-${file.ids[wrong]!.n}; the ids do not run I-1 … I-${file.items} one to one`); return; }
     // Which impact file the deciding review's run read (the correction of LLR-045): from its accounting block.
     const placer = f.runs.find((run) => placedRecord(run.text) === approved.path);
     const accounting = placer !== undefined ? accountingOf(placer.text) : undefined;
@@ -418,12 +424,12 @@ export function evaluateGate(f: GateFacts): GateResult {
       const rid = idOf(placer.path);
       if (rows.length === 0) { check(name, 'reviewed', 'unknown', `the deciding review's run ${rid} was given no impact set`); return; }
       const read = rows[rows.length - 1]![rows[rows.length - 1]!.length - 1] ?? '';
-      const now = createHash('sha256').update(f.impact.text).digest('hex');
+      const now = createHash('sha256').update(impact.text).digest('hex');
       if (read !== now) { check(name, 'reviewed', 'unknown', `the deciding review's run ${rid} read another impact file (sha256 ${read}; now ${now}): whether it names every item of the current one cannot be told; run the reviewer again`); return; }
     }
     if (file.items === 0) { check(name, 'reviewed', 'pass', 'the impact set has no item'); return; }
     const reviewNames = idsNamedBy(approved.text);
-    const missing = file.ids.filter((it) => !reviewNames.has(it.n));
+    const missing = file.ids.filter((it) => !reviewNames(it.n));
     if (missing.length === 0) { check(name, 'reviewed', 'pass', `${approved.path} names all ${file.items} items of ${path}`); return; }
     for (const it of missing) find(`${name}:I-${it.n}`, 'reviewed', `${approved.path} does not name impact-set item I-${it.n} (${it.line})`);
     check(name, 'reviewed', 'finding', `not named by ${approved.path}: ${missing.map((it) => `I-${it.n}`).join(', ')}`);
@@ -502,14 +508,16 @@ export function evaluateGate(f: GateFacts): GateResult {
  * The impact-set item ids a review names (LLR-045): `I-n` as a whole id (not after a letter, a digit or `-`, not
  * followed by a digit), and every id of a range `I-a` … `I-b` joined by `to`, `through`, `-`, `–`, `—`, `…`, `...` or `..`.
  */
-export function idsNamedBy(text: string): Set<number> {
-  const out = new Set<number>();
+export function idsNamedBy(text: string): (n: number) => boolean {
+  const singles = new Set<number>();
+  const ranges: [number, number][] = [];
+  // Each range is kept as its bounds and tested against the actual ids (R-T-025-1, change 1): no cut-off, no loop.
   for (const m of text.matchAll(/(?<![A-Za-z0-9-])I-(\d+)\s*(?:to|through|\.\.\.|\.\.|…|–|—|-)\s*I-(\d+)(?!\d)/g)) {
     const a = Number(m[1]); const b = Number(m[2]);
-    if (a <= b && b - a <= 10_000) for (let n = a; n <= b; n += 1) out.add(n);
+    if (a <= b) ranges.push([a, b]);
   }
-  for (const m of text.matchAll(/(?<![A-Za-z0-9-])I-(\d+)(?!\d)/g)) out.add(Number(m[1]));
-  return out;
+  for (const m of text.matchAll(/(?<![A-Za-z0-9-])I-(\d+)(?!\d)/g)) singles.add(Number(m[1]));
+  return (n: number): boolean => singles.has(n) || ranges.some(([a, b]) => a <= n && n <= b);
 }
 
 /** A finding `--enforce` counts: not waived, and not named by a waiver that could not be read. */

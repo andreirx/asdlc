@@ -26,8 +26,8 @@ import { execFile } from 'node:child_process';
 import { REVIEWER_EXCLUDED, TRANSCRIPTS_DIR } from '../../core/layout.js';
 export { REVIEWER_EXCLUDED };
 import { createHash } from 'node:crypto';
-import { readFile, readdir, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { readFile, readdir, realpath, stat } from 'node:fs/promises';
+import { isAbsolute, join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import {
   buildLexmap,
@@ -58,6 +58,12 @@ export interface WorkingTreeReadParams {
   readonly includeTrail?: boolean;
   /** Paths left out of the read (after git's own ignore rules). The reviewer's hints exclude what it must never see. */
   readonly exclude?: RegExp;
+  /**
+   * Read a file only through its real path, and only when that path is inside `targetDir` and, relative to it, not
+   * matched by `exclude`: a symbolic link that leaves the repository or points into an excluded folder is skipped as
+   * unreadable (`impact`, R-T-025-1 change 3). Absent or false: files are read by their listed path, as before.
+   */
+  readonly resolvedWithin?: boolean;
 }
 
 export const DEFAULT_WORKING_TREE_PARAMS: WorkingTreeReadParams = { maxFileBytes: 2_000_000 };
@@ -111,6 +117,15 @@ function isBinary(bytes: Buffer): boolean {
 }
 
 async function readTextFiles(targetDir: string, paths: readonly string[], params: WorkingTreeReadParams): Promise<WorkingTreeRead> {
+  const realTarget = params.resolvedWithin ? await realpath(targetDir) : undefined;
+  /** The path to read, or `undefined` when `resolvedWithin` refuses it. */
+  const readable = async (full: string): Promise<string | undefined> => {
+    if (realTarget === undefined) return full;
+    const real = await realpath(full);
+    const rel = relative(realTarget, real);
+    if (rel === '' || isAbsolute(rel) || rel === '..' || rel.startsWith(`..${sep}`)) return undefined;
+    return params.exclude?.test(rel.split(sep).join('/')) ? undefined : real;
+  };
   const files: SourceFile[] = [];
   const skipped = { binary: 0, large: 0, unreadable: 0 };
   let bytes = 0;
@@ -120,8 +135,9 @@ async function readTextFiles(targetDir: string, paths: readonly string[], params
   for (let i = 0; i < paths.length; i += batch) {
     const slice = paths.slice(i, i + batch);
     const results = await Promise.all(slice.map(async (path): Promise<{ path: string; outcome: 'large' | 'unreadable' } | { path: string; outcome: 'read'; bytes: Buffer }> => {
-      const full = join(targetDir, path);
       try {
+        const full = await readable(join(targetDir, path));
+        if (full === undefined) return { path, outcome: 'unreadable' };
         const info = await stat(full);
         if (!info.isFile()) return { path, outcome: 'unreadable' };
         if (info.size > params.maxFileBytes) return { path, outcome: 'large' };

@@ -12,9 +12,8 @@
  */
 
 import { buildGraph, byString, graphModuleOf, hasSourceExtension, incompleteItemCount, isRelativeSpecifier, isTestFile, reachOf, resolveRelative, SCOPE, type DepGraph, type ImportFact, type SourceFacts } from './depgraph.js';
-import { textNamesId } from './gate.js';
 import { INPUT_DIR, LOCAL_DIR, OUTPUT_DIR, VERIFICATION_DIR } from './layout.js';
-import { headerValue, readHeader } from './record.js';
+import { headerValue, readHeader, textNamesId } from './record.js';
 
 /** Where the impact set of a task is written; the `impact` selector of `packs.md` reads it. */
 export const impactFileOf = (task: string): string => `${VERIFICATION_DIR}/trace/${task}-impact.md`;
@@ -34,8 +33,14 @@ export function failureModesFileOf(module: string): string | undefined {
   return `${INPUT_DIR}/failure-modes/${module.split('/')[0]}.md`;
 }
 
-/** A changed file (LLR-041). `exists`: the file is in the working tree now (false: deleted since the baseline). */
-export interface ChangedFile { readonly path: string; readonly exists: boolean }
+/**
+ * A changed file (LLR-041). `exists`: the file is in the working tree now (false: deleted since the baseline).
+ * `existsUnknown`: whether it exists could not be checked (the reason); it is taken as present and listed as not read.
+ */
+export interface ChangedFile { readonly path: string; readonly exists: boolean; readonly existsUnknown?: string }
+
+/** A finding file as `tools/impact` found it: its text, or why it could not be read (never taken as absent). */
+export type FindingInput = { readonly path: string; readonly text: string } | { readonly path: string; readonly unreadable: string };
 export type ChangedKind = 'source' | 'test' | 'other';
 
 /** LLR-041: a source file (a source extension, not a test file), a test file, or any other file. */
@@ -76,7 +81,9 @@ export interface ImpactInput {
   readonly change: { readonly kind: 'known'; readonly files: readonly ChangedFile[] } | { readonly kind: 'unknown'; readonly reason: string };
   readonly source: SourceFacts;
   readonly tests: TestFactsInput;
-  readonly findings: readonly { readonly path: string; readonly text: string }[];
+  readonly findings: readonly FindingInput[];
+  /** Why `process/output/findings/` could not be listed; `undefined` when it was listed or is absent. */
+  readonly findingsUnlisted?: string;
   /** Keyed by the file `failureModesFileOf` names; a file not in the map is taken as absent. */
   readonly failureModes: ReadonlyMap<string, FailureModesState>;
   readonly hints: HintsInput;
@@ -264,7 +271,10 @@ export function computeImpact(input: ImpactInput): Impact {
   // 5. findings
   const findings = [...input.findings].sort((a, b) => findingNumber(a.path) - findingNumber(b.path) || byString(a.path, b.path));
   for (const f of findings) {
-    const status = headerValue(readHeader(f.text), 'Status');
+    if (!('text' in f)) continue; // listed under "Not read" below
+    const raw = headerValue(readHeader(f.text), 'Status');
+    // R-T-025-1, change 2: `unknown` is how a record says a key could not be had (PROCESS.md §2): the finding may be open.
+    const status = raw === undefined || /^unknown$/i.test(raw) ? undefined : raw;
     if (status !== undefined && !/^open\b/i.test(status)) continue;
     const why: string[] = [];
     if (textNamesId(f.text, input.task)) why.push(`names ${input.task}`);
@@ -289,6 +299,12 @@ export function computeImpact(input: ImpactInput): Impact {
       })];
   const incomplete = incompleteItemCount(graph);
   const limits = limitLines(graph);
+  // R-T-025-1, change 2: what could not be read is listed with its reason, never taken as absent; definite items stand.
+  const notRead = [
+    ...(input.findingsUnlisted !== undefined ? [`- ${OUTPUT_DIR}/findings/: could not be listed (${input.findingsUnlisted}); a related finding may be missing`] : []),
+    ...findings.filter((f): f is Extract<FindingInput, { unreadable: string }> => 'unreadable' in f).map((f) => `- ${f.path}: could not be read (${f.unreadable}); whether it is a related open finding cannot be told`),
+    ...files.filter((f) => f.existsUnknown !== undefined).map((f) => `- ${f.path}: whether it still exists could not be checked (${f.existsUnknown}); taken as present`),
+  ];
   const factLines = [
     `Facts: read from git and from the import statements of the source and test files (${plural(graph.readFileCount, 'source file', 'source files')}, ${plural(input.tests.texts.size, 'test file', 'test files')} read). ${SCOPE}`,
     ...(incomplete > 0 ? [`Incomplete: ${plural(incomplete, 'import or file', 'imports or files')} of the repository could not be resolved (listed below); a dependent or a linked test may be missing.`] : []),
@@ -297,6 +313,7 @@ export function computeImpact(input: ImpactInput): Impact {
     '',
     `Limits of the graph (imports or files that can hide an edge or a linked test)${limits.length === 0 ? ': none' : ':'}`,
     ...limits,
+    ...(notRead.length > 0 ? ['', 'Not read (the items they could give may be missing):', ...notRead] : []),
     ...(unknownTests.length > 0 ? ['', `Linked tests may be incomplete: ${plural(unknownTests.length, 'test file', 'test files')} could not be read, parsed or resolved (${unknownTests.join(', ')}).`] : []),
     ...(fmLines.length > 0 ? ['', ...fmLines] : []),
   ];

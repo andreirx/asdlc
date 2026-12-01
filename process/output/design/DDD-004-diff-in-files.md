@@ -128,3 +128,26 @@ The oracles of LLR-046, in `src/tools/orientation.test.ts` (new cases); the thre
 `src/tools/start-commit.test.ts` (once F-036 is decided); the whole suite (`npm test`), `npm run build`; the packs
 inspection; the live `orient --role reviewer --task T-024` with its size, stored under
 `process/verification/outputs/T-035/`.
+
+## 2026-12-01 — entry (T-035 implement, run T-035-builder-3): D-2 as corrected by C-T-035-1 and B-T-035-1
+
+Decision D-2' (replaces D-2): the untracked half uses `inFilesScope` for the scope, and its inline copy is gone. It also
+leaves out every task's `status.md`, in scoped mode and in fallback mode. The path test is `TASK_STATUS_FILE` in
+`tools/orient`. It is built from `TASKS_DIR`, beside the tracked half's `:(exclude,glob)<TASKS_DIR>/*/status.md`, so
+the two halves leave out the same set: one path segment between `tasks/` and `/status.md`. `core/layout` does not
+change.
+
+Replaced: the claim under "Details recorded, not decisions" that "The exclusions … stay on the listing call, so an
+excluded name is never kept". That holds for the tracked half only. The untracked half never passes through the
+listing call; `TASK_STATUS_FILE` and `REVIEWER_EXCLUDED` exclude its files.
+
+Added to "State and failure cases":
+
+| Case | Result |
+|---|---|
+| an untracked task `status.md` under `Files` | not in the diff; another untracked file under the same path is |
+| an untracked task `status.md`, no path in `Files` | not in the diff (fallback) |
+
+What was built, and where: `trackedDiffInFiles` (D-1), `gitDiff`, `TASK_STATUS_FILE`, all private in
+`src/tools/orient.ts`; the `diff` case uses them with the words of D-4. The checks are in
+`src/tools/orientation.test.ts` (describe "T-035: …") and in `src/tools/start-commit.test.ts` (D-3).

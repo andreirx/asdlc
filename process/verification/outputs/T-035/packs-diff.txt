@@ -1,0 +1,2 @@
+$ diff process/prompts/packs.md template/process/prompts/packs.md
+exit 0

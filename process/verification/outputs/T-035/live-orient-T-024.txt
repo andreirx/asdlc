@@ -1,0 +1,45 @@
+# T-035 live: the reviewer's pack of T-024 after the change, 2026-12-01T16:24:03Z, HEAD e460702640809d5fcbf8a93e28fd870d0110aebf plus the uncommitted T-035 change
+Provider limit refused at T-024-reviewer-3: 1048576 characters (actual 1085627).
+
+$ npm run asdlc -- orient --role reviewer --task T-024
+Role reviewer · task T-024 · state built · level B
+
+Pack (15 files, 410,811 bytes) — context accounting (PROCESS.md §8: run-role stores it in the run record; a manager session copies it into its own summary):
+```csv
+role,task,purpose,selector,path,bytes,sha256
+reviewer,T-024,,entry,AGENTS.md,4168,b29349cccb6ecc3333105e5adbda7bc26b761d5cbc8a7ea1ff15c8313de8e387
+reviewer,T-024,,rules,process/prompts/system.md,29903,3773a2691071f7bae230acdaec11fc25412943a465ea586e3c2c6af2c75776e3
+reviewer,T-024,,role,process/prompts/roles/reviewer.md,2667,830654976f47739171c08e3443576f924413535564a7ff33605d16a4eba7ed6a
+reviewer,T-024,,diff,"(git diff 1a1b4e0037b0c505bde591d55e9c9fcc46ee1cd1 (the task's start commit) in the task's Files + untracked in Files; session summaries, task status files and local state excluded)",252884,7d724d5ac4498daba91a00000ce584eafad6c45122fecd8fbbf7d539009c1bfc
+reviewer,T-024,,report,process/output/tasks/T-024/build-progress.md,16894,609a999562846f3c6db32413f1d829f7bf0decb4f4b8b3c8d3c2109843ccbd56
+reviewer,T-024,,task,process/output/tasks/T-024/task.md,5269,4bd66aaac953296de81952c8f334a68a7b3560c17510c7713dc59ddf41b9abe8
+reviewer,T-024,,task,process/output/tasks/T-024/status.md,4634,7b144b93c7181a6c7faa46483b823953cd7834c679b169abfabf19237e02f9fc
+reviewer,T-024,,hlrs,process/input/hlr/HLR-000-asdlc.md,17236,2614fd8d2ed1a8123b70bdad3e06e0a19ca64aa30a137f2ed8baf76895f068b1
+reviewer,T-024,,llrs,process/output/llr/LLR-036.md,5600,eb7f5107d0f97ca3875c596d9ba3d9f610841ccb72c9d130fbe9f8daf4c21298
+reviewer,T-024,,llrs,process/output/llr/LLR-037.md,11239,a5f3ffc837287a2c3f094ea3794981f7fb10f9c8659393199613b3901b6d3aa3
+reviewer,T-024,,llrs,process/output/llr/LLR-038.md,10912,c21da16eb5a937cc111d39d6f3a0ef10d3a69e4fd208336324036629e22a22c8
+reviewer,T-024,,llrs,process/output/llr/LLR-039.md,7021,eb4af9c0fff6e8c1232485575af3ea72674be9c064417f72d5b4bc8823c31349
+reviewer,T-024,,llrs,process/output/llr/LLR-040.md,6694,284752a756195db90b0ed423b9a15339b6365053b4047714dcc157177bb29207
+reviewer,T-024,,impact,process/verification/trace/T-024-impact.md,16425,39bbb09a9fa01e2b85684207a1ed7928ad5d5e9ba567d57293f7e89f42d4362d
+reviewer,T-024,,design,process/output/design/DDD-003-level.md,19265,64c5f54c93e0ac2622fb662bfec3f5e4b44f810909704b0d6be43ae659298de4
+reviewer,T-024,,total,15 files,410811,
+```
+
+Not resolved (reported, not an error):
+  impact: process/verification/trace/T-024-impact.md is delivered as last written; it is recomputed at each reviewer launch by run-role, or by `asdlc impact --task T-024`
+  failure-modes: process/input/failure-modes/src.md not found
+
+Never in this pack: the builder's transcript or reasoning; the build run's summary
+
+Legal next transitions:
+  → reviewed: review record for the current candidate with Result approved, independent as the level requires, addressing every impact-set item (D: a sampled note by the manager)
+  → revise: a review or verification record with revise or findings
+exit 0
+
+$ npm run asdlc -- orient --role reviewer --task T-024 --content | wc -c   (the delivered files themselves, bytes)
+  412631
+$ … --content | wc -m   (characters, UTF-8 locale)
+  411656
+
+$ git diff --no-color 1a1b4e0 -- src/ | wc -c   (the tracked change of src/ since T-024 start commit)
+  252884

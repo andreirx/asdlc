@@ -1,0 +1,18 @@
+$ npm run asdlc -- doctor
+asdlc doctor — /Users/apple/Documents/APLICATII BIJUTERIE/asdlc
+  ok   AGENTS.md present
+  ok   process/PROCESS.md present
+  ok   process/prompts/system.md present
+  ok   process/prompts/packs.md present
+  ok   process/VERSION present
+  ok   AGENTS.md is 65 lines (limit 120)
+  ok   input/hlr filled
+  ok   input/levels.md filled
+  ok   .gitignore ignores process/.local/
+  ok   no JSON or YAML under process/
+  gap  1 of 11 prompts differ from their recorded digests (edited locally, or VERSION is stale)
+  gap  input/conception.md is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/assignments.md is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/procedure.md is still the skeleton — the human writes it, or says it and the manager places it
+4 gaps — reported, nothing stops.
+exit 0

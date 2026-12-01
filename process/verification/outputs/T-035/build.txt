@@ -1,0 +1,9 @@
+$ npm run build
+
+> asdlc@0.1.0 build
+> tsc
+
+exit 0
+
+$ npx tsc --noEmit -p .
+exit 0

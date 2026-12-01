@@ -64,3 +64,50 @@ This run writes the design note of T-035. No code changed.
 ## Not run
 
 - The implementation and its tests: they come after the design review, and after the manager decides F-036.
+
+# Implement round (run T-035-builder-3)
+
+Implements LLR-046 by DDD-004, with D-2 as corrected (C-T-035-1, B-T-035-1). Baseline: HEAD e460702.
+
+## Changed files and why
+
+- `src/tools/orient.ts`: the `diff` case (LLR-046). It now has:
+  - a scoped tracked half through the new private `trackedDiffInFiles` (D-1): names listed by git, kept by
+    `inFilesScope`, kept names given to git as `:(literal)`, and no second call when none is kept;
+  - an untracked half filtered by `inFilesScope`, which leaves out every task's `status.md` (`TASK_STATUS_FILE`, D-2');
+  - the fallback notice for a task with no path in `Files`, the scoped pack line and the scoped empty note (D-4);
+  - `gitDiff`, a private helper for both git diff calls;
+  - an import of `inFilesScope` from `core/candidate`.
+  The old comment "an out-of-scope change is the reviewer's business" is gone, because it is no longer true.
+- `src/tools/orientation.test.ts`: a new describe block "T-035 …" with six cases, the oracles of LLR-046 and of its P-3
+  correction.
+- `src/tools/start-commit.test.ts`: the three expectations of DDD-004 D-3.
+  - Line 139 and line 150: the scoped empty note.
+  - The HEAD case: the uncommitted edit is now `src/b.ts`, inside `Files: src/`, and is asserted present. `lib/a.ts` is
+    asserted absent. The committed edit is still absent.
+- `process/prompts/packs.md`, `template/process/prompts/packs.md`: the `diff` row says what the diff is. The two
+  copies are identical.
+- `process/output/design/DDD-004-diff-in-files.md`, `process/output/llr/LLR-046.md`: dated entries (D-2', P-3).
+
+## Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| New tests fail before the change | the new `orientation.test.ts` in a worktree at e460702, `npm test -- src/tools/orientation.test.ts` | the six T-035 cases fail, the 19 others pass | 6 failed, 19 passed; reasons: B-EDIT/X-EDIT present, no notice, a pack line where none was due, UNTRACKED-STATUS present | EXECUTED | `process/verification/outputs/T-035/baseline-new-tests-fail.txt` |
+| Full suite after the change | `npm test` | all pass | 34 suites, 479 tests passed, exit 0 | EXECUTED | `process/verification/outputs/T-035/test-full.txt` |
+| Build and typecheck | `npm run build`; `npx tsc --noEmit -p .` | exit 0 | exit 0, exit 0 | EXECUTED | `process/verification/outputs/T-035/build.txt` |
+| Live: T-024's reviewer pack | `npm run asdlc -- orient --role reviewer --task T-024` | the diff is the `src/` change since 1a1b4e0; total under 1,048,576 | diff 252,884 bytes (equals `git diff 1a1b4e0 -- src/`); pack 15 files, 410,811 bytes; `--content` 411,656 characters | EXECUTED | `process/verification/outputs/T-035/live-orient-T-024.txt` |
+| The two copies of `packs.md` are identical | `diff process/prompts/packs.md template/process/prompts/packs.md` | no output | no output | EXECUTED | `process/verification/outputs/T-035/packs-diff.txt` |
+
+The live diff is 252,884 bytes, not the 238,705 measured at specify. The difference is T-035's own uncommitted edit of
+`src/tools/orient.ts`, which lies inside T-024's `Files: src/`. The diff equals `git diff 1a1b4e0 -- src/` of the same
+tree, byte for byte.
+
+## Not done, for the manager
+
+- `process/VERSION` records the sha256 of `process/prompts/packs.md`, which this task changes. `doctor` will report
+  "1 of 11 prompts differ from their recorded digests" until VERSION is refreshed (observed:
+  `process/verification/outputs/T-035/doctor.txt`, line 13). VERSION is not in `Files`.
+- The P-3 correction of LLR-046 narrows a verified rule (V-req-T-035-1 verified the earlier text). B-T-035-1 asks for
+  it to be req-verified.
+- F-035's second point (`run-role` warns before it sends a pack that is too large) is not in this task.

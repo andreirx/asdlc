@@ -1,0 +1,257 @@
+# T-035 implement — the new LLR-046 tests run against the code before the change
+Worktree /private/tmp/T-035-baseline at HEAD e460702640809d5fcbf8a93e28fd870d0110aebf (removed after), with the new src/tools/orientation.test.ts copied in.
+$ npm test -- src/tools/orientation.test.ts
+
+> asdlc@0.1.0 test
+> node --experimental-vm-modules node_modules/jest/bin/jest.js src/tools/orientation.test.ts
+
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /private/tmp/T-035-baseline/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:66649) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+FAIL src/tools/orientation.test.ts
+  init, doctor, orient on a temporary repository
+    ✓ init produces the full tree with digests, keeps the owner's files on a second run, and doctor names the gaps (28 ms)
+    ✓ orient resolves a specification pack, a revision pack, a verifier pack, the bookkeeper and the manager (375 ms)
+    ✓ a path a record names is delivered only from inside the repository; each missing reference is reported (44 ms)
+    ✓ the accounting CSV round-trips through a CSV reader when a path holds a comma or a quote (42 ms)
+    ✓ a prose-only status and a damaged header read as unknown; nothing fails (6 ms)
+  T-008: a record a selector gathers by a key, whose key cannot be read, is reported and not delivered (LLR-021)
+    ✓ llrs: the readable record is delivered, the one with no readable Task is reported (it sorts last) (42 ms)
+    ✓ llrs: the readable record is delivered, the one with no readable Task is reported (it sorts first) (44 ms)
+    ✓ design: the readable record is delivered, the one with no readable Task is reported (it sorts last) (43 ms)
+    ✓ design: the readable record is delivered, the one with no readable Task is reported (it sorts first) (42 ms)
+    ✓ summary: the readable record is delivered, the one with no readable Task is reported (it sorts last) (43 ms)
+    ✓ summary: the readable record is delivered, the one with no readable Task is reported (it sorts first) (44 ms)
+    ✓ findings: the readable record is delivered, the one with no readable Task is reported (it sorts last) (43 ms)
+    ✓ findings: the readable record is delivered, the one with no readable Task is reported (it sorts first) (42 ms)
+    ✓ decisions: the readable record is delivered, the one with no readable Rules is reported (it sorts last) (42 ms)
+    ✓ decisions: the readable record is delivered, the one with no readable Rules is reported (it sorts first) (42 ms)
+    ✓ findings: a finding with no readable Task that reads closed is not reported (44 ms)
+    ✓ decisions: a decision with no readable Rules whose text does not name the task is not reported (41 ms)
+    ✓ a selector with only a possible member gives both the "no … names this task" note and the possible-member entry (43 ms)
+    ✓ a record of another task with a readable key is neither delivered nor reported (41 ms)
+  T-035: the reviewer's diff holds the changes in the task's Files (LLR-046)
+    ✕ Files: src/a.ts holds only the edit of src/a.ts, and the pack line says the diff is in the task's Files (337 ms)
+    ✕ Files: src/ holds the changes under src/, committed, uncommitted and untracked, and not docs/x.md (336 ms)
+    ✕ no Files line: the diff is the whole repository's, as before T-035, and the notice says so (337 ms)
+    ✕ Files: none: the diff is the whole repository's, as before T-035, and the notice says so (296 ms)
+    ✕ Files paths that no change lies under select nothing, without an error; a Files path is literal, never a glob (292 ms)
+    ✕ a task status file under Files is never in the diff, tracked or untracked, scoped or not; other files there are (286 ms)
+
+  ● T-035: the reviewer's diff holds the changes in the task's Files (LLR-046) › Files: src/a.ts holds only the edit of src/a.ts, and the pack line says the diff is in the task's Files
+
+    expect(received).not.toContain(expected) // indexOf
+
+    Expected substring: not "B-EDIT"
+    Received string:        "diff --git a/docs/x.md b/docs/x.md
+    index 9e35a1c..53713f6 100644
+    --- a/docs/x.md
+    +++ b/docs/x.md
+    @@ -1 +1 @@
+    -x1
+    +X-EDIT
+    diff --git a/src/a.ts b/src/a.ts
+    index da0f8ed..a591a68 100644
+    --- a/src/a.ts
+    +++ b/src/a.ts
+    @@ -1 +1 @@
+    -a1
+    +A-EDIT
+    diff --git a/src/b.ts b/src/b.ts
+    index c9c6af7..76500aa 100644
+    --- a/src/b.ts
+    +++ b/src/b.ts
+    @@ -1 +1 @@
+    -b1
+    +B-EDIT
+    "
+
+      280 |     const d = await diffOf();
+      281 |     expect(d.text).toContain('+A-EDIT');
+    > 282 |     for (const absent of EDITS.filter((e) => e !== 'A-EDIT')) expect(d.text).not.toContain(absent);
+          |                                                                                  ^
+      283 |     expect(d.path).toBe(`(git diff ${c0} (the task's start commit) in the task's Files + untracked in Files; session summaries, task status files and local state excluded)`);
+      284 |     expect(d.notes).toEqual([]);
+      285 |   });
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:282:82)
+
+  ● T-035: the reviewer's diff holds the changes in the task's Files (LLR-046) › Files: src/ holds the changes under src/, committed, uncommitted and untracked, and not docs/x.md
+
+    expect(received).not.toContain(expected) // indexOf
+
+    Expected substring: not "X-EDIT"
+    Received string:        "diff --git a/docs/x.md b/docs/x.md
+    index 9e35a1c..53713f6 100644
+    --- a/docs/x.md
+    +++ b/docs/x.md
+    @@ -1 +1 @@
+    -x1
+    +X-EDIT
+    diff --git a/process/output/tasks/T-1/task.md b/process/output/tasks/T-1/task.md
+    index c51e766..c77d38f 100644
+    --- a/process/output/tasks/T-1/task.md
+    +++ b/process/output/tasks/T-1/task.md
+    @@ -1,6 +1,6 @@
+     # T-1
+     
+     HLR: HLR-000
+    -Files: src/a.ts
+    +Files: src/
+     
+     Acceptance: prose.
+    diff --git a/src/a.ts b/src/a.ts
+    index da0f8ed..a591a68 100644
+    --- a/src/a.ts
+    +++ b/src/a.ts
+    @@ -1 +1 @@
+    -a1
+    +A-EDIT
+    diff --git a/src/b.ts b/src/b.ts
+    index c9c6af7..76500aa 100644
+    --- a/src/b.ts
+    +++ b/src/b.ts
+    @@ -1 +1 @@
+    -b1
+    +B-EDIT
+    --- untracked src/a.ts.bak
+    BAK-FILE
+
+    --- untracked src/new.ts
+    NEW-FILE
+    "
+
+      289 |     const d = await diffOf();
+      290 |     for (const present of ['A-EDIT', 'B-EDIT', 'NEW-FILE', 'BAK-FILE']) expect(d.text).toContain(present);
+    > 291 |     expect(d.text).not.toContain('X-EDIT');
+          |                        ^
+      292 |     expect(d.text).not.toContain('docs/x.md');
+      293 |   });
+      294 |
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:291:24)
+
+  ● T-035: the reviewer's diff holds the changes in the task's Files (LLR-046) › no Files line: the diff is the whole repository's, as before T-035, and the notice says so
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "task.md gives no path in Files: the diff holds the whole repository's changes since the start commit 63f12c64bfb657a7db26d1bc84de268ba11ea6b6",
+    - ]
+    + Array []
+
+      299 |       for (const present of EDITS) expect(d.text).toContain(present);
+      300 |       expect(d.path).toBe(`(git diff ${c0} (the task's start commit) + untracked in scope; session summaries, task status files and local state excluded)`);
+    > 301 |       expect(d.notes).toEqual([NO_FILES()]);
+          |                       ^
+      302 |     });
+      303 |   }
+      304 |
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:301:23)
+
+  ● T-035: the reviewer's diff holds the changes in the task's Files (LLR-046) › Files: none: the diff is the whole repository's, as before T-035, and the notice says so
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 3
+    + Received  + 1
+
+    - Array [
+    -   "task.md gives no path in Files: the diff holds the whole repository's changes since the start commit 63f12c64bfb657a7db26d1bc84de268ba11ea6b6",
+    - ]
+    + Array []
+
+      299 |       for (const present of EDITS) expect(d.text).toContain(present);
+      300 |       expect(d.path).toBe(`(git diff ${c0} (the task's start commit) + untracked in scope; session summaries, task status files and local state excluded)`);
+    > 301 |       expect(d.notes).toEqual([NO_FILES()]);
+          |                       ^
+      302 |     });
+      303 |   }
+      304 |
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:301:23)
+
+  ● T-035: the reviewer's diff holds the changes in the task's Files (LLR-046) › Files paths that no change lies under select nothing, without an error; a Files path is literal, never a glob
+
+    expect(received).toBeUndefined()
+
+    Received: "(git diff 63f12c64bfb657a7db26d1bc84de268ba11ea6b6 (the task's start commit) + untracked in scope; session summaries, task status files and local state excluded)"
+
+      306 |     await setFiles('Files: docs/y.md src/*.ts ../outside /abs/path\n');
+      307 |     const empty = await diffOf();
+    > 308 |     expect(empty.path).toBeUndefined();
+          |                        ^
+      309 |     expect(empty.notes).toEqual([`no change in the task's Files since the start commit ${c0} — no candidate`]);
+      310 |     await put('src/*.ts', 'STAR-EDIT\n'); // the one file named src/*.ts
+      311 |     const star = await diffOf();
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:308:24)
+
+  ● T-035: the reviewer's diff holds the changes in the task's Files (LLR-046) › a task status file under Files is never in the diff, tracked or untracked, scoped or not; other files there are
+
+    expect(received).not.toContain(expected) // indexOf
+
+    Expected substring: not "UNTRACKED-STATUS"
+    Received string:        "diff --git a/docs/x.md b/docs/x.md
+    index 9e35a1c..53713f6 100644
+    --- a/docs/x.md
+    +++ b/docs/x.md
+    @@ -1 +1 @@
+    -x1
+    +X-EDIT
+    diff --git a/process/output/tasks/T-1/task.md b/process/output/tasks/T-1/task.md
+    index c51e766..11854b7 100644
+    --- a/process/output/tasks/T-1/task.md
+    +++ b/process/output/tasks/T-1/task.md
+    @@ -1,6 +1,6 @@
+     # T-1
+     
+     HLR: HLR-000
+    -Files: src/a.ts
+    +Files: process/output/tasks/
+     
+     Acceptance: prose.
+    diff --git a/src/a.ts b/src/a.ts
+    index da0f8ed..a591a68 100644
+    --- a/src/a.ts
+    +++ b/src/a.ts
+    @@ -1 +1 @@
+    -a1
+    +A-EDIT
+    diff --git a/src/b.ts b/src/b.ts
+    index c9c6af7..76500aa 100644
+    --- a/src/b.ts
+    +++ b/src/b.ts
+    @@ -1 +1 @@
+    -b1
+    +B-EDIT
+    --- untracked process/output/tasks/T-2/notes.md
+    NOTES-FILE
+
+    --- untracked process/output/tasks/T-2/status.md
+    State: proposed
+    UNTRACKED-STATUS
+    "
+
+      323 |     expect(scoped.text).not.toContain(`process/output/tasks/${T}/status.md`); // changed and tracked (Start commit line)
+      324 |     expect(scoped.text).not.toContain('Start commit:');
+    > 325 |     expect(scoped.text).not.toContain('UNTRACKED-STATUS');
+          |                             ^
+      326 |     await setFiles('');
+      327 |     const unscoped = await diffOf();
+      328 |     expect(unscoped.text).toContain('NOTES-FILE');
+
+      at Object.<anonymous> (src/tools/orientation.test.ts:325:29)
+
+Test Suites: 1 failed, 1 total
+Tests:       6 failed, 19 passed, 25 total
+Snapshots:   0 total
+Time:        3.557 s
+Ran all test suites matching /src\/tools\/orientation.test.ts/i.
+exit 1

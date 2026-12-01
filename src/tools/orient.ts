@@ -20,6 +20,7 @@ import { textNamesId } from '../core/record.js';
 import { headerList, headerValue, readHeader, UNKNOWN } from '../core/record.js';
 import { legalTransitions, parseStatus, type Level, type Purpose, type Role } from '../core/task.js';
 import { impactFileOf, readImpactFile } from '../core/impact.js';
+import { inFilesScope } from '../core/candidate.js';
 import { BLANK_START_COMMIT, currentCandidateOfTask, resolveStartCommit, startCommitNotACommit } from './candidate.js';
 import { depgraphAround } from './depgraph.js';
 
@@ -63,6 +64,22 @@ async function readContained(root: string, rel: string): Promise<ContainedRead> 
 async function readOpt(root: string, rel: string): Promise<string | undefined> {
   const r = await readContained(root, rel);
   return r.kind === 'text' ? r.text : undefined;
+}
+/** `git diff <args>` at `root`, paths as written; its standard output. */
+async function gitDiff(root: string, args: readonly string[]): Promise<string> {
+  return (await execFileAsync('git', ['-C', root, '-c', 'core.quotePath=false', 'diff', ...args], { maxBuffer: 64 * 1024 * 1024 })).stdout;
+}
+/** A task's status.md, the file the tracked half leaves out with `:(exclude,glob)<TASKS_DIR>/*\/status.md`. */
+const TASK_STATUS_FILE = new RegExp(`^${TASKS_DIR.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/[^/]+/status\\.md$`);
+/**
+ * The tracked change since `basis` of the paths in `scope` (DDD-004 D-1): git lists the changed names under `listed`
+ * (with the exclusions), `inFilesScope` keeps those in scope, and only the kept names reach git, each as a literal
+ * pathspec. A `Files` path is never given to git, so it is never read as a glob nor refused as outside the repository.
+ * No kept name: `''`, without a second call (a diff with no pathspec would be the whole tree).
+ */
+async function trackedDiffInFiles(root: string, basis: string, scope: readonly string[], listed: readonly string[]): Promise<string> {
+  const names = (await gitDiff(root, ['--name-only', '-z', '--no-renames', basis, '--', ...listed])).split('\0').filter((p) => p !== '' && inFilesScope(p, scope));
+  return names.length === 0 ? '' : gitDiff(root, ['--no-color', '--no-ext-diff', basis, '--', ...names.map((p) => `:(literal)${p}`)]);
 }
 async function listDir(root: string, rel: string): Promise<string[]> {
   try { return (await readdir(join(root, rel))).sort(); } catch { return []; }
@@ -168,23 +185,31 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
         if (start.kind === 'unreadable') { missing.push({ selector: word, note: startCommitNotACommit(start.value) }); break; }
         const basis = start.kind === 'commit' ? start.id : 'HEAD';
         if (start.kind === 'none' && start.blank) missing.push({ selector: word, note: `${BLANK_START_COMMIT}: the diff is taken against HEAD` });
+        const against = start.kind === 'commit' ? `the start commit ${start.id}` : 'HEAD';
+        // LLR-046: both halves hold only the paths in the task's Files, by the candidate's one rule (inFilesScope). With
+        // no path in Files the diff is the whole repository's, as before T-035, and the notice says so.
+        const scoped = scope.length > 0;
+        if (!scoped) missing.push({ selector: word, note: `task.md gives no path in Files: the diff holds the whole repository's changes since ${against}` });
         let text: string | undefined;
         try {
-          // The whole tracked diff minus what a reviewer never receives (PROCESS.md §3): an out-of-scope change is
-          // the reviewer's business; a changed session summary is not. The tasks' status.md files are left out too:
-          // the tools rewrite them after every run (conversation ids, owner), they are never part of a candidate, and
-          // a pack that needs one delivers it as a file of its own. In the diff, they would make every run's pack new.
-          const { stdout } = await execFileAsync('git', ['-C', root, '-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', basis, '--', '.', ...REVIEWER_EXCLUDED_DIRS.map((d) => `:(exclude)${d}`), `:(exclude,glob)${TASKS_DIR}/*/status.md`], { maxBuffer: 64 * 1024 * 1024 });
+          // What a reviewer never receives (PROCESS.md §3): session summaries, local state, and the tasks' status.md
+          // files — the tools rewrite those after every run (conversation ids, owner), they are never part of a
+          // candidate, and in the diff they would make every run's pack new. A pack that needs one delivers it itself.
+          const listed = ['.', ...REVIEWER_EXCLUDED_DIRS.map((d) => `:(exclude)${d}`), `:(exclude,glob)${TASKS_DIR}/*/status.md`];
+          const tracked = scoped ? await trackedDiffInFiles(root, basis, scope, listed) : await gitDiff(root, ['--no-color', '--no-ext-diff', basis, '--', ...listed]);
           const { stdout: untracked } = await execFileAsync('git', ['-C', root, 'ls-files', '-z', '--others', '--exclude-standard']);
           const extra: string[] = [];
-          for (const p of untracked.split('\0').filter((p) => p && !REVIEWER_EXCLUDED.test(p) && (scope.length === 0 || scope.some((s) => p === s || p.startsWith(`${s.replace(/\/$/, '')}/`))))) {
+          // DDD-004 D-2 as corrected (B-T-035-1): the untracked half leaves out the same files as the tracked half.
+          for (const p of untracked.split('\0').filter((p) => p && !REVIEWER_EXCLUDED.test(p) && !TASK_STATUS_FILE.test(p) && (!scoped || inFilesScope(p, scope)))) {
             const body = await readOpt(root, p); if (body !== undefined) extra.push(`--- untracked ${p}\n${body}`);
           }
-          text = stdout + extra.join('\n');
+          text = tracked + extra.join('\n');
         } catch (cause) { missing.push({ selector: word, note: `git diff failed: ${cause instanceof Error ? cause.message.split('\n')[0] : String(cause)}` }); break; }
-        const against = start.kind === 'commit' ? `the start commit ${start.id}` : 'HEAD';
         const label = start.kind === 'commit' ? `git diff ${start.id} (the task's start commit)` : 'git diff HEAD (no start commit recorded; against HEAD)';
-        if (text.trim() === '') missing.push({ selector: word, note: `the working tree equals ${against} — no candidate` }); else await add(word, `(${label} + untracked in scope; session summaries, task status files and local state excluded)`, text);
+        if (text.trim() === '') missing.push({ selector: word, note: scoped ? `no change in the task's Files since ${against} — no candidate` : `the working tree equals ${against} — no candidate` });
+        else await add(word, scoped
+          ? `(${label} in the task's Files + untracked in Files; session summaries, task status files and local state excluded)`
+          : `(${label} + untracked in scope; session summaries, task status files and local state excluded)`, text);
         break;
       }
       case 'impact': {

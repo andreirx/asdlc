@@ -136,18 +136,21 @@ describe('a task\'s start commit (T-007)', () => {
     it('with no Start commit the basis is HEAD and says so; a committed edit is then not in the diff', async () => {
       await write('src/orders.ts', 'export function settleOrder() { return 2; }\n');
       await commit('builder: settle returns 2');
-      expect((await reviewerDiff()).missing).toBe('the working tree equals HEAD — no candidate');
+      // LLR-046: the fixture task has Files: src/, so the note is the scoped one and lib/ stays out of the diff.
+      expect((await reviewerDiff()).missing).toBe("no change in the task's Files since HEAD — no candidate");
+      await write('src/b.ts', 'export const b = 3;\n');
       await write('lib/a.ts', 'export const a = 3;\n');
       const d = await reviewerDiff();
       expect(d.path).toContain('git diff HEAD (no start commit recorded; against HEAD)');
-      expect(d.text).toContain('lib/a.ts');
+      expect(d.text).toContain('src/b.ts');
+      expect(d.text).not.toContain('lib/a.ts');
       expect(d.text).not.toContain('settleOrder');
     });
 
     it('a clean tree at the start commit is reported as no candidate; an unreadable start commit delivers no diff', async () => {
       await setStatus(`Start commit: ${c0}\n`);
       await commit('status only'); // status.md files are never in the diff
-      expect((await reviewerDiff()).missing).toBe(`the working tree equals the start commit ${c0} — no candidate`);
+      expect((await reviewerDiff()).missing).toBe(`no change in the task's Files since the start commit ${c0} — no candidate`); // LLR-046
       for (const bad of ['zzz', NOT_A_COMMIT, '--all']) {
         await setStatus(`Start commit: ${bad}\n`);
         await write('src/orders.ts', 'export function settleOrder() { return 2; }\n');

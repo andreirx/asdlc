@@ -241,3 +241,92 @@ describe('T-008: a record a selector gathers by a key, whose key cannot be read,
     expect(notesOf(o, 'llrs')).toEqual(['no LLR names this task']);
   });
 });
+
+describe("T-035: the reviewer's diff holds the changes in the task's Files (LLR-046)", () => {
+  let repo = '';
+  let c0 = '';
+  const T = 'T-1';
+  const put = async (rel: string, text: string): Promise<void> => { await mkdir(join(repo, rel, '..'), { recursive: true }); await writeFile(join(repo, rel), text); };
+  const out = async (...args: string[]): Promise<string> => (await execFile('git', ['-C', repo, ...args])).stdout;
+  const commitAll = async (message: string): Promise<string> => { await out('add', '-A'); await out('commit', '-q', '-m', message); return (await out('rev-parse', 'HEAD')).trim(); };
+  /** `line` is the task's Files line, with its line end, or '' for none. */
+  const setFiles = (line: string): Promise<void> => put(`process/output/tasks/${T}/task.md`, `# ${T}\n\nHLR: HLR-000\n${line}\nAcceptance: prose.\n`);
+  const diffOf = async (): Promise<{ path?: string; text: string; notes: string[] }> => {
+    const o = await orient({ root: repo, role: 'reviewer', task: T });
+    const f = o.files.find((x) => x.selector === 'diff');
+    return { ...(f ? { path: f.path } : {}), text: f?.text ?? '', notes: o.missing.filter((m) => m.selector === 'diff').map((m) => m.note) };
+  };
+  const NO_FILES = (): string => `task.md gives no path in Files: the diff holds the whole repository's changes since the start commit ${c0}`;
+  const EDITS = ['A-EDIT', 'B-EDIT', 'X-EDIT', 'NEW-FILE', 'BAK-FILE'] as const;
+
+  // At c0: src/a.ts, src/b.ts, docs/x.md, a file literally named src/*.ts. After c0: src/a.ts and docs/x.md edited and
+  // committed, src/b.ts edited and not committed, src/new.ts and src/a.ts.bak added untracked (LLR-046, oracle 1).
+  beforeEach(async () => {
+    repo = await mkdtemp('/private/tmp/T-035-orient-');
+    await git(repo, 'init', '-q'); await git(repo, 'config', 'user.email', 't@example.com'); await git(repo, 'config', 'user.name', 't');
+    await init(repo);
+    await put('src/a.ts', 'a1\n'); await put('src/b.ts', 'b1\n'); await put('docs/x.md', 'x1\n'); await put('src/*.ts', 'star1\n');
+    await setFiles('Files: src/a.ts\n');
+    await put(`process/output/tasks/${T}/status.md`, 'State: built\nLevel: C\nOwner: none\n\nLog:\n');
+    c0 = await commitAll('c0');
+    await put(`process/output/tasks/${T}/status.md`, `State: built\nLevel: C\nOwner: none\nStart commit: ${c0}\n\nLog:\n`);
+    await put('src/a.ts', 'A-EDIT\n'); await put('docs/x.md', 'X-EDIT\n');
+    await commitAll('builder');
+    await put('src/b.ts', 'B-EDIT\n'); await put('src/new.ts', 'NEW-FILE\n'); await put('src/a.ts.bak', 'BAK-FILE\n');
+  });
+  afterEach(async () => { await rm(repo, { recursive: true, force: true }); });
+
+  it('Files: src/a.ts holds only the edit of src/a.ts, and the pack line says the diff is in the task\'s Files', async () => {
+    const d = await diffOf();
+    expect(d.text).toContain('+A-EDIT');
+    for (const absent of EDITS.filter((e) => e !== 'A-EDIT')) expect(d.text).not.toContain(absent);
+    expect(d.path).toBe(`(git diff ${c0} (the task's start commit) in the task's Files + untracked in Files; session summaries, task status files and local state excluded)`);
+    expect(d.notes).toEqual([]);
+  });
+
+  it('Files: src/ holds the changes under src/, committed, uncommitted and untracked, and not docs/x.md', async () => {
+    await setFiles('Files: src/\n');
+    const d = await diffOf();
+    for (const present of ['A-EDIT', 'B-EDIT', 'NEW-FILE', 'BAK-FILE']) expect(d.text).toContain(present);
+    expect(d.text).not.toContain('X-EDIT');
+    expect(d.text).not.toContain('docs/x.md');
+  });
+
+  for (const [form, line] of [['no Files line', ''], ['Files: none', 'Files: none\n']] as const) {
+    it(`${form}: the diff is the whole repository's, as before T-035, and the notice says so`, async () => {
+      await setFiles(line);
+      const d = await diffOf();
+      for (const present of EDITS) expect(d.text).toContain(present);
+      expect(d.path).toBe(`(git diff ${c0} (the task's start commit) + untracked in scope; session summaries, task status files and local state excluded)`);
+      expect(d.notes).toEqual([NO_FILES()]);
+    });
+  }
+
+  it('Files paths that no change lies under select nothing, without an error; a Files path is literal, never a glob', async () => {
+    await setFiles('Files: docs/y.md src/*.ts ../outside /abs/path\n');
+    const empty = await diffOf();
+    expect(empty.path).toBeUndefined();
+    expect(empty.notes).toEqual([`no change in the task's Files since the start commit ${c0} — no candidate`]);
+    await put('src/*.ts', 'STAR-EDIT\n'); // the one file named src/*.ts
+    const star = await diffOf();
+    expect(star.text).toContain('+STAR-EDIT');
+    for (const absent of EDITS) expect(star.text).not.toContain(absent);
+  });
+
+  it('a task status file under Files is never in the diff, tracked or untracked, scoped or not; other files there are', async () => {
+    await put('process/output/tasks/T-2/status.md', 'State: proposed\nUNTRACKED-STATUS\n');
+    await put('process/output/tasks/T-2/notes.md', 'NOTES-FILE\n');
+    await setFiles('Files: process/output/tasks/\n');
+    const scoped = await diffOf();
+    expect(scoped.text).toContain(`process/output/tasks/${T}/task.md`); // changed and tracked
+    expect(scoped.text).toContain('NOTES-FILE'); // untracked
+    expect(scoped.text).not.toContain(`process/output/tasks/${T}/status.md`); // changed and tracked (Start commit line)
+    expect(scoped.text).not.toContain('Start commit:');
+    expect(scoped.text).not.toContain('UNTRACKED-STATUS');
+    await setFiles('');
+    const unscoped = await diffOf();
+    expect(unscoped.text).toContain('NOTES-FILE');
+    expect(unscoped.text).not.toContain('Start commit:');
+    expect(unscoped.text).not.toContain('UNTRACKED-STATUS');
+  });
+});

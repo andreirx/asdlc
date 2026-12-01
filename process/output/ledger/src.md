@@ -476,3 +476,18 @@ and what the next session must know.
   `tools/orient` (line 180) duplicates it inline today. A `Files` path never reaches git as a pattern.
 - **The T-003 round 2 line "The diff is the whole tracked diff minus …" will apply only to a task with no path in
   `Files`** once T-035 is built.
+
+2026-12-01 (T-035 implement, the reviewer's diff in `Files`). What the code does not say:
+
+- **The specify line "the untracked filter … duplicates it inline today" no longer applies.** Both halves of `orient`'s
+  `diff` use `inFilesScope`. The tracked half gives git only names git itself listed (`trackedDiffInFiles`), as
+  `:(literal)` pathspecs. A new caller that limits a git command to `Files` does the same. Never pass a `Files` path to
+  git: git reads it as a glob, and refuses it (exit 128) when it lies outside the repository.
+- **An empty name list never reaches git.** `git diff <basis> --` with no pathspec is the whole tree.
+- **Both halves leave out every task's `status.md`.** The tracked half does it with a glob pathspec, the untracked half
+  with `TASK_STATUS_FILE`. A change to one of the two needs the same change to the other.
+- **A wide `Files` still carries other tasks' work.** T-024's reviewer diff (`Files: src/`) holds every change under
+  `src/` since its start commit, including T-025's and, until T-035 is committed, T-035's own (`live-orient-T-024.txt`).
+- **The fallback line is a notice.** "task.md gives no path in Files: …" appears under "Not resolved", and `run-role`
+  passes it to the role. A session that sees it either gives the task a `Files` line or accepts a whole-repository
+  diff.

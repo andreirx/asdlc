@@ -1,0 +1,39 @@
+# T-035 implement — full suite, 2026-12-01T16:23:07Z, tree at HEAD e460702640809d5fcbf8a93e28fd870d0110aebf plus the uncommitted T-035 change
+$ npm test
+PASS src/tools/level.test.ts
+PASS src/tools/run-role-restart.test.ts (5.936 s)
+PASS src/tools/current-candidate.test.ts (6.839 s)
+PASS src/tools/impact-pack.test.ts (7.302 s)
+PASS src/tools/depgraph.test.ts
+PASS src/tools/impact.test.ts (8.452 s)
+PASS src/tools/run-role-time-limit.test.ts (9.332 s)
+PASS src/adapters/lexmap/git-working-tree.test.ts
+PASS src/tools/run-role.test.ts (9.83 s)
+PASS src/view/server.test.ts
+PASS src/adapters/providers/claude-code/adapter.test.ts
+PASS src/tools/orientation.test.ts
+PASS src/tools/stop.test.ts
+PASS src/tools/lock.test.ts
+PASS src/adapters/activity/ndjson-log.test.ts
+PASS src/adapters/activity/capture.test.ts
+PASS src/core/assignments.test.ts
+PASS src/core/lexmap/lexmap.test.ts
+PASS src/core/level.test.ts
+PASS src/core/lexmap/eval.test.ts
+PASS src/tools/run-role-provider-error.test.ts
+PASS src/core/depgraph.test.ts
+PASS src/core/transcript.test.ts
+PASS src/core/activity.test.ts
+PASS src/adapters/providers/antigravity/adapter.test.ts
+PASS src/core/packs.test.ts
+PASS src/core/impact.test.ts
+PASS src/adapters/providers/stop.test.ts
+PASS src/core/lexmap/diff-view.test.ts
+PASS src/core/task.test.ts
+PASS src/core/record.test.ts
+PASS src/tools/start-commit.test.ts (11.115 s)
+PASS src/adapters/providers/codex/adapter.test.ts
+PASS src/tools/gate.test.ts (43.972 s)
+Test Suites: 34 passed, 34 total
+Tests:       479 passed, 479 total
+exit 0

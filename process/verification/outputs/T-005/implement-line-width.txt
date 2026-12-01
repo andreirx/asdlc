@@ -1,0 +1,9 @@
+$ git show ac6d55f:process/prompts/roles/manager.md | awk "{if(length>m)m=length} END{print m}"
+239
+$ awk "length>118" on the changed file (line: chars)
+33: 120
+34: 121
+75: 164
+77: 147
+78: 239
+81: 169

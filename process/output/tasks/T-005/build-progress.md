@@ -54,3 +54,7 @@ the manager's commit (b5275a1, 70f2ba3). The new line is
 `3d42e173b9d2cc9e527d29209a95e9a519900545953ac6bac7c903b21913bd10  process/prompts/roles/manager.md`.
 
 Widest new line: 121 characters (item 1's third line); the file's lines before the change reach 118.
+
+Correction, 2026-12-01 (same run): the line above is wrong about the baseline. The baseline file's widest line is 239
+characters (a table row); its prose lines reach 118. The new section's lines reach 121 (lines 33 and 34). EXECUTED,
+`process/verification/outputs/T-005/implement-line-width.txt`.

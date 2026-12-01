@@ -1,4 +1,4 @@
-State: designed
+State: built
 Level: B
 Owner: none
 Builder conversation: 67b64569-210e-4740-a54c-336834884811
@@ -15,3 +15,4 @@ Log:
 - 2026-12-01 stays specified (run T-023-builder-4 through run-role, claude/claude-opus-5-5, purpose design: DDD-001 with decisions D-1 to D-4, builder commit 13f8bde; the manager takes D-1's request, typescript as a run-time dependency, and adds package.json and package-lock.json to Files; bookkeeper, then the challenger and the rebutter)
 - 2026-12-01 stays specified (run T-023-challenger-1 through run-role, codex/gpt-6.1-sol: C-T-023-1 — D-2, D-3, D-4 agreed; D-1 challenged on one point: a backtick argument without substitution must be reported as non-literal, as LLR-032 says; bookkeeper, then the rebutter)
 - 2026-12-01 specified → designed (run T-023-rebutter-1 through run-role, claude/claude-opus-5-5: B-T-023-1 concedes the one challenge of C-T-023-1 with the corrected option; DDD-001 stands with that correction; the human approval of the design is not asked now, DEC-012; the gate does not evaluate designed before T-031; bookkeeper, then the builder with purpose implement)
+- 2026-12-01 designed → built (run T-023-builder-5 through run-role, claude/claude-opus-5-5, purpose implement; builder commit 052bc76; bookkeeper, then the reviewer from the big column)

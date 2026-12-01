@@ -4,7 +4,7 @@
  * not for other roles). The provider is a fake behind the port; everything on this side of it is the shipped code.
  */
 import { execFile as execFileCallback } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { ProviderRunnerPort, RunRequest, RunResult } from '../application/ports/provider-runner.js';
@@ -136,6 +136,25 @@ describe('LLR-044: the impact set in the reviewer\'s pack (T-025)', () => {
     expect(again).toMatchObject({ kind: 'not-launched', reason: expect.stringContaining('already completed') });
     expect(codex.calls).toHaveLength(1);
     expect(await read(IMPACT)).toBe(before);
+  });
+
+  it('R-T-025-2 change 1: when the impact set cannot be refreshed, no reviewer is launched and the earlier file is left as it was', async () => {
+    ran(await runRole({ root: repo, role: 'builder', task: 'T-C', purpose: 'implement' }, deps()));
+    ran(await runRole({ root: repo, role: 'reviewer', task: 'T-C' }, deps()));
+    // the earlier file names the current candidate; an out-of-scope change makes it stale; the destination is a link
+    const earlier = await read(IMPACT);
+    await write('process/verification/old-impact.md', earlier);
+    await rm(join(repo, IMPACT));
+    await symlink(join(repo, 'process/verification/old-impact.md'), join(repo, IMPACT));
+    await write('src/b/y.ts', 'export const y = 2;\n');
+    const o = await runRole({ root: repo, role: 'reviewer', task: 'T-C' }, deps());
+    expect(o).toMatchObject({ kind: 'not-launched', reason: expect.stringContaining('the impact set could not be refreshed') });
+    expect(o.kind === 'not-launched' ? o.reason : '').not.toContain('already completed');
+    expect(codex.calls).toHaveLength(1);
+    expect(await read('process/verification/old-impact.md')).toBe(earlier);
+    // the same with --again: still refused, still one provider call
+    expect(await runRole({ root: repo, role: 'reviewer', task: 'T-C', again: true }, deps())).toMatchObject({ kind: 'not-launched' });
+    expect(codex.calls).toHaveLength(1);
   });
 });
 

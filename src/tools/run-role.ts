@@ -224,9 +224,12 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
         held.push({ name: next, token: l.token });
       }
       const w = await writeImpact(root, task);
-      impactLine = w === undefined ? `Impact set: not written (no task record).`
-        : w.refused !== undefined ? `Impact set: not written: ${w.refused}.`
-        : `Impact set written: ${w.path} (${w.items === undefined ? 'items unknown' : `${w.items} items`}).`;
+      // R-T-025-2, change 1: a reviewer is never launched on an impact set that could not be refreshed. The file left
+      // there may name the current candidate and still be stale (LLR-044), and the gate would then accept the review.
+      // A refreshed file whose impact set is unknown (`Items: unknown`) was published, and the reviewer is launched.
+      if (w === undefined) return { kind: 'not-launched', reason: `no task record at ${taskDir(task)}/status.md: the impact set cannot be refreshed, so no reviewer is launched` };
+      if (w.refused !== undefined) return { kind: 'not-launched', reason: `the impact set could not be refreshed (${w.refused}), so no reviewer is launched; ${w.path} is left as it was` };
+      impactLine = `Impact set written: ${w.path} (${w.items === undefined ? 'items unknown' : `${w.items} items`}).`;
     }
   }
 

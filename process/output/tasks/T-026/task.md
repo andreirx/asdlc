@@ -22,3 +22,12 @@ Three required changes, each reproduced by the reviewer, each inside LLR-048 to 
 (1) a builder run record that cannot be read, or no builder-model evidence at all, gives `unknown` at B and A, not
 `pass`; (2) an explicit `unknown` role or rule is unknown, not a known value; (3) unreadable evidence is listed also
 when a readable fact decides the result. First cycle. Nothing beyond these three.
+
+## 2026-12-01 — the manager: disposition of R-T-026-2 and of F-039
+
+R-T-026-2: two corrections remain, both of the class already taken, both taken: (1) at B and A, when a run record
+that could have placed the review cannot be read, the reviewer half is `unknown`, not the finding "no run placed the
+review"; (2) an unreadable builder `Conversation` is listed also when no placing run exists. Second cycle. Scope
+frozen: the next review confirms these two and gives its result.
+F-039 (at level C and in the `acceptance` check a key that reads `unknown` is still taken as a value): not in this
+task, which keeps every level-C result unchanged. It goes to T-031, the gate at B and A with the format cases.

@@ -2,7 +2,7 @@
 
 HLR: HLR-000
 Depends on: T-005
-Files: src/
+Files: src/ package.json package-lock.json
 Must not change: process/input/
 
 Cut from T-006. HLR-000 §12: `depgraph` gives the module dependencies of a repository and each module's reach to the whole system, in TypeScript, as facts. Exit: `asdlc depgraph` on this repository lists the modules of `src/`, what each depends on and what each reaches; unit tests.
@@ -17,3 +17,9 @@ Cut from T-006. HLR-000 §12: `depgraph` gives the module dependencies of a repo
 2. The dependency slice is added to this task: `asdlc depgraph --around <path>…` prints the modules of the given
    paths and their direct dependents (`packs.md`, `depslice`), and `orient`'s `depslice` selector gives that to the
    builder's pack in place of the line "tools/depgraph not built yet". One more LLR, by the builder.
+
+## 2026-12-01 — the manager: the design note's request (D-1)
+
+Taken: `typescript` moves from `devDependencies` to `dependencies`, because `depgraph` loads it at run time.
+`package.json` and `package-lock.json` are added to `Files` for that one change and nothing else in them. The package
+is already installed and used by the build; no new package enters the repository. Told to the owner.

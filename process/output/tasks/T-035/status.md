@@ -1,8 +1,10 @@
-State: proposed
+State: specified
 Level: B
 Owner: none
-Builder conversation: none
+Builder conversation: e835db4a-2294-445d-b021-9febdc613d2f
 Reviewer conversation: none
+Start commit: 2217f6c64ecd40357c1ccde00e604879312c246d
 
 Log:
 - 2026-12-01 proposed (manager session; finding F-035, the third review of T-024 could not start; level B under DEC-002)
+- 2026-12-01 proposed → specified (run T-035-builder-1 through run-role, claude/claude-opus-5-5, purpose specify: LLR-046, builder commit ce8a742; bookkeeper, then the req-verifier)

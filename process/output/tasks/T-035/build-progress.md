@@ -35,3 +35,32 @@ a change to one selector, and the implementation come after review). No code cha
   (`src/tools/run-role.ts`); LLR-046 leaves it out.
 - With `Files: src/`, T-024's diff still holds T-025's changes under `src/`; LLR-046 does not narrow a scope the task
   record gives.
+
+# Design round (run T-035-builder-2)
+
+This run writes the design note of T-035. No code changed.
+
+## Deliverables
+
+- `process/output/design/DDD-004-diff-in-files.md`: D-1 the tracked names are listed by git and kept by
+  `inFilesScope`, and only kept names reach git as `:(literal)` pathspecs (no second call when none is kept); D-2 the
+  untracked filter uses `inFilesScope` too; D-3 the three expectations of `start-commit.test.ts` that LLR-046 changes;
+  D-4 the words.
+- `process/output/findings/F-036.md`: `src/tools/start-commit.test.ts` is not in T-035's `Files`.
+- `process/output/llr/LLR-046.md`: a dated correction of P-1 (the right test file and its three changed lines).
+- `process/verification/outputs/T-035/design-probe.txt`: the evidence.
+
+## Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Where the LLR-016 tests are | `grep` in `src/tools/start-commit.test.ts` | the LLR-016 tests and their fixture `Files` | in `start-commit.test.ts`, fixture `Files: src/`, lines 139, 143, 150 | EXECUTED | `process/verification/outputs/T-035/design-probe.txt` §1 |
+| Readers of the selector's words | `grep -rln` over `src` | `orient.ts` and its tests only | `orient.ts`, `orientation.test.ts`, `start-commit.test.ts` | EXECUTED | `process/verification/outputs/T-035/design-probe.txt` §3 |
+| Git reads a plain pathspec as a glob, `:(literal)` as a path | temporary repository, `git diff --name-only` | glob matches `src/a.ts`; literal matches only `src/*.ts` | as expected | EXECUTED | `process/verification/outputs/T-035/design-probe.txt` §5 |
+| A pathspec outside the repository fails | same repository, `-- ../outside` | git fails | exit 128, "is outside repository" | EXECUTED | `process/verification/outputs/T-035/design-probe.txt` §5 |
+| No pathspec gives the whole tree | same repository, `git diff --stat HEAD --` | every change | 5 files | EXECUTED | `process/verification/outputs/T-035/design-probe.txt` §5 |
+| Baseline of the two test files | `npm test -- src/tools/start-commit.test.ts src/tools/orientation.test.ts` | pass | 2 suites, 34 tests passed, exit 0 | EXECUTED | `process/verification/outputs/T-035/design-probe.txt` §6 |
+
+## Not run
+
+- The implementation and its tests: they come after the design review, and after the manager decides F-036.

@@ -1,0 +1,61 @@
+# T-035 design probe — 2026-12-01T16:14:46Z, HEAD e1650f94e19d2e147cb5962038002ddaa0749586
+
+## 1. Where the LLR-016 tests are, and the fixture's Files
+2: * T-007: the task's start commit (LLR-015), the reviewer's diff from it (LLR-016) and the candidate's baseline
+69:    await write('lib/a.ts', 'export const a = 1;\n');
+70:    await write('process/output/tasks/T-B/task.md', '# T-B\n\nHLR: HLR-000\nFiles: src/\nMust not change: lib/\n\nAcceptance: settleOrder returns 2.\n');
+122:  describe('LLR-016: the reviewer\'s diff is taken from the start commit', () => {
+139:      expect((await reviewerDiff()).missing).toBe('the working tree equals HEAD — no candidate');
+140:      await write('lib/a.ts', 'export const a = 3;\n');
+142:      expect(d.path).toContain('git diff HEAD (no start commit recorded; against HEAD)');
+143:      expect(d.text).toContain('lib/a.ts');
+147:    it('a clean tree at the start commit is reported as no candidate; an unreadable start commit delivers no diff', async () => {
+150:      expect((await reviewerDiff()).missing).toBe(`the working tree equals the start commit ${c0} — no candidate`);
+170:      await write('lib/a.ts', 'export const a = 3;\n');
+
+## 2. orientation.test.ts fixture Files (reviewer diff case)
+56:    await writeFile(join(repo, 'process/output/tasks/T-001/task.md'), '# T-001 — settle twice\n\nHLR: HLR-001\nFiles: src/orders.ts\nTests: src/orders.test.ts\nMust not change: src/users.ts\n\nAcceptance: settleOrder is idempotent.\n');
+62:    expect(specPaths).toEqual(expect.arrayContaining(['AGENTS.md', 'process/prompts/system.md', 'process/prompts/roles/builder.md', 'process/output/tasks/T-001/task.md', 'process/output/tasks/T-001/status.md', 'process/output/ledger/src.md', 'process/input/procedure.md', 'process/input/hlr/HLR-001-settle.md', 'process/input/conception.md']));
+
+## 3. Every source file that reads the diff selector's words
+src/tools/orient.ts
+src/tools/orientation.test.ts
+src/tools/start-commit.test.ts
+
+## 4. The scope rule and the inline copy
+20:const under = (path: string, dir: string): boolean => path === dir || path.startsWith(`${dir.replace(/\/$/, '')}/`);
+21-
+22-/** Is `path` (repository-relative, POSIX) inside one of the task's `Files` paths? */
+23:export function inFilesScope(path: string, scope: readonly string[]): boolean {
+24-  return scope.some((s) => under(path, s));
+25-}
+180:          for (const p of untracked.split('\0').filter((p) => p && !REVIEWER_EXCLUDED.test(p) && (scope.length === 0 || scope.some((s) => p === s || p.startsWith(`${s.replace(/\/$/, '')}/`))))) {
+
+## 5. git behaviour, temporary repository T-035-probe
+$ git diff --name-only -z --no-renames HEAD -- . (NUL shown as |)
+docs/b.ts|docs/x.md|src/*.ts|src/a.ts|src/b.ts|
+$ git diff --name-only HEAD -- "src/*.ts" (default pathspec: glob)
+src/*.ts
+src/a.ts
+src/b.ts
+$ git diff --name-only HEAD -- ":(literal)src/*.ts"
+src/*.ts
+$ git diff --name-only HEAD -- ../outside (exit code after)
+fatal: ../outside: '../outside' is outside repository at '/private/tmp/T-035-probe.4A9e'
+exit 128
+$ git diff --stat HEAD -- (no pathspec at all: the whole tree)
+ docs/b.ts | 1 +
+ docs/x.md | 2 +-
+ src/*.ts  | 2 +-
+ src/a.ts  | 2 +-
+ src/b.ts  | 1 -
+ 5 files changed, 4 insertions(+), 4 deletions(-)
+(probe removed)
+
+## 6. Baseline: the two test files at HEAD
+$ npm test -- src/tools/start-commit.test.ts src/tools/orientation.test.ts
+PASS src/tools/orientation.test.ts
+PASS src/tools/start-commit.test.ts (7.448 s)
+Test Suites: 2 passed, 2 total
+Tests:       34 passed, 34 total
+exit 0

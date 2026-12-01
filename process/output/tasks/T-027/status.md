@@ -1,8 +1,8 @@
-State: built
+State: revise
 Level: B
 Owner: none
 Builder conversation: d95a7425-119b-4a48-900a-27252689978f
-Reviewer conversation: none
+Reviewer conversation: 01a232e5-811b-7180-817c-d6e66b09eb66
 Start commit: 1ecda2239fffade0330dadf3a9f23e267bb8dd76
 
 Log:
@@ -16,3 +16,4 @@ Log:
 - 2026-12-01 specified → designed (run T-027-rebutter-1 through run-role, claude/claude-opus-5-5: B-T-027-1 concedes D-2 and D-3 and rebuts D-5 with evidence; the manager takes the rebuttal, in task.md; bookkeeper, then the builder with purpose implement)
 - 2026-12-01 designed → built → revise (run T-027-builder-4 through run-role, claude/claude-opus-5-5, purpose implement; builder commit 6b8615f; finding F-040: textNamesId does not see 'LLR-nnn:', a false finding on accepted T-035 and 319 listed test cases; the manager takes the rebutter's option (a) now, disposition in task.md; bookkeeper, one builder round, then the reviewer)
 - 2026-12-01 revise → built (run T-027-builder-5 through run-role, claude/claude-opus-5-5, purpose revise, after the manager's disposition of F-040; builder commit 27da919; bookkeeper, then the reviewer from the big column)
+- 2026-12-01 built → revise (run T-027-reviewer-1 through run-role, codex/gpt-6.2-astra from the big column: R-T-027-1, Result revise, four changes, all taken whole, disposition in task.md; first cycle)

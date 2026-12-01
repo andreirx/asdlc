@@ -29,3 +29,12 @@ dated entry and the callers of `textNamesId` checked for a changed result on thi
 every task before and after, stored). After it, the step from LLR to test at B and A can use `textNamesId` too, as the
 challenger asked, if the stored comparison shows no new finding; otherwise it stays LLR-011's link. This round comes
 before the review.
+
+## 2026-12-01 — the manager: disposition of R-T-027-1
+
+Four required changes, each reproduced by the reviewer, each inside LLR-051 to LLR-053; all taken whole: (1) a
+header that reads `unknown` (`Task`, `Tests`) is an unread key at B and A, not an id or a file name; (2) the outcome
+of a file read reaches the row, the finding and the count — an unreadable test is not "does not exist", an unreadable
+changed source is `unknown` and is not counted as derived; (3) one rule for a declared id through the whole B/A chain,
+`Parent` included; (4) one reverse finding per test file, whatever the spelling of its path. Level-C results stay
+unchanged. First cycle. Nothing beyond these four.

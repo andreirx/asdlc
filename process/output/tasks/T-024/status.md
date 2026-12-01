@@ -8,3 +8,4 @@ Start commit: 1a1b4e0037b0c505bde591d55e9c9fcc46ee1cd1
 Log:
 - 2026-12-01 proposed (manager session; cut from T-006; level B under DEC-002)
 - 2026-12-01 proposed → specified (run T-024-builder-1 through run-role, claude/claude-opus-5-5, purpose specify: LLR-036 to LLR-040, finding F-030, builder commit bcb0a36; the manager's disposition of F-030 is in task.md; bookkeeper, then the req-verifier)
+- 2026-12-01 stays specified (run T-024-req-verifier-1 through run-role, codex/gpt-6.1-sol: V-req-T-024-1, Result findings, five; REQ-1, 2, 4, 5 taken, the builder corrects the LLRs; REQ-3, the direction of levels.md rule 3, is the owner's to settle and is asked; the task waits for that answer, other tasks continue)

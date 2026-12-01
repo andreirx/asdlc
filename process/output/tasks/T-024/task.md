@@ -16,3 +16,13 @@ Cut from T-006. HLR-000 §10 and §12: `level` proposes a task's level from fail
 3. Product boundaries (rule 2): not judged by the tool, as LLR-038 says; the form of a product list is decided when
    T-029 needs products.
 4. T-013, T-020, T-021: DEC-019 records level C for them under DEC-002's ruling. T-006's record is raised to B.
+
+## 2026-12-01 — the manager: disposition of V-req-T-024-1
+
+REQ-1 (a new source directory names no module and drops out of the scope), REQ-2 (a failure mode with no severity
+line beside a readable one gives an exact result), REQ-4 and REQ-5 (the live expectations predate DEC-019 and
+T-006's level B): taken whole; the builder corrects LLR-036, LLR-037, LLR-039 and LLR-040.
+REQ-3 (the direction of rule 3: `levels.md` says "fan-out of the touched files", LLR-038 uses the modules that depend
+on a touched module; HLR-000 §10 says "dependency reach" and walks dependents): this is a difference between two of
+the owner's texts and is the owner's to settle. It is asked. LLR-038 is not changed until the answer; T-024 waits at
+`specified` for it after this correction round. Other tasks continue.

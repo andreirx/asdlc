@@ -36,3 +36,14 @@ B-T-025-1 also proposed (CH-2) that the hints index leaves out the records `run-
 `process/output/tasks/*/runs/` and `process/output/tasks/*/status.md`. The manager's earlier entry did not mention it.
 Taken: a reviewer's own run records must not move the impact set it is given. The builder corrects LLR-043 and the
 code in the next round, together with what the review asks.
+
+## 2026-12-01 — the manager: disposition of R-T-025-1
+
+Seven required changes, each reproduced or shown in the source by the reviewer, each inside LLR-041 to LLR-045 or a
+rule that already holds (no write under `process/input/`, no import cycle). All seven taken whole: (1) duplicate or
+damaged item numbers give `unknown`, and a range is tested against the actual ids; (2) an unreadable finding, status
+or impact file is reported as unreadable, never treated as absent; (3) the impact write and its reads stay inside
+their authorized paths, links resolved first; (4) F-033 as already disposed; (5) a missing `Files` stays missing
+through the judging call, and nothing is written when the next-run lock is held; (6) the shared prose-token check
+moves to `core/record.ts` so that `core/gate` and `core/impact` do not import each other; (7) standard output is the
+impact file's bytes. First cycle. Nothing beyond these seven.

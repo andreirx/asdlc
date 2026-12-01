@@ -1,8 +1,8 @@
-State: built
+State: revise
 Level: B
 Owner: none
 Builder conversation: 711fd941-dd36-4120-9c83-ec573b536ced
-Reviewer conversation: none
+Reviewer conversation: 01a23211-a086-7f80-afc2-18a2b6b3262b
 Start commit: 7758593412c3908440663e9350732dc5d748ed8a
 
 Log:
@@ -17,3 +17,4 @@ Log:
 - 2026-12-01 stays specified (run T-025-challenger-1 through run-role, codex/gpt-6.1-sol: C-T-025-1 — five decisions agreed, D-2's new edge among them; two challenged: the diff calls of impact must not detect renames (D-3), and the text of each read test is kept so that the requirement ids are found in core (D-4); bookkeeper, then the rebutter)
 - 2026-12-01 specified → designed (run T-025-rebutter-1 through run-role, claude/claude-opus-5-5: B-T-025-1 concedes both challenges of C-T-025-1 with the corrected options; DDD-002 stands with them; design approval not asked now, DEC-012; bookkeeper, then the builder with purpose implement)
 - 2026-12-01 designed → built (run T-025-builder-5 through run-role, claude/claude-opus-5-5, purpose implement; builder commits 8ac7bf3, e475bfc; finding F-033; bookkeeper, then the reviewer from the big column)
+- 2026-12-01 built → revise (run T-025-reviewer-1 through run-role, codex/gpt-6.2-astra from the big column: R-T-025-1, Result revise, seven changes; the review addresses all 42 items of the impact set it was given; all seven taken whole, disposition in task.md; first cycle)

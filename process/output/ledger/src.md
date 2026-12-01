@@ -332,3 +332,13 @@ and what the next session must know.
   (`tools/orient`, line 52) still tests the text prefix `..` and would refuse such a file; it was not changed here.
 - **Git's output keeps its spaces.** Only the line end is cut from `git rev-parse --show-toplevel`; a root that cannot
   be resolved is reported as that, before git is called.
+
+2026-12-01 (T-024 specify, the `level` LLRs). What the next session must know before it builds:
+
+- **Two path readings on purpose.** `level` reads `Files` as LLR-035 does, except that a file path names a module only
+  when it is a non-test source file (LLR-036); `orient`'s `depslice` keeps LLR-035 unchanged. Do not merge them
+  without changing one of the two LLRs.
+- **The gate check needs the graph.** LLR-040 makes every gate run read the dependency graph (parse every source
+  file). The gate's fixture proposes D (one file nothing imports), so the existing gate tests should not change.
+- **The check will give real findings** on T-006, T-013, T-020, T-021 (F-030 point 4). A session that sees
+  `T-<n>:level` after T-024 lands is seeing that, not a regression.

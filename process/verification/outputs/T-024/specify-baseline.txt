@@ -1,0 +1,185 @@
+# T-024 specify baseline — facts read on 2026-12-01T13:49Z, HEAD 1a1b4e0
+
+## 1. Every task: State, Level (status.md), Files (task.md)
+T-000 | State: accepted | Level: C | Files: template/, process/, AGENTS.md, docs/VISION.md, README.md
+T-001 | State: accepted | Level: C | Files: src/
+T-002 | State: accepted | Level: C | Files: src/, template/
+T-003 | State: accepted | Level: C | Files: src/
+T-004 | State: accepted | Level: C | Files: src/
+T-005 | State: accepted | Level: C | Files: process/prompts/roles/manager.md template/process/prompts/roles/manager.md
+T-006 | State: proposed | Level: C | Files: src/
+T-007 | State: accepted | Level: C | Files: src/
+T-008 | State: accepted | Level: C | Files: src/
+T-009 | State: accepted | Level: C | Files: src/
+T-010 | State: accepted | Level: C | Files: src/
+T-011 | State: proposed | Level: B | Files: src/, process/PROCESS.md, template/process/PROCESS.md, template/process/prompts/roles/manager.md
+T-012 | State: built | Level: C | Files: process/output/tasks/T-012/drafts/
+T-013 | State: accepted | Level: C | Files: src/
+T-014 | State: accepted | Level: C | Files: README.md
+T-015 | State: proposed | Level: B | Files: src/, process/, template/
+T-016 | State: proposed | Level: B | Files: src/, template/
+T-017 | State: proposed | Level: B | Files: src/, template/, process/prompts/
+T-018 | State: proposed | Level: B | Files: src/, process/, template/
+T-019 | State: proposed | Level: B | Files: process/output/sessions/
+T-020 | State: accepted | Level: C | Files: src/
+T-021 | State: accepted | Level: C | Files: src/
+T-022 | State: accepted | Level: C | Files: template/AGENTS.md template/process/tools/README.md process/tools/README.md
+T-023 | State: accepted | Level: B | Files: src/ package.json package-lock.json
+T-024 | State: proposed | Level: B | Files: src/
+T-025 | State: proposed | Level: B | Files: src/
+T-026 | State: proposed | Level: B | Files: src/
+T-027 | State: proposed | Level: B | Files: src/
+T-028 | State: proposed | Level: B | Files: src/
+T-029 | State: proposed | Level: B | Files: src/
+T-030 | State: proposed | Level: B | Files: src/
+T-031 | State: proposed | Level: B | Files: src/
+T-032 | State: proposed | Level: B | Files: src/
+T-033 | State: proposed | Level: B | Files: src/
+T-034 | State: proposed | Level: B | Files: src/
+
+## 2. Rules lines of the decisions (grep -H '^Rules:' process/input/decisions/*.md)
+process/input/decisions/DEC-002-asdlc-level.md:Rules: level T-001 = C, level T-002 = C, level T-003 = C, level T-004 = C, level T-005 = C, level T-007 = C, level T-008 = C, level T-009 = C, level T-010 = C
+process/input/decisions/DEC-003-merge-T-010.md:Rules: gate T-010 merge approved
+process/input/decisions/DEC-001-merge-T-007.md:Rules: gate T-007 merge approved
+process/input/decisions/DEC-007-merge-T-001.md:Rules: gate T-001 merge approved
+process/input/decisions/DEC-006-merge-T-013.md:Rules: gate T-013 merge approved
+process/input/decisions/DEC-005-merge-T-003.md:Rules: gate T-003 merge approved
+process/input/decisions/DEC-004-merge-T-004.md:Rules: gate T-004 merge approved
+process/input/decisions/DEC-009-merge-T-008.md:Rules: gate T-008 merge approved
+process/input/decisions/DEC-008-merge-T-002.md:Rules: gate T-002 merge approved
+process/input/decisions/DEC-011-merge-T-020.md:Rules: gate T-020 merge approved
+process/input/decisions/DEC-012-bootstrap-acceptance.md:Rules: none
+process/input/decisions/DEC-015-merge-T-005.md:Rules: gate T-005 merge approved
+process/input/decisions/DEC-010-merge-T-009.md:Rules: gate T-009 merge approved
+process/input/decisions/DEC-016-merge-T-021.md:Rules: gate T-021 merge approved
+process/input/decisions/DEC-013-merge-T-000.md:Rules: gate T-000 merge approved
+process/input/decisions/DEC-014-merge-T-014.md:Rules: gate T-014 merge approved
+process/input/decisions/DEC-017-merge-T-022.md:Rules: gate T-022 merge approved
+process/input/decisions/DEC-018-merge-T-023.md:Rules: gate T-023 merge approved
+
+## 3. process/input/levels.md, the irreversible block (sed -n '/^irreversible:/,/^$/p')
+irreversible:
+  - (paths)
+
+
+## 4. process/input/failure-modes/ (ls)
+README.md
+
+## 5. Source files outside src/ (git ls-files --cached --others --exclude-standard, LLR-031 extensions)
+jest.config.mjs
+
+## 6. Relative imports between files of src/cli, non-test (grep -n "from '\./" src/cli/*.ts, test files excluded)
+(none)
+
+## 7. npm run -s asdlc -- depgraph (exit code at the end)
+depgraph — facts: module dependencies read from the import statements of the source files (50 source files read, 29 test files not read). Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+
+Modules: 15
+
+.
+  depends on: none
+  used by: none
+  reaches 0 of 14: none
+
+src/adapters/activity
+  depends on: src/application/ports, src/core
+  used by: src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/tools
+  reaches 8 of 14: src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/cli, src/tools, src/view
+
+src/adapters/clock
+  depends on: src/application/ports
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/filesystem
+  depends on: src/application/ports
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/lexmap
+  depends on: src/adapters/activity, src/core, src/core/lexmap
+  used by: src/cli, src/view
+  reaches 2 of 14: src/cli, src/view
+
+src/adapters/providers/antigravity
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/providers/claude-code
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/providers/codex
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/adapters/providers/copilot
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/application/ports
+  depends on: src/core
+  used by: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/cli, src/tools
+  reaches 11 of 14: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/cli, src/tools, src/view
+
+src/cli
+  depends on: src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/core, src/core/lexmap, src/tools, src/view
+  used by: none
+  reaches 0 of 14: none
+
+src/core
+  depends on: none
+  used by: src/adapters/activity, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+  reaches 13 of 14: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+
+src/core/lexmap
+  depends on: src/core
+  used by: src/adapters/lexmap, src/cli, src/view
+  reaches 3 of 14: src/adapters/lexmap, src/cli, src/view
+
+src/tools
+  depends on: src/adapters/activity, src/application/ports, src/core
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+src/view
+  depends on: src/adapters/lexmap, src/core, src/core/lexmap
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+Not followed
+  non-relative names: node:child_process, node:crypto, node:fs, node:fs/promises, node:http, node:net, node:path, node:url, node:util, typescript
+  unresolved or non-literal imports: none
+exit 0
+
+## 8. npm run -s asdlc -- depgraph --around src/cli/asdlc.ts
+depgraph --around — facts: the modules of the given paths and their direct dependents, read from the import statements of the source files (50 source files read, 29 test files not read). Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+
+Paths: src/cli/asdlc.ts
+
+Touched modules: 1
+
+src/cli
+  used by: none
+
+Direct dependents outside the touched modules: none
+
+Not followed
+  non-relative names: node:fs/promises, node:path
+  unresolved or non-literal imports: none
+exit 0
+
+## 9. The gate's level-B placeholder (grep -n NOT_YET_BA src/core/gate.ts)
+239:const NOT_YET_BA = ['req-verifier record', 'coverage of changed lines', 'design note', 'challenge and rebuttal', 'config parity', 'failure modes', 'level against dependency reach'];
+428:  if (level === 'B' || level === 'A') for (const n of NOT_YET_BA) check(n, 'any', 'not evaluated', `level ${level} check, T-006`);
+
+## 10. orient's module rule for ledger and failure-modes files (src/tools/orient.ts)
+104:export function moduleOf(path: string): string {
+105-  const i = path.indexOf('/');
+106-  return i < 0 ? path.replace(/\.[^.]+$/, '') : path.slice(0, i);
+107-}
+212:      case 'failure-modes': await addAll(word, [...new Set(scope.map(moduleOf))].map((m) => `${INPUT_DIR}/failure-modes/${m}.md`), 'no failure-modes file for the touched modules'); break;

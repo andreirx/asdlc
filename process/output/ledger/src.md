@@ -382,3 +382,19 @@ and what the next session must know.
   A session that sees "read another impact file" or "was given no impact set" runs the reviewer again.
 - **An empty change still has items.** The hint item always, and a finding naming the task, or a test whose link is
   unknown (LLR-041, correction). `Items: 0` comes only when the lexmap index is unavailable as well.
+
+2026-12-01 (T-025 implement, `impact`). What the code does not say:
+
+- **Policy in `core/impact`, reading in `tools/impact`**, as for the gate and depgraph. The file's reader
+  (`readImpactFile`) is in `core/impact` beside the writer; the gate and `orient` use it. `core/gate` and `core/impact`
+  import each other (`textNamesId` one way, `readImpactFile` the other); both use only functions at call time.
+- **An item line is `- **I-n** — …` at the start of a line.** The gate counts those lines against `Items`; a hint row or
+  any other text that began that way would make the check `unknown`. `core/impact` writes nothing else in that form.
+- **`impact` reads test files, `depgraph` does not.** `readSourceFacts` lists them (`testFiles`); `readTestFacts` reads
+  and parses them. `depgraph`'s output and counts are unchanged.
+- **A deletion only in the working tree is not a deleted module.** `git ls-files --cached` still lists the file, so the
+  graph keeps its module (as unreadable). The impact set shows the module as touched with its dependents until the
+  deletion is staged or committed (T-023 line on `ls-files`).
+- **`readCandidateChanges` keeps git's rename detection unless it is told `renames: false`.** Only `impact` turns it off;
+  `asdlc lexmap` and the viewer still name a moved file by its new path only.
+- **The hints index still holds the run records** (F-033 open): a reviewer's own records can move the hint rows.

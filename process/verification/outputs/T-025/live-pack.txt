@@ -1,0 +1,11 @@
+# live: LLR-044 in the clone
+## run-role --role reviewer --task T-025 --dry-run
+Dry run: reviewer on T-025 — nothing is launched and no file is written.
+Impact set: not written (dry run); a launch writes process/verification/trace/T-025-impact.md.
+exit 0
+ls: process/verification/trace/T-025-impact.md: No such file or directory
+## asdlc impact, then orient --role reviewer --task T-025
+impact exit 0
+reviewer,T-025,,impact,process/verification/trace/T-025-impact.md,15304,01a36ba7ca6fa9e992b4a2f2e2ed8e455f44afd92657a751c2f70e6cad9b34b0
+reviewer,T-025,,design,process/output/design/DDD-002-impact.md,14556,e6ae325033666d4987c2d7a41d49c7d52c5f21ee6e9948e138788a0e2d4b6dac
+  impact: process/verification/trace/T-025-impact.md is delivered as last written; it is recomputed at each reviewer launch by run-role, or by `asdlc impact --task T-025`

@@ -1,0 +1,88 @@
+
+> asdlc@0.1.0 test
+> node --experimental-vm-modules node_modules/jest/bin/jest.js
+
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:56120) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:56121) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:56116) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:56119) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:56115) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:56118) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:56123) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:56117) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:56122) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/adapters/lexmap/git-working-tree.test.ts
+PASS src/adapters/providers/stop.test.ts
+PASS src/tools/depgraph.test.ts
+PASS src/tools/run-role-restart.test.ts (6.601 s)
+PASS src/tools/current-candidate.test.ts (8.005 s)
+PASS src/tools/stop.test.ts
+PASS src/tools/impact-pack.test.ts
+PASS src/tools/impact.test.ts (5.291 s)
+PASS src/tools/orientation.test.ts
+PASS src/adapters/providers/claude-code/adapter.test.ts
+PASS src/core/impact.test.ts
+PASS src/tools/lock.test.ts
+PASS src/core/depgraph.test.ts
+PASS src/adapters/activity/ndjson-log.test.ts
+PASS src/view/server.test.ts
+PASS src/adapters/activity/capture.test.ts
+PASS src/tools/run-role-provider-error.test.ts
+PASS src/core/assignments.test.ts
+PASS src/core/lexmap/lexmap.test.ts
+PASS src/adapters/providers/codex/adapter.test.ts
+PASS src/core/packs.test.ts
+PASS src/core/lexmap/eval.test.ts
+PASS src/core/transcript.test.ts
+PASS src/core/task.test.ts
+PASS src/core/activity.test.ts
+PASS src/core/lexmap/diff-view.test.ts
+PASS src/core/record.test.ts
+PASS src/adapters/providers/antigravity/adapter.test.ts
+PASS src/tools/run-role-time-limit.test.ts (10.601 s)
+PASS src/tools/run-role.test.ts (11.192 s)
+PASS src/tools/start-commit.test.ts (12.113 s)
+PASS src/tools/gate.test.ts (40.327 s)
+
+Test Suites: 32 passed, 32 total
+Tests:       397 passed, 397 total
+Snapshots:   0 total
+Time:        40.777 s
+Ran all test suites.
+exit 0

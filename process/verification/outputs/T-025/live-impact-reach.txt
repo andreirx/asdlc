@@ -1,0 +1,10 @@
+# live: the reach of src/core in the impact file and in asdlc depgraph (clone of 8ac7bf3135f1a8da039fbb953630b91bdc4153ef)
+impact:
+src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+depgraph:
+  reaches 13 of 14: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+
+## test items reached through a chain (LLR-042 kind 3)
+- **I-26** — test src/tools/current-candidate.test.ts: imports src/core/run-record.ts; requirements: LLR-018
+- **I-32** — test src/tools/orientation.test.ts: imports src/tools/orient.ts; requirements: LLR-001, LLR-002, LLR-003, LLR-021, LLR-035
+- **I-36** — test src/tools/start-commit.test.ts: imports src/core/run-record.ts; requirements: LLR-015, LLR-016, LLR-017

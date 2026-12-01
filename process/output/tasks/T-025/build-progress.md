@@ -108,3 +108,68 @@ The requirements are verified (V-req-T-025-3). This run writes the design note; 
 |---|---|---|---|---|---|
 | Call sites, imports and the order of `run-role` that the decisions cite | the commands named in each section of the file | facts recorded | 9 sections; `adapters/lexmap` used by `cli/lexmap.ts`, `cli/lexmap-eval.ts`, `view/server.ts`; `tools` imports `adapters/activity` already; `run-role` order candidate 193, pack 206, already-completed 220, dry run 278, run lock 297 | EXECUTED | `process/verification/outputs/T-025/design-probe.txt` |
 | Suite, type check | `npm test`, `npm run typecheck` | — | not run: no code changed in this round | NOT RUN | — |
+
+## 2026-12-01 — implement round 1 (run T-025-builder-5)
+
+DDD-002 is built with the two corrections of B-T-025-1 that the manager took (renames off in impact's diff calls; the
+test texts kept). C-T-025-1 CH-2 has no disposition and is not applied: F-033. Code commit `8ac7bf3`.
+
+### Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Whole suite | `npm test` | all pass | 32 suites, 397 tests passed, exit 0 | EXECUTED | `process/verification/outputs/T-025/npm-test.txt` |
+| Type check | `npm run typecheck` | 0 errors | exit 0 | EXECUTED | `process/verification/outputs/T-025/typecheck.txt` |
+| LLR-041, LLR-043 live: `asdlc impact --task T-025` twice, in a `T-025-*` clone of `8ac7bf3` | `node --import tsx src/cli/asdlc.ts impact --task T-025`, then `shasum -a 256` | exit 0; the file written; T-025's changed files, none under `process/output/` or `process/verification/`; same bytes twice | exit 0; `Items: 41`; 27 changed files, none under the two folders; both runs sha256 `01a36ba7…` | EXECUTED | `process/verification/outputs/T-025/live-impact.txt` |
+| LLR-042 live: the reach of `src/core`, and test items through a chain | `grep` of the impact file; `asdlc depgraph` | the reach `depgraph` gives; chained tests listed | the 13 modules of `depgraph`'s "reaches 13 of 14"; `current-candidate.test.ts` and `start-commit.test.ts` via `src/core/run-record.ts`, `orientation.test.ts` via `src/tools/orient.ts` | EXECUTED | `process/verification/outputs/T-025/live-impact-reach.txt` |
+| LLR-044 live: dry run, then `orient` after `impact` | `run-role --role reviewer --task T-025 --dry-run`; `impact`; `orient --role reviewer --task T-025` | no file after the dry run; the file delivered with its digest and the "delivered as last written" line | "Impact set: not written (dry run)", no file; accounting row `impact,…T-025-impact.md,15304,01a36ba7…` and the line | EXECUTED | `process/verification/outputs/T-025/live-pack.txt` |
+| LLR-045 live: the gate in the clone | `gate --task T-023`, `T-025`, `T-014` | `T-023:impact set` blocking (F-032); T-025 not evaluated | T-023 and T-014: `impact set` finding, blocking, "absent"; T-025: not evaluated, "no approved review for the current candidate" | EXECUTED | `process/verification/outputs/T-025/live-gate.txt` |
+| C-T-025-1 CH-2 probe (F-033) | a run record holding eight changed identifiers written between two `impact` runs | — (evidence for the finding) | same bytes in this repository | EXECUTED | `process/verification/outputs/T-025/probe-ch2.txt` |
+
+The unit oracles of LLR-041 to LLR-045 are tests in `src/core/impact.test.ts` (18), `src/tools/impact.test.ts` (8),
+`src/tools/impact-pack.test.ts` (3) and the `LLR-045` block of `src/tools/gate.test.ts` (5), all inside the suite run
+above. Each test names the LLR or the review point it checks.
+
+### Results per requirement
+
+- LLR-041 (the change): PASS — unit (committed, uncommitted, untracked, excluded folders, rename as two paths, deleted
+  module, empty change with exactly the hint item, unreadable start commit, no `.git`, no start commit line) and live.
+- LLR-042 (fact items): PASS — unit (kinds 1–5, chained tests, deleted targets, unreadable, unparsable and unresolved
+  tests, the "may be incomplete" line, whole-path findings, facts never from lexmap) and live (reach, chained tests).
+- LLR-043 (the file, the command): PASS — unit (ids without a gap, hint item last under `## Hints`, `Items` count, same
+  bytes, unavailable lexmap, exit 2 cases) and live (same bytes twice). The "no `--task` prints the usage" case is the CLI
+  branch shared with `gate` and `trace` (`src/cli/asdlc.ts`); not run as its own check.
+- LLR-044 (the pack): PASS — unit (`orient`'s four notes and level D; `run-role` writes at every launch, an out-of-scope
+  file under the same candidate, same bytes on a repeat, dry run, builder and trace-verifier write nothing) and live.
+- LLR-045 (the gate): PASS — unit (planted defect, open/blocking, ranges, `I-10`/`I-23`, `Items: 0`, waiver, absence,
+  staleness, level D, format cases, the REQ-4 digest cases, no placing run) and live.
+
+### Changed files and why
+
+- `src/core/impact.ts` (new): LLR-041 kinds and touched modules, LLR-042 items, LLR-043 rendering, the file reader for the
+  gate and `orient` (D-1, D-4 walk, D-7 `failureModesFileOf`).
+- `src/tools/impact.ts` (new): the reading (git changed files with `--no-renames` and the three exclusions, source and
+  test facts, findings, failure-modes files, lexmap hints), `writeImpact`, `runImpact` (D-1, D-2, D-3).
+- `src/cli/asdlc.ts`: the `impact` command and its usage line (LLR-043).
+- `src/tools/depgraph.ts`: `testFiles` in the source facts; `readTestFacts` with texts (D-4 as corrected).
+  `src/core/depgraph.ts`: the `testFiles` field. `src/core/depgraph.test.ts` line 10: `testFiles: []` in the hand-built
+  facts (fixture code; no expectation changed).
+- `src/adapters/lexmap/git-working-tree.ts`: the `CandidateChangeOptions` parameter (D-3, CH-1). `src/core/lexmap/lexmap.ts`:
+  `buildMs` optional in `renderHunkNeighborsSection` (D-3). Other callers unchanged.
+- `src/tools/orient.ts`: the `impact` selector (LLR-044). `src/tools/run-role.ts`: the write at a reviewer launch and the
+  dry-run line (D-5). `src/core/run-record.ts`: the optional `impactLine` of `RunLaunch`, rendered after the time limit.
+- `src/core/gate.ts`: the `impact set` check, `idsNamedBy`, the `impact` fact; the placeholder line removed (LLR-045).
+  `src/tools/gate.ts`: reads the impact file into the facts (D-6).
+- Tests: `src/core/impact.test.ts`, `src/tools/impact.test.ts`, `src/tools/impact-pack.test.ts` (new); `src/tools/gate.test.ts`.
+
+Changed expectations in `src/tools/gate.test.ts`: the test of line 106 now expects `impact set` to `pass` for the passing
+fixture (LLR-045 names it). Fixture changes, no other expectation changed: the passing fixture writes an impact file for its
+candidate and its review names `I-1`; the review bodies of the two readable format cases and of the `R-T-9-10` case add
+"I-1 checked." so that each test still checks only what it names.
+
+### Not done, and gaps
+
+- C-T-025-1 CH-2: not applied, F-033.
+- The thirteen accepted tasks now read `T-<n>:impact set` (F-032, taken by the manager): seen live on T-023 and T-014.
+- PROCESS.md §2's row for the impact file still names `run-role` as a reader of `Candidate` and describes `Items` as the
+  ids (round 2 of specify, note for the manager); not in `Files`.

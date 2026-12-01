@@ -1,0 +1,5 @@
+# probe (C-T-025-1 CH-2, not decided): a run record that holds changed identifiers, written between two impact runs (clone of 8ac7bf3135f1a8da039fbb953630b91bdc4153ef)
+before: 01a36ba7ca6fa9e992b4a2f2e2ed8e455f44afd92657a751c2f70e6cad9b34b0
+after:  01a36ba7ca6fa9e992b4a2f2e2ed8e455f44afd92657a751c2f70e6cad9b34b0
+same bytes: yes
+hint rows naming the run record:

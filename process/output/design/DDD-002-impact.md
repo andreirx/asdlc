@@ -174,3 +174,25 @@ cases, digest cases). Live outputs under `process/verification/outputs/T-025/` a
   reviewer saw (LLR-045), and `packs.md` names the file.
 - One impact file per candidate (`<T>-<candidate>-impact.md`): the candidate does not identify an impact set
   (LLR-044, correction), and the digest check of LLR-045 already ties a review to the bytes it read.
+
+## 2026-12-01 — the corrections of B-T-025-1, as built (T-025 implement, run T-025-builder-5)
+
+The manager's disposition (task.md, "the design after challenge and rebuttal") takes two corrected options of
+B-T-025-1. As built:
+
+- **D-3, CH-1 (renames).** `readCandidateChanges(targetDir, basis, params, contextLines, options)` takes one options
+  value, `CandidateChangeOptions { excludeDirs?, renames? }` (`src/adapters/lexmap/git-working-tree.ts`). `renames: false`
+  adds `--no-renames` to both diff calls; `excludeDirs` becomes `:(exclude)<dir>` pathspecs and filters the untracked
+  list. Absent, both calls are the previous ones: the adapter's own rename test is unchanged and passes. `tools/impact`
+  passes `{ excludeDirs: IMPACT_EXCLUDED_DIRS, renames: false }`. Test: `src/tools/impact.test.ts`, "renames: false lists
+  both paths …".
+- **D-4 (test texts).** `readTestFacts` (`src/tools/depgraph.ts`) returns `texts` beside the imports; `core/impact` takes
+  the ids with `requirementIdsOf` (`/\bLLR-(\d+)\b/g`, distinct, in id order). An unreadable test gives "link unknown …
+  requirements: not read", never `none`. Tests: `src/core/impact.test.ts`, "two test files that differ only in their
+  requirement comment …", and the unreadable cases.
+- **D-7 wording.** `failureModesFileOf`'s comment names the shared first-segment convention with `orient`'s `moduleOf`,
+  not one contract.
+
+Not applied: **D-3, CH-2** (the impact index leaving out `process/output/tasks/*/runs/` and `*/status.md`). B-T-025-1
+routes it to the human as a correction of LLR-043, and the manager's disposition does not take it. LLR-043's index rule
+is built as verified (`REVIEWER_EXCLUDED` and `process/verification/`). F-033 states the point and its evidence.

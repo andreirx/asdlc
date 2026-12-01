@@ -1,0 +1,15 @@
+# live: the gate's impact-set check in a temporary clone of 8ac7bf3135f1a8da039fbb953630b91bdc4153ef (process/verification/gate/ of the tree not rewritten)
+
+## gate --task T-023
+State accepted · Level B · current candidate af0b6ad78139cd4dbea6d7db176844c1a8ba786a+f191aea2d67821a2bdffced7f20d05f3b5a2e82ae1a954da1fb011ee7507945c (builder run T-023-builder-7)
+| impact set | reviewed | finding | process/verification/trace/T-023-impact.md absent |
+- `T-023:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-023-impact.md absent): process/verification/reviews/R-T-023-3.md cannot be shown to address it
+
+## gate --task T-025
+State designed · Level B · current candidate 7758593412c3908440663e9350732dc5d748ed8a+dd3aedb908e2fc44d706eaf3a8b353e78baffa75a978cf331925cb018bf3c622 (builder run T-025-builder-4)
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+
+## gate --task T-014
+State accepted · Level C · current candidate 8968cd8fb4391918281989c87cfd6587277250ae+60e1739f2e85ebb0da820fb6c63ae88a3f7ae59643c5fb5197e7a2945845ab0f (builder run T-014-builder-3)
+| impact set | reviewed | finding | process/verification/trace/T-014-impact.md absent |
+- `T-014:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-014-impact.md absent): process/verification/reviews/R-T-014-2.md cannot be shown to address it

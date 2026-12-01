@@ -4,6 +4,7 @@ HLR: HLR-000
 Depends on: T-035
 Files: src/tools/orient.ts src/tools/orientation.test.ts src/tools/start-commit.test.ts src/tools/run-role.test.ts process/prompts/packs.md template/process/prompts/packs.md process/prompts/roles/reviewer.md template/process/prompts/roles/reviewer.md
 Must not change: process/input/
+Tests: src/tools/orientation.test.ts src/tools/start-commit.test.ts src/tools/run-role.test.ts
 
 The owner's words: `process/input/human-2026-12-01-18-27.txt`. Today the `diff` item of a pack is the text of the diff (after T-035,
 the changes in the task's `Files`); for T-024 that is about 240,000 of the pack's 419,000 characters. Wanted: the

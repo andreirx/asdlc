@@ -1,8 +1,8 @@
-State: built
+State: reviewed
 Level: B
 Owner: none
 Builder conversation: a62a57ab-7cf6-4502-a5ab-17220b0ed204
-Reviewer conversation: none
+Reviewer conversation: 01a2328c-54d1-72f1-ae19-018593370fe3
 Start commit: 68805dbfc963ee59f19376daf23716c1d414b172
 
 Log:
@@ -15,3 +15,4 @@ Log:
 - 2026-12-01 stays specified (run T-036-challenger-1 through run-role, codex/gpt-6.1-sol: C-T-036-1 — D-1, D-3, D-5 agreed; D-2, D-4 and D-6 challenged, each on one point; bookkeeper, then the rebutter)
 - 2026-12-01 specified → designed (run T-036-rebutter-1 through run-role, claude/claude-opus-5-5: B-T-036-1 concedes the three challenges with corrected options; DDD-005 stands with them; bookkeeper, then the builder with purpose implement)
 - 2026-12-01 designed → built (run T-036-builder-4 through run-role, claude/claude-opus-5-5, purpose implement; builder commit 38baf52; the manager measured T-024's reviewer pack at 165,877 characters, diff item 831; bookkeeper, then the reviewer)
+- 2026-12-01 built → reviewed (run T-036-reviewer-1 through run-role, codex/gpt-6.1-sol: R-T-036-1, Result approved for the candidate of builder run T-036-builder-4; the reviewer read the change through the commands of its pack; Tests line added by the manager; bookkeeper, trace, then the trace-verifier)

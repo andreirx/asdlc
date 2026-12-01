@@ -41,3 +41,34 @@ NOT RUN: `npm test` and `npm run typecheck`: no source file changed in this run.
 
 Open for the manager: F-029 (one module rule; who delivers `--around` and the `depslice` selector), best settled
 before the design note.
+
+## Run T-023-builder-2 (purpose specify), 2026-12-01
+
+Baseline: HEAD 63ff30e. Pre-existing change, not mine: `process/output/tasks/T-023/runs/T-023-builder-2.md` (the
+run record, untracked). The task record's disposition of F-029 (2026-12-01) adds the dependency slice: "One more
+LLR, by the builder".
+
+Deliverable of this run (no product file changed):
+
+- `process/output/llr/LLR-035.md`: `asdlc depgraph --around <path>…` (which modules a path names: a directory
+  names the modules at or below it, any other path the module of its directory, existing or not; the touched modules
+  with their direct dependents; paths that name no module) and `orient`'s `depslice` selector, delivered as one
+  generated pack item as the `diff` selector does, or reported with its reason. It names the two test expectations
+  that change (`src/tools/run-role.test.ts` line 120, `src/tools/orientation.test.ts` line 63).
+
+LLR-034 (published in round 1) says the command reads `--root` and ignores other words; LLR-035 adds `--around`.
+LLR-034's "Not in this rule: `orient`'s `depslice` selector … F-029" stays true: LLR-035 is that rule.
+
+Observations behind the LLR (OBSERVED, read from source; no output stored):
+
+- `src/tools/orient.ts` lines 163–186: the `diff` selector delivers generated text through `add(selector, label,
+  text)`, which puts it in the accounting (size, sha256) like a file; line 201: the `depslice` notice.
+- `grep -rn "depgraph not built\|depslice" src template process/PROCESS.md`: the notice is expected by
+  `src/tools/run-role.test.ts` line 120; `src/tools/orientation.test.ts` line 63 expects `depslice` among the
+  missing selectors; `src/core/packs.test.ts` line 18 reads the selector word only (unchanged).
+- `process/prompts/packs.md` lines 25, 41, 51 (and the same in `template/`): which packs hold `depslice`; not
+  changed by this LLR.
+- The live oracle's dependents of `src/core` and `src/core/lexmap` are read from
+  `process/verification/outputs/T-023/specify-baseline.txt` §3 (round 1).
+
+NOT RUN: `npm test` and `npm run typecheck`: no source file changed in this run.

@@ -7,8 +7,8 @@ Other tools: CLAUDE.md, .cursorrules and similar files, if present, point here a
 
 ## Orient first
 
-Every session starts by running `asdlc orient --role <role> --task <T-###> [--purpose <p>]` (in this
-repository: `npm run asdlc -- orient …`). It prints your pack — the exact files, their size — and the legal
+Every session starts by running `asdlc orient --role <role> --task <T-###> [--purpose <p>]`
+(`process/tools/README.md` says how `asdlc` is installed and called). It prints your pack — the exact files, their size — and the legal
 next transitions; `--content` prints the files themselves. The pack is your context. Do not read the asdlc tool's own documentation unless you are
 building asdlc itself.
 

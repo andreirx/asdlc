@@ -14,4 +14,4 @@ lives in one place, not copied per target: a copy per target drifts, and
 | `run-role`, `lock` | T-003 |
 | `gate`, `trace` (level C) | T-004 |
 | `depgraph`, `level`, `impact`, `independence`, `config-parity`, `clean`, `view` integration | T-006 |
-| `lexmap`, `lexmap-eval`, `transcript`, `view` | carried from agent-manager (`npm run <name> --`) |
+| `lexmap`, `lexmap-eval`, `transcript`, `view` | carried from agent-manager; run in the asdlc checkout as `npm run <name> --` |

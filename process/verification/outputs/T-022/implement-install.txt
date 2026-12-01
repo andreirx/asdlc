@@ -1,0 +1,42 @@
+# T-022 implement, install end to end. Base HEAD c93843f + working tree (template/AGENTS.md, template/process/tools/README.md, process/tools/README.md), 2026-12-01T12:49:51Z
+$ npm run asdlc -- init <tmp target>
+asdlc 0.1.0 installed into <target>
+  installed: 38  refreshed: 0  kept (yours): 0
+Next: fill process/input/ (hlr/, conception.md, levels.md, assignments.md, procedure.md), then `asdlc doctor`.
+exit: 0
+
+$ grep -n 'npm run' <target>/AGENTS.md  (expected: nothing, exit 1)
+exit: 1
+
+$ grep -n 'process/tools/README.md' <target>/AGENTS.md
+11:(`process/tools/README.md` says how `asdlc` is installed and called). It prints your pack — the exact files, their size — and the legal
+exit: 0
+
+$ test -f <target>/process/tools/README.md
+exit: 0
+
+$ grep -rn 'npm run' <target> --exclude-dir=.git  (expected: only lines that name the asdlc checkout or the asdlc repository)
+<target>/process/tools/README.md:5:checkout, `npm install`, then `npm run build` (it writes `dist/`, which the installed command runs and which is not
+<target>/process/tools/README.md:6:in git), then `npm install -g .`; after a change to the asdlc source, `npm run build` again. Without the install it
+<target>/process/tools/README.md:7:runs as `npx tsx <asdlc>/src/cli/asdlc.ts`; in the asdlc repository itself it is `npm run asdlc --`. The tool code
+<target>/process/tools/README.md:17:| `lexmap`, `lexmap-eval`, `transcript`, `view` | carried from agent-manager; run in the asdlc checkout as `npm run <name> --` |
+exit: 0
+
+$ npm run asdlc -- doctor <tmp target>
+asdlc doctor — <target>
+  ok   AGENTS.md present
+  ok   process/PROCESS.md present
+  ok   process/prompts/system.md present
+  ok   process/prompts/packs.md present
+  ok   process/VERSION present
+  ok   AGENTS.md is 65 lines (limit 120)
+  ok   11 prompts match their recorded digests
+  ok   input/levels.md filled
+  ok   .gitignore ignores process/.local/
+  ok   no JSON or YAML under process/
+  gap  input/hlr is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/conception.md is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/assignments.md is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/procedure.md is still the skeleton — the human writes it, or says it and the manager places it
+4 gaps — reported, nothing stops.
+exit: 0

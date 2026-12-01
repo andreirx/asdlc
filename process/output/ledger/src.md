@@ -491,3 +491,14 @@ and what the next session must know.
 - **The fallback line is a notice.** "task.md gives no path in Files: …" appears under "Not resolved", and `run-role`
   passes it to the role. A session that sees it either gives the task a `Files` line or accepts a whole-repository
   diff.
+
+2026-12-01 (T-036 specify, the reviewer's `diff` item becomes commands). What the next session must know before it designs and builds:
+
+- **The `diff` item's bytes are what makes a moved reviewer request new.** `run-role`'s "same request" compares the
+  accounting rows. For a reviewer, only the `diff` row changes when the tree changes after the builder run (the
+  candidate stays the builder's). A commands-only item would turn that case into "already completed". LLR-047 keeps a
+  change digest in the item for that reason. Do not drop it without changing `run-role`'s comparison.
+- **Never give git a list of exclusions alone.** `git diff <basis> -- ':(exclude)…'` is the whole tree minus the
+  exclusions. The item is printed only when the change is not empty, so at least one `Files` path is in the list.
+- **`:(literal)` is `inFilesScope` except for case.** On macOS (`core.ignorecase=true`), `ls-files --others` lists a
+  wrongly cased `Files` path; `git diff` does not (`process/verification/outputs/T-036/specify-baseline.txt` §4).

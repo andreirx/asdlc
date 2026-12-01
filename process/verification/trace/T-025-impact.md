@@ -1,4 +1,4 @@
-Candidate: 7758593412c3908440663e9350732dc5d748ed8a+e04777ef0540b87bcffec8f7558a38075c486ebd2367766eb58e468947890d1b
+Candidate: 7758593412c3908440663e9350732dc5d748ed8a+03b7c30f41fd6f58ba92be716f6373425b9754d1d0058921103500ef1bd7f762
 Items: 47
 
 # Impact set — T-025
@@ -105,55 +105,55 @@ No failure-modes file for src/tools (process/input/failure-modes/src.md not foun
 Agent Manager tokenized the identifiers on the changed lines of the candidate (`git diff` plus untracked files) and lists UNCHANGED files that share rare identifiers with them. A shared identifier is a lexical match, not a resolved reference: use the list to decide what else to open; a row is not a finding by itself.
 
 Index: 258 files, 7872 identifiers kept, 473 dropped as common (present in more than 20 files).
-Candidate: 28 changed files, 672 rare identifiers on changed lines (402 common ones ignored).
+Candidate: 28 changed files, 675 rare identifiers on changed lines (402 common ones ignored).
 
 Rows are pointers (score  path  — shared identifiers, heaviest first: rarity × shape); open what you judge relevant.
 
 Code to open:
    108.6  src/core/layout.ts  — fileSafe, LOCAL_DIR, PROMPTS_DIR, activityRelPath, notPlainName, REVIEWER_EXCLUDED +15
    104.6  src/tools/candidate.ts  — isSymbolicLink, currentCandidate, resolveStartCommit, startCommitNotACommit, currentCandidateOfTask, statusText +34
-    88.3  src/view/server.ts  — DEFAULT_WORKING_TREE_PARAMS, isDirectory, buildMs, buildWorkingTreeLexmap, REVIEWS_DIR, treeIdentity +51
+    88.8  src/view/server.ts  — DEFAULT_WORKING_TREE_PARAMS, isDirectory, buildMs, buildWorkingTreeLexmap, REVIEWS_DIR, treeIdentity +52
     83.3  src/adapters/providers/claude-code/adapter.ts  — isAbsolute, sessionSupport, suggestedPath, deliveryReceipt, completedAt, createHash +52
     76.4  src/adapters/providers/codex/adapter.ts  — isAbsolute, sessionSupport, suggestedPath, deliveryReceipt, completedAt, createHash +40
     76.2  src/adapters/providers/antigravity/adapter.ts  — isAbsolute, sessionSupport, suggestedPath, deliveryReceipt, completedAt, createHash +39
-    73.0  src/adapters/providers/copilot/adapter.ts  — isAbsolute, suggestedPath, deliveryReceipt, completedAt, createHash, logPath +38
-    70.0  src/view/static/index.html  [cross-language]  — toFixed, changedPaths, findIndex, toISOString, startedAt, bold +74
+    73.6  src/adapters/providers/copilot/adapter.ts  — isAbsolute, suggestedPath, deliveryReceipt, completedAt, createHash, logPath +39
+    69.9  src/view/static/index.html  [cross-language]  — toFixed, changedPaths, findIndex, toISOString, startedAt, bold +74
     62.4  src/application/ports/provider-runner.ts  — sessionSupport, deliveryReceipt, completedAt, logPath, RunResult, RunStatus +37
     60.7  src/cli/lexmap.ts  — noiseTokens, DEFAULT_WORKING_TREE_PARAMS, distinctTokens, toFixed, buildMs, buildWorkingTreeLexmap +23
     48.5  src/tools/lock.ts  — lengthMs, isPlainName, releaseLock, takeLock, taskDir, headerValue +25
     32.8  src/core/packs.ts  — packWords, parsePacks, ReadonlyMap, findIndex, indexOf, parenthesis +7
     31.8  src/core/candidate.ts  — LOCAL_DIR, VERIFICATION_DIR, OUTPUT_DIR, createHash, headerValue, readHeader +19
+    29.9  src/tools/init.ts  — LOCAL_DIR, PROMPTS_DIR, INPUT_DIR, RegExp, createHash, toISOString +14
     29.3  src/cli/lexmap-eval.ts  — toFixed, buildMs, buildWorkingTreeLexmap, treeIdentity, flatMap, stats +14
-    29.2  src/tools/init.ts  — LOCAL_DIR, PROMPTS_DIR, INPUT_DIR, RegExp, createHash, toISOString +13
     27.2  src/adapters/filesystem/artifact-store.ts  — realRoot, isAbsolute, createHash, ENOTDIR, realpath, sep +14
-    26.4  src/core/lexmap/eval.ts  — ReadonlyMap, indexOf, excluded, splice, candidates, extension +22
+    26.3  src/core/lexmap/eval.ts  — ReadonlyMap, indexOf, excluded, splice, candidates, extension +22
     25.6  src/core/transcript.ts  — trimEnd, transcriptRelPath, completedAt, indexOf, startedAt, rendered +14
-    25.5  src/tools/stop.ts  — notPlainName, isPlainName, _000, headerValue, readHeader, refused +12
+    25.4  src/tools/stop.ts  — notPlainName, isPlainName, _000, headerValue, readHeader, refused +12
     23.6  src/core/lexmap/diff-view.ts  — flatMap, diffText, hunkNeighbors, splice, render, break +16
 Tests that exercise these identifiers:
    202.0  src/tools/run-role.test.ts  — stdinOf, accountingOf, FakeProvider, nThe, nCandidate, nReviewer +98
-   193.3  src/tools/start-commit.test.ts  — setStatus, nStart, nApproved, stdinOf, FakeProvider, nCandidate +85
+   193.2  src/tools/start-commit.test.ts  — setStatus, nStart, nApproved, stdinOf, FakeProvider, nCandidate +85
    164.8  src/tools/current-candidate.test.ts  — nApproved, stdinOf, FakeProvider, nCandidate, nReviewer, RunRoleOutcome +70
    159.5  src/tools/run-role-time-limit.test.ts  — leaseMs, accountingOf, activityRelPath, FakeProvider, RunRoleOutcome, dryRun +81
     84.8  src/view/server.test.ts  — byFile, arrayContaining, nThe, targetDir, nHLR, changedPaths +37
-    82.6  src/tools/depgraph.test.ts  — o000, o644, readSourceFacts, toHaveLength, nAcceptance, nFiles +63
-    80.7  src/tools/orientation.test.ts  — nApproved, nStatus, arrayContaining, nThe, nHLR, trimEnd +44
+    82.5  src/tools/depgraph.test.ts  — o000, o644, readSourceFacts, toHaveLength, nAcceptance, nFiles +63
+    81.4  src/tools/orientation.test.ts  — nApproved, nStatus, arrayContaining, nThe, nHLR, trimEnd +45
     80.0  src/tools/stop.test.ts  — execPath, releaseLock, takeLock, nBuilder, o755, runRole +33
 Documentation that mentions them (potential doc updates):
-    57.3  process/prompts/system.md  — bounds, inspected, staged, counterexamples, address, clear +85
-    57.3  template/process/prompts/system.md  — bounds, inspected, staged, counterexamples, address, clear +85
+    57.9  process/prompts/system.md  — bounds, inspected, staged, counterexamples, address, clear +86
+    57.9  template/process/prompts/system.md  — bounds, inspected, staged, counterexamples, address, clear +86
     48.3  process/input/hlr/HLR-000-asdlc.md  — addresses, worst, further, proposes, suite, analysis +70
-    26.4  README.md  — evaluated, stand, took, folders, suite, planted +34
-    25.9  docs/VISION.md  — far, leak, saw, folders, had, saying +35
-    22.6  process/prompts/roles/manager.md  — addresses, addition, bears, edge, move, necessary +32
-    22.6  template/process/prompts/roles/manager.md  — addresses, addition, bears, edge, move, necessary +32
+    28.3  README.md  — evaluated, stand, took, folders, suite, planted +37
+    26.6  docs/VISION.md  — far, leak, saw, folders, had, saying +36
+    23.2  process/prompts/roles/manager.md  — addresses, addition, bears, edge, move, necessary +33
+    23.2  template/process/prompts/roles/manager.md  — addresses, addition, bears, edge, move, necessary +33
     12.1  process/prompts/roles/builder.md  — created, touch, incomplete, included, using, Actual +15
 Sessions that talked about these names (transcripts, reports, verdicts):
-   248.1  process/output/design/DDD-002-impact.md  — bLLR, CandidateChangeOptions, contextLines, parseSources, placedRecord, WorkingTreeReadParams +148
-   163.7  process/output/ledger/src.md  — placedRecord, graphModuleOf, moduleOf, readSourceFacts, readTestFacts, resolveStartCommit +159
-   161.0  process/output/tasks/T-025/build-progress.md  — CandidateChangeOptions, idsNamedBy, impactLine, resolvedWithin, RunLaunch, writeImpact +133
-    88.6  process/output/tasks/T-023/build-progress.md  — readFileCount, buildGraph, moduleOf, readSourceFacts, resolveRelative, SourceFacts +96
-    86.5  process/output/tasks/T-003/build-progress.md  — fileSafe, notPlainName, isPlainName, releaseLock, runRecord, takeLock +95
+   255.6  process/output/design/DDD-002-impact.md  — bLLR, CandidateChangeOptions, contextLines, parseSources, placedRecord, WorkingTreeReadParams +153
+   170.8  process/output/tasks/T-025/build-progress.md  — CandidateChangeOptions, idsNamedBy, impactLine, resolvedWithin, RunLaunch, writeImpact +148
+   164.4  process/output/ledger/src.md  — placedRecord, graphModuleOf, moduleOf, readSourceFacts, readTestFacts, resolveStartCommit +160
+    89.1  process/output/tasks/T-023/build-progress.md  — readFileCount, buildGraph, moduleOf, readSourceFacts, resolveRelative, SourceFacts +97
+    86.4  process/output/tasks/T-003/build-progress.md  — fileSafe, notPlainName, isPlainName, releaseLock, runRecord, takeLock +95
     85.5  process/output/design/DDD-001-depgraph.md  — readContained, moduleOf, testFileCount, ImportFact, SourceFacts, sourceFiles +90
-    65.1  process/output/tasks/T-007/build-progress.md  — resolveStartCommit, parsePacks, BLANK_START_COMMIT, candidateOfTask, writeFixtureAssignments, readHeader +69
-    64.4  process/output/llr/LLR-043.md  — buildWorkingTreeLexmap, currentCandidateOfTask, renderHunkNeighborsSection, REVIEWER_EXCLUDED, isPlainName, BLANK_START_COMMIT +58
+    65.0  process/output/tasks/T-007/build-progress.md  — resolveStartCommit, parsePacks, BLANK_START_COMMIT, candidateOfTask, writeFixtureAssignments, readHeader +69
+    64.3  process/output/llr/LLR-043.md  — buildWorkingTreeLexmap, currentCandidateOfTask, renderHunkNeighborsSection, REVIEWER_EXCLUDED, isPlainName, BLANK_START_COMMIT +58

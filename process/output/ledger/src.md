@@ -374,3 +374,11 @@ and what the next session must know.
   deciding review's run read (LLR-045 consequence); a session that sees those words runs the reviewer again.
 - **A candidate does not identify an impact set.** It covers `Files`; the impact set reads the whole change, the
   graph, the findings and the index. Never skip recomputation because the `Candidate` line matches.
+
+2026-12-01 (T-025 specify round 3, after V-req-T-025-2). Correction to the T-025 round 2 lines above:
+
+- **A review judged on another impact file is `unknown`.** The round 2 line "The gate says when the file differs from
+  the one the deciding review's run read" stands, and the check is then `unknown`, not `pass` (LLR-045, correction).
+  A session that sees "read another impact file" or "was given no impact set" runs the reviewer again.
+- **An empty change still has items.** The hint item always, and a finding naming the task, or a test whose link is
+  unknown (LLR-041, correction). `Items: 0` comes only when the lexmap index is unavailable as well.

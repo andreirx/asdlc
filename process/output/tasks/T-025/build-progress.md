@@ -69,3 +69,25 @@ For the manager: the PROCESS.md §2 row for `verification/trace/T-###-impact.md`
 `Candidate`; after the LLR-044 correction `run-role` no longer reads it (it rewrites the file at every launch), and
 `Items` is the number of items (LLR-043), not their ids. `Files` is listed as read by `impact`; LLR-041 does not read it
 (the candidate computation does).
+
+## 2026-12-01 — specify round 3 (run T-025-builder-3, after V-req-T-025-2)
+
+The manager took REQ-3 and REQ-4 (task.md, disposition of V-req-T-025-2; REQ-4 with the verifier's recommended
+option). Corrections are appended, dated; no published text was rewritten. No code changed.
+
+- `LLR-041.md`, correction (REQ-3). Rule of the class: the change decides only the items that come from the change.
+  An empty change gives no touched-module, dependent-module, failure-modes or change-linked test item; the hint item,
+  related findings and link-unknown tests follow their own rules. Oracle: unchanged tree → exactly the hint item; with
+  a finding naming the task → the finding and the hint item.
+- `LLR-045.md`, correction (REQ-4), replacing the round 2 consequence paragraph. Rule of the class: the gate decides
+  coverage only on an impact file it cannot show the review did not see. The placing run's accounting row for `impact`
+  with another sha256, or no such row → `unknown`, no per-item finding, no bookkeeper key. Same sha256 → decided as
+  before. No placing run or unreadable accounting → decided on the current file as before.
+- `ledger/src.md`: two lines.
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Suite, type check | `npm test`, `npm run typecheck` | — | not run: no code changed in this round | NOT RUN | — |
+
+The `Items: 0` case of LLR-045 ("pass, the impact set has no item") stays reachable only when the lexmap index is
+unavailable and no other item exists; its oracle is unchanged.

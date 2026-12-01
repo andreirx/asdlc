@@ -26,3 +26,9 @@ REQ-3 (the direction of rule 3: `levels.md` says "fan-out of the touched files",
 on a touched module; HLR-000 §10 says "dependency reach" and walks dependents): this is a difference between two of
 the owner's texts and is the owner's to settle. It is asked. LLR-038 is not changed until the answer; T-024 waits at
 `specified` for it after this correction round. Other tasks continue.
+
+## 2026-12-01 — the manager: F-031 is ruled (DEC-020)
+
+A failure mode opens with a Markdown heading (`##` or deeper) and its section holds one `Severity` line. LLR-037 is
+corrected to that: the worst severity is exact when every section has one readable line; a section without one is
+named and makes the result "at least". The builder makes this correction with the answer to REQ-3.

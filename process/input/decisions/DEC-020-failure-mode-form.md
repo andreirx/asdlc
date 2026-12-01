@@ -1,0 +1,3 @@
+Rules: none
+
+2026-12-01. Question (finding F-031): a failure-modes file is prose with one `Severity` line per failure mode, and nothing delimits one mode from the next, so a tool can give only "at least X". Options: each failure mode opens with a heading; each is a top-level list item; no form. Ruling: headings (the owner, human-2026-12-01-16-09.txt: "headings"). A failure mode in `process/input/failure-modes/<module>.md` opens with a Markdown heading (`##` or deeper) and its section holds one `Severity` line; a section without one is named by the tool. The manager added the sentence to the folder's README (both copies) and to PROCESS.md §2, as it told the owner it would. Transcribed by the manager.

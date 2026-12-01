@@ -6,3 +6,10 @@ Files: src/
 Must not change: process/input/
 
 Cut from T-006. HLR-000 §12: for a change, `impact` gives the union of dependency reach, trace links, failure modes of touched modules, related findings and lexmap hints, facts and hints separated, written where the reviewer's pack reads it. The gate reports a review record that skips an impact-set item (planted defect). Exit: the reviewer's pack of a task holds its impact set; the gate's `impact set` check is evaluated.
+
+## 2026-12-01 — the manager: disposition of F-032
+
+1. The thirteen accepted tasks whose reviews had no impact set: left reported by the gate. DEC-012 covers their
+   acceptance and T-034 comes back to them. No waivers, no gate change.
+2. The impact file's keys (`Candidate`, `Items`): the manager added the row to PROCESS.md §2 in both copies.
+3. The lexmap hints are one item of the impact set (LLR-043), not one per row. Taken as recommended.

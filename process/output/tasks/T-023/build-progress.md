@@ -72,3 +72,40 @@ Observations behind the LLR (OBSERVED, read from source; no output stored):
   `process/verification/outputs/T-023/specify-baseline.txt` §3 (round 1).
 
 NOT RUN: `npm test` and `npm run typecheck`: no source file changed in this run.
+
+## Run T-023-builder-3 (purpose specify), 2026-12-01 — corrections after V-req-T-023-1
+
+Baseline: HEAD 062d667. Pre-existing change, not mine: `process/output/tasks/T-023/runs/T-023-builder-3.md` (the
+run record, untracked). Input: `process/verification/reviews/V-req-T-023-1.md` (Result: findings; REQ-1 on LLR-032,
+REQ-2 on LLR-033, carried to LLR-034 and LLR-035).
+
+The rule that closes the class (written in LLR-032's correction, referred to by the other three): a dependency
+depgraph cannot establish is never absent in silence: it is an edge, or it is reported, and every list it could
+change says that it may be incomplete.
+
+Deliverable: a dated correction appended to each published LLR (records are append-only; nothing above the
+corrections was changed):
+
+- LLR-032 (REQ-1): the import forms are read inside template substitutions `${…}`, at any depth; only a template's
+  text parts are excluded. Four unit oracles added (literal import and require in a substitution, non-literal import
+  in a substitution, import-shaped text in the text part, nested template).
+- LLR-033 (REQ-2): the lists are exact over the resolved graph and do not establish complete impact; an unresolved
+  relative specifier, a non-literal `import(…)`/`require(…)` or an unreadable file anywhere makes every used by and
+  reaches a lower bound (and the depends on of the module holding it). Oracle added: all files readable plus one
+  non-literal import.
+- LLR-034: the opening line always states the scope; an incompleteness line before the first module block, with the
+  count, when such an item exists. Three unit oracles and a live expectation (no incompleteness line on this
+  repository) added.
+- LLR-035: in the slice, items that can hide a dependent are never filtered (all unresolved relative specifiers and
+  non-literal imports of the repository); non-relative names stay restricted to the touched modules; the scope
+  statement and the incompleteness line are computed over the whole repository; the `depslice` item carries them.
+  Oracles: the verifier's incoming-dependency counterexample, for the command and for `orient`.
+
+Observations behind the corrections (OBSERVED, read from source; no output stored):
+
+- `grep -rnE '\$\{[^}]*(import|require)\(' src jest.config.mjs`, non-test files: no line (no import inside a
+  substitution in this repository; the live edge count of LLR-032 is unchanged).
+- `grep -rnE "(^|[^.a-zA-Z_])(import|require)\(" src jest.config.mjs`, non-test lines: `src/tools/test-fixtures.ts`
+  56–57 (inside `FAKE_REPLAY`'s template text) and `jest.config.mjs` 14 (a JSDoc comment) only.
+
+NOT RUN: `npm test` and `npm run typecheck`: no source file changed in this run.

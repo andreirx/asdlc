@@ -1,4 +1,4 @@
-State: built
+State: revise
 Level: B
 Owner: none
 Builder conversation: d95a7425-119b-4a48-900a-27252689978f
@@ -20,3 +20,4 @@ Log:
 - 2026-12-01 revise → built (run T-027-builder-6 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-027-1; builder commit 62a4f66; bookkeeper, then the re-review)
 - 2026-12-01 built → revise (run T-027-reviewer-2 through run-role, codex/gpt-6.2-astra, continued: R-T-027-2, Result revise — the declared-id correction is confirmed; three corrections remain, all taken; second cycle, scope frozen, disposition in task.md)
 - 2026-12-01 revise → built (run T-027-builder-7 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-027-2; builder commit ff3157e; bookkeeper, then the review of the frozen scope)
+- 2026-12-01 built → revise (run T-027-reviewer-3 through run-role, codex/gpt-6.2-astra, continued: R-T-027-3, Result revise — two of three corrections pass; one residual of correction 1, a path that leaves the repository after folding; one last round for that line, disposition in task.md)

@@ -1,4 +1,4 @@
-Candidate: 1ecda2239fffade0330dadf3a9f23e267bb8dd76+115096a3006f5f0cc144e5094ec26e20034ccfe5341f7dfbd818ef86c1246575
+Candidate: 1ecda2239fffade0330dadf3a9f23e267bb8dd76+8cf0a6270e64242cd04daa51c94662569b1177f0681c55273ff68afc1d83d8f3
 Items: 42
 
 # Impact set — T-027
@@ -81,56 +81,56 @@ No failure-modes file for src/tools (process/input/failure-modes/src.md not foun
 
 Agent Manager tokenized the identifiers on the changed lines of the candidate (`git diff` plus untracked files) and lists UNCHANGED files that share rare identifiers with them. A shared identifier is a lexical match, not a resolved reference: use the list to decide what else to open; a row is not a finding by itself.
 
-Index: 274 files, 8105 identifiers kept, 506 dropped as common (present in more than 20 files).
-Candidate: 12 changed files, 385 rare identifiers on changed lines (294 common ones ignored).
+Index: 274 files, 8108 identifiers kept, 507 dropped as common (present in more than 20 files).
+Candidate: 12 changed files, 401 rare identifiers on changed lines (298 common ones ignored).
 
 Rows are pointers (score  path  — shared identifiers, heaviest first: rarity × shape); open what you judge relevant.
 
 Code to open:
-   105.3  src/core/impact.ts  — titleOf, ChangedFile, changedKind, byFile, changedTests, existsUnknown +33
-    87.8  src/tools/orient.ts  — taskText, resolveStartCommit, startCommitNotACommit, statusText, OUTPUT_DIR, BLANK_START_COMMIT +46
+   105.9  src/core/impact.ts  — titleOf, ChangedFile, changedKind, byFile, changedTests, existsUnknown +34
+    94.0  src/tools/orient.ts  — resolveStartCommit, startCommitNotACommit, taskHeader, taskText, statusText, OUTPUT_DIR +46
     79.8  src/core/level.ts  — foldPath, linesOutsideFences, FileRead, toUpperCase, isDirectory, flatMap +38
-    66.7  src/core/lexmap/lexmap.ts  — byFile, changedFiles, SourceFile, ReadonlySet, ReadonlyMap, TypeScript +36
-    65.0  src/tools/level.ts  — isAbsent, firstLine, readInside, realRoot, FileRead, isDirectory +17
-    49.9  src/core/depgraph.ts  — foldPath, ImportFact, flatMap, ReadonlySet, syntaxErrors, testFiles +22
-    47.6  src/tools/run-role.ts  — statusText, OUTPUT_DIR, BLANK_START_COMMIT, headerList, INPUT_DIR, endsWith +27
-    37.1  src/view/static/index.html  [cross-language]  — localeCompare, TypeScript, toLowerCase, direction, chosen, cut +33
-    36.6  src/tools/candidate.ts  — resolveStartCommit, startCommitNotACommit, statusText, BLANK_START_COMMIT, computation, quiet +10
-    33.5  src/view/server.ts  — withFileTypes, localeCompare, isDirectory, endsWith, headerValue, readHeader +17
-    28.3  src/adapters/lexmap/git-working-tree.ts  — withFileTypes, SourceFile, RegExp, regular, excluded, forward +15
+    67.4  src/core/lexmap/lexmap.ts  — byFile, changedFiles, SourceFile, ReadonlySet, ReadonlyMap, TypeScript +37
+    64.9  src/tools/level.ts  — isAbsent, firstLine, readInside, realRoot, FileRead, isDirectory +17
+    55.9  src/tools/run-role.ts  — taskHeader, statusText, OUTPUT_DIR, BLANK_START_COMMIT, headerList, INPUT_DIR +29
+    49.3  src/core/depgraph.ts  — foldPath, ImportFact, flatMap, ReadonlySet, syntaxErrors, ReadonlyMap +21
+    39.0  src/view/static/index.html  [cross-language]  — localeCompare, TypeScript, toLowerCase, direction, chosen, cut +36
+    36.9  src/tools/candidate.ts  — resolveStartCommit, startCommitNotACommit, statusText, BLANK_START_COMMIT, computation, quiet +11
+    34.2  src/view/server.ts  — withFileTypes, localeCompare, isDirectory, endsWith, headerValue, readHeader +18
+    28.2  src/adapters/lexmap/git-working-tree.ts  — withFileTypes, SourceFile, RegExp, regular, excluded, forward +15
     22.0  src/core/task.ts  — toUpperCase, BLANK_START_COMMIT, toLowerCase, headerValue, readHeader, colon +3
     18.9  src/core/layout.ts  — OUTPUT_DIR, INPUT_DIR, RegExp, digit, letter, ids
-    18.2  src/adapters/providers/claude-code/adapter.ts  — isArray, choice, Array, parsed, configuration, directly +18
-    17.6  src/adapters/providers/codex/adapter.ts  — isArray, inner, Array, configuration, Pick, ENOENT +16
+    17.8  src/core/run-record.ts  — RecordText, endsWith, cut, saying, characters, reverse +11
+    17.7  src/adapters/providers/claude-code/adapter.ts  — isArray, choice, Array, parsed, configuration, directly +17
+    17.7  src/adapters/providers/codex/adapter.ts  — isArray, inner, Array, configuration, Pick, ENOENT +16
     17.3  src/core/candidate.ts  — OUTPUT_DIR, endsWith, headerValue, readHeader, byte, listing +6
-    17.2  src/core/run-record.ts  — RecordText, endsWith, cut, saying, characters, reverse +10
     16.2  src/tools/init.ts  — withFileTypes, INPUT_DIR, RegExp, endsWith, opts, readdir +2
-    15.0  src/core/lexmap/eval.ts  — ReadonlySet, ReadonlyMap, indexOf, chosen, excluded, choice +3
-    14.7  src/core/activity.ts  — isArray, endsWith, computation, Array, pop, complete +8
+    15.6  src/core/lexmap/eval.ts  — ReadonlySet, ReadonlyMap, indexOf, chosen, excluded, choice +4
+    14.6  src/core/lexmap/tokenize.ts  — ReadonlySet, TypeScript, toLowerCase, digit, letter, characters +4
 Tests that exercise these identifiers:
-    55.2  src/core/level.test.ts  — linesOutsideFences, FileRead, ImportFact, nThe, syntaxErrors, testFiles +35
-    50.8  src/core/impact.test.ts  — ChangedFile, changedKind, existsUnknown, ImportFact, syntaxErrors, toBeGreaterThan +25
-    50.1  src/tools/run-role.test.ts  — nTask, nThe, toBeGreaterThan, RegExp, toHaveLength, toMatchObject +30
+    56.9  src/tools/start-commit.test.ts  — setStatus, nStart, runGate, toContainEqual, T12, toHaveLength +24
+    56.6  src/core/level.test.ts  — linesOutsideFences, FileRead, ImportFact, nThe, syntaxErrors, testFiles +36
+    55.8  src/tools/run-role.test.ts  — nTask, T12, nThe, toBeGreaterThan, RegExp, toHaveLength +33
+    50.7  src/core/impact.test.ts  — ChangedFile, changedKind, existsUnknown, ImportFact, syntaxErrors, toBeGreaterThan +25
     49.4  src/tools/depgraph.test.ts  — o000, o644, toContainEqual, TypeScript, toHaveLength, nLog +32
-    48.6  src/tools/start-commit.test.ts  — setStatus, nStart, toContainEqual, toHaveLength, toMatchObject, nLog +21
-    40.8  src/tools/orientation.test.ts  — nTask, nStart, nThe, toMatchObject, nLog, nOwner +24
-    40.0  src/core/depgraph.test.ts  — ImportFact, syntaxErrors, toBeGreaterThan, testFiles, TypeScript, toMatchObject +21
+    40.2  src/tools/orientation.test.ts  — nTask, nStart, nThe, toMatchObject, nLog, nOwner +23
+    39.9  src/core/depgraph.test.ts  — ImportFact, syntaxErrors, toBeGreaterThan, testFiles, TypeScript, toMatchObject +21
     39.4  src/tools/impact.test.ts  — o000, o644, nStart, toMatchObject, nLog, indexOf +21
 Documentation that mentions them (potential doc updates):
-    33.0  process/prompts/system.md  [cross-language]  — describes, established, compiler, enclosing, assertions, counterexamples +43
-    33.0  template/process/prompts/system.md  [cross-language]  — describes, established, compiler, enclosing, assertions, counterexamples +43
-    26.5  process/PROCESS.md  [cross-language]  — kinds, walking, existence, Prevents, arguments, clears +36
-    26.5  template/process/PROCESS.md  [cross-language]  — kinds, walking, existence, Prevents, arguments, clears +36
-    25.6  process/input/hlr/HLR-000-asdlc.md  [cross-language]  — TypeScript, wording, flagged, walking, Prevents, clears +30
-    13.0  README.md  [cross-language]  — evaluated, stand, arguments, folders, planted, unlinked +13
-    10.9  process/prompts/roles/manager.md  [cross-language]  — addition, quiet, loaded, Prevents, choice, belongs +11
-    10.9  template/process/prompts/roles/manager.md  [cross-language]  — addition, quiet, loaded, Prevents, choice, belongs +11
+    35.0  process/prompts/system.md  [cross-language]  — describes, established, compiler, enclosing, assertions, counterexamples +46
+    35.0  template/process/prompts/system.md  [cross-language]  — describes, established, compiler, enclosing, assertions, counterexamples +46
+    27.7  process/PROCESS.md  [cross-language]  — kinds, walking, existence, Prevents, arguments, clears +38
+    27.7  template/process/PROCESS.md  [cross-language]  — kinds, walking, existence, Prevents, arguments, clears +38
+    26.8  process/input/hlr/HLR-000-asdlc.md  [cross-language]  — TypeScript, wording, flagged, walking, Prevents, clears +32
+    13.1  README.md  [cross-language]  — evaluated, stand, arguments, folders, planted, unlinked +13
+    12.0  process/prompts/roles/manager.md  [cross-language]  — addition, quiet, loaded, Prevents, choice, belongs +13
+    12.0  template/process/prompts/roles/manager.md  [cross-language]  — addition, quiet, loaded, Prevents, choice, belongs +13
 Sessions that talked about these names (transcripts, reports, verdicts):
-   261.8  process/output/design/DDD-007-trace-b-a.md  [cross-language]  — depthTraceOf, parseSources, passingTask, renderTrace, testsListed, CodeItem +123
-   204.0  process/output/tasks/T-027/build-progress.md  [cross-language]  — byLlr, depthTraceOf, derivedCount, llrIdOfPath, parseSources, passingTask +110
-   186.8  process/output/ledger/src.md  [cross-language]  — depthTraceOf, importFactsOf, passingTask, readRecords, renderTrace, evaluateGate +135
-    69.0  process/output/design/DDD-003-level.md  [cross-language]  — readIn, GateFacts, foldPath, linesOutsideFences, readInside, textNamesId +61
-    59.8  process/output/design/DDD-002-impact.md  [cross-language]  — parseSources, GateFacts, RecordText, resolveStartCommit, textNamesId, testFiles +51
-    58.0  process/output/design/DDD-006-independence-b-a.md  [cross-language]  — readIn, readRecords, evaluateGate, GateFacts, textNamesId, INPUT_DIR +45
-    57.8  process/output/llr/LLR-051.md  [cross-language]  — traceLinks, textNamesId, chooses, titles, declared, direction +68
-    52.9  process/output/tasks/T-026/build-progress.md  [cross-language]  — passingTask, readIn, readRecords, evaluateGate, GateFacts, INPUT_DIR +35
+   284.0  process/output/design/DDD-007-trace-b-a.md  [cross-language]  — depthTraceOf, parseSources, passingTask, renderTrace, traceFacts, CodeItem +128
+   236.6  process/output/tasks/T-027/build-progress.md  [cross-language]  — byLlr, depthTraceOf, derivedCount, linkCell, llrIdOfPath, parseSources +122
+   209.3  process/output/ledger/src.md  [cross-language]  — depthTraceOf, importFactsOf, passingTask, readRecords, renderTrace, depthLevelOf +145
+    78.0  process/output/design/DDD-003-level.md  [cross-language]  — readIn, GateFacts, gatherFacts, foldPath, linesOutsideFences, readInside +63
+    67.6  process/output/design/DDD-006-independence-b-a.md  [cross-language]  — readIn, readRecords, evaluateGate, GateFacts, gatherFacts, runGate +48
+    65.9  process/output/llr/LLR-051.md  [cross-language]  — traceLinks, textNamesId, credited, namesake, chooses, titles +79
+    61.8  process/output/design/DDD-002-impact.md  [cross-language]  — parseSources, GateFacts, RecordText, resolveStartCommit, textNamesId, testFiles +54
+    58.4  process/output/tasks/T-026/build-progress.md  [cross-language]  — passingTask, readIn, readRecords, evaluateGate, GateFacts, gatherFacts +37

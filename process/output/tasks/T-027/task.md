@@ -46,3 +46,10 @@ repository-escaping path in `Tests` is reported as written and is never read as 
 interpreted before any file is opened, and each B/A trace path is read once; (3) the row of a possible LLR member
 keeps the state of its test link — `none` only when the files were read. Second cycle. Scope frozen: the next review
 confirms these three and gives its result; a further point becomes a finding with its own task.
+
+## 2026-12-01 — the manager: disposition of R-T-027-3
+
+Two of the three frozen corrections pass. One part of correction 1 remains: a path whose folding leaves the
+repository (`./../x`, `sub/../../x`) is still looked up. It is the same correction, not a new point, and it is one
+line: the folding result decides, not the start of the spelling. One last builder round for this line only, then the
+review gives its result on it. Anything else the review sees goes to a finding.

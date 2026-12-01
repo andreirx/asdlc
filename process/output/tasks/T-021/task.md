@@ -4,6 +4,7 @@ HLR: HLR-000
 Depends on: T-020
 Files: src/
 Must not change: process/input/
+Tests: src/tools/gate.test.ts
 
 Finding F-026. The gate looks for the stored output of an EXECUTED claim only on the line that carries the word, and
 does not read the form `outputs/<T>/name.txt`. T-014's report names its outputs lower in the same list item, or in

@@ -1,0 +1,30 @@
+# T-014 round 3 — task states at commit a744341df2d060242171595cc527409be48563bb, and whether the README names each task id
+T-000  accepted  README mentions: 0
+T-001  accepted  README mentions: 0
+T-002  accepted  README mentions: 0
+T-003  accepted  README mentions: 0
+T-004  accepted  README mentions: 0
+T-005  proposed  README mentions: 2
+T-006  proposed  README mentions: 2
+T-007  accepted  README mentions: 0
+T-008  accepted  README mentions: 0
+T-009  accepted  README mentions: 0
+T-010  accepted  README mentions: 0
+T-011  proposed  README mentions: 1
+T-012  built  README mentions: 0
+T-013  accepted  README mentions: 0
+T-014  revise  README mentions: 1
+T-015  proposed  README mentions: 1
+T-016  proposed  README mentions: 1
+T-017  proposed  README mentions: 1
+T-018  proposed  README mentions: 2
+T-019  proposed  README mentions: 0
+T-020  accepted  README mentions: 0
+T-021  proposed  README mentions: 1
+T-022  proposed  README mentions: 1
+# findings named in the README
+F-013  Status: open — six points from the T-003 build wait for the owner's wo  README mentions: 2
+F-023  Status: open — for the manager; an adjacent defect, outside T-009's ru  README mentions: 1
+F-025  Status: open — for the manager; an adjacent defect in the template, ou  README mentions: 1
+F-026  Status: open — for the manager; the gate's evidence reader, not the bu  README mentions: 1
+F-027  Status: open — taken by T-005 (the manager prompt) and noted below  README mentions: 1

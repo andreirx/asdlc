@@ -1,0 +1,226 @@
+# T-014 round 3 — the README's Install commands, run as written, with spaces in the clone and target paths (R-T-014-1 item 1)
+# README at commit a744341df2d060242171595cc527409be48563bb; 2026-12-01T12:22:55Z; node v22.21.1; npm 10.9.4; git version 2.50.1 (Apple Git-155)
+# Each step's exit= is that command's own status (no pipe).
+
+## shell: bash (GNU bash, version 3.2.57(1)-release (arm64-apple-darwin26))
+## clone path: /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-Mv1d/with space/asdlc
+## target path (fresh git init): /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-Mv1d/with space/my target
+## the README's sh blocks, in order, placeholders filled (the only other change: the clone URL is the local repo):
+    git clone "/Users/apple/Documents/APLICATII BIJUTERIE/asdlc"
+    cd asdlc
+    npm ci
+    npm run build
+    alias asdlc='node "/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-Mv1d/with space/asdlc/dist/cli/asdlc.js"'
+    asdlc init "/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-Mv1d/with space/my target"
+    asdlc doctor "/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-Mv1d/with space/my target"
+
+$ git clone "/Users/apple/Documents/APLICATII BIJUTERIE/asdlc"
+Cloning into 'asdlc'...
+done.
+exit=0
+
+$ cd asdlc
+exit=0
+
+$ npm ci
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+
+added 285 packages, and audited 286 packages in 1s
+
+34 packages are looking for funding
+  run `npm fund` for details
+
+1 moderate severity vulnerability
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+exit=0
+
+$ npm run build
+
+> asdlc@0.1.0 build
+> tsc
+
+exit=0
+
+$ alias asdlc='node "/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-Mv1d/with space/asdlc/dist/cli/asdlc.js"'
+exit=0
+
+$ asdlc init "/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-Mv1d/with space/my target"
+asdlc 0.1.0 installed into /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T/T-014-install-Mv1d/with space/my target
+  installed: 38  refreshed: 0  kept (yours): 0
+Next: fill process/input/ (hlr/, conception.md, levels.md, assignments.md, procedure.md), then `asdlc doctor`.
+exit=0
+
+$ asdlc doctor "/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-Mv1d/with space/my target"
+asdlc doctor — /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T/T-014-install-Mv1d/with space/my target
+  ok   AGENTS.md present
+  ok   process/PROCESS.md present
+  ok   process/prompts/system.md present
+  ok   process/prompts/packs.md present
+  ok   process/VERSION present
+  ok   AGENTS.md is 65 lines (limit 120)
+  ok   11 prompts match their recorded digests
+  ok   input/levels.md filled
+  ok   .gitignore ignores process/.local/
+  ok   no JSON or YAML under process/
+  gap  input/hlr is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/conception.md is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/assignments.md is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/procedure.md is still the skeleton — the human writes it, or says it and the manager places it
+4 gaps — reported, nothing stops.
+exit=0
+
+$ asdlc   (no arguments; first 3 lines)
+Usage:
+  asdlc init <target> [--force]                     install the template; record prompt digests in process/VERSION
+  asdlc doctor [<target>]                           is the target ready? (reports; never fails)
+  asdlc orient --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--record <path>] [--content | --accounting] [--root <dir>]
+  asdlc run-role --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--fresh] [--again] [--dry-run] [--assignment <column word>] [--root <dir>]
+        launches that one role through the provider assignments.md names; --run names the run a bookkeeper summarizes;
+        --fresh starts a new provider conversation; --again asks for another run when nothing changed; --dry-run prints the command.
+        ASDLC_RUN_LEASE_SECONDS sets the length of the run and working-tree locks (default 300; renewed while the role runs).
+        The time limit is the Timeouts sentence of process/input/assignments.md (20 min when it cannot be read). A run past it
+        is not stopped: its run record and "lock status <runId>" say so, with its newest activity.
+  asdlc stop <runId> [--root <dir>]                 stops one run: says what it stops, sends SIGTERM to its run-role, which
+        stops the provider and records Outcome: cancelled. Exit 0 cancelled; 1 nothing stopped, the run ended
+        by itself first, or still held after 30 s.
+  asdlc lock take <name> --owner <who> [--hours <n>] | renew <name> --token <t> [--hours <n>] | release <name> --token <t> | status <name>   [--root <dir>]
+        <name> is a task id, "worktree" or a run id
+  asdlc gate --task <T-###> [--enforce] [--root <dir>]
+        evaluates the task against its level; prints and writes process/verification/gate/<T>.md; never moves the task.
+        Exit 0; with --enforce, 1 when a finding is not waived. A format problem is "unknown", never a failure.
+  asdlc trace --task <T-###> [--root <dir>]          task → test links (level C); writes process/verification/trace/<T>.md
+        roles: manager builder reviewer req-verifier trace-verifier coverage-verifier challenger rebutter bookkeeper
+        purposes: specify design implement revise re-review review verify
+exit=0
+
+# second init after an owner edit of AGENTS.md
+exit=0
+asdlc 0.1.0 installed into /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T/T-014-install-Mv1d/with space/my target
+  installed: 0  refreshed: 26  kept (yours): 11
+  kept AGENTS.md
+  kept docs/VISION.md
+AGENTS.md last line: owner line
+
+# counterexample: the round-2 alias form (double quotes only), same clone path
+$ alias asdlc_r2="node <clone>/dist/cli/asdlc.js"; asdlc_r2
+Error: Cannot find module '/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T/T-014-install-Mv1d/with'
+exit=0 (of grep: 0 = the error was printed)
+
+## temporary root deleted: yes
+
+## shell: zsh (zsh 5.9 (arm64-apple-darwin26.0))
+## clone path: /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-VLd0/with space/asdlc
+## target path (fresh git init): /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-VLd0/with space/my target
+## the README's sh blocks, in order, placeholders filled (the only other change: the clone URL is the local repo):
+    git clone "/Users/apple/Documents/APLICATII BIJUTERIE/asdlc"
+    cd asdlc
+    npm ci
+    npm run build
+    alias asdlc='node "/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-VLd0/with space/asdlc/dist/cli/asdlc.js"'
+    asdlc init "/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-VLd0/with space/my target"
+    asdlc doctor "/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-VLd0/with space/my target"
+
+$ git clone "/Users/apple/Documents/APLICATII BIJUTERIE/asdlc"
+Cloning into 'asdlc'...
+done.
+exit=0
+
+$ cd asdlc
+exit=0
+
+$ npm ci
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+
+added 285 packages, and audited 286 packages in 1s
+
+34 packages are looking for funding
+  run `npm fund` for details
+
+1 moderate severity vulnerability
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+exit=0
+
+$ npm run build
+
+> asdlc@0.1.0 build
+> tsc
+
+exit=0
+
+$ alias asdlc='node "/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-VLd0/with space/asdlc/dist/cli/asdlc.js"'
+exit=0
+
+$ asdlc init "/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-VLd0/with space/my target"
+asdlc 0.1.0 installed into /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T/T-014-install-VLd0/with space/my target
+  installed: 38  refreshed: 0  kept (yours): 0
+Next: fill process/input/ (hlr/, conception.md, levels.md, assignments.md, procedure.md), then `asdlc doctor`.
+exit=0
+
+$ asdlc doctor "/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T//T-014-install-VLd0/with space/my target"
+asdlc doctor — /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T/T-014-install-VLd0/with space/my target
+  ok   AGENTS.md present
+  ok   process/PROCESS.md present
+  ok   process/prompts/system.md present
+  ok   process/prompts/packs.md present
+  ok   process/VERSION present
+  ok   AGENTS.md is 65 lines (limit 120)
+  ok   11 prompts match their recorded digests
+  ok   input/levels.md filled
+  ok   .gitignore ignores process/.local/
+  ok   no JSON or YAML under process/
+  gap  input/hlr is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/conception.md is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/assignments.md is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/procedure.md is still the skeleton — the human writes it, or says it and the manager places it
+4 gaps — reported, nothing stops.
+exit=0
+
+$ asdlc   (no arguments; first 3 lines)
+Usage:
+  asdlc init <target> [--force]                     install the template; record prompt digests in process/VERSION
+  asdlc doctor [<target>]                           is the target ready? (reports; never fails)
+  asdlc orient --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--record <path>] [--content | --accounting] [--root <dir>]
+  asdlc run-role --role <r> --task <T-###> [--purpose <p>] [--run <id>] [--fresh] [--again] [--dry-run] [--assignment <column word>] [--root <dir>]
+        launches that one role through the provider assignments.md names; --run names the run a bookkeeper summarizes;
+        --fresh starts a new provider conversation; --again asks for another run when nothing changed; --dry-run prints the command.
+        ASDLC_RUN_LEASE_SECONDS sets the length of the run and working-tree locks (default 300; renewed while the role runs).
+        The time limit is the Timeouts sentence of process/input/assignments.md (20 min when it cannot be read). A run past it
+        is not stopped: its run record and "lock status <runId>" say so, with its newest activity.
+  asdlc stop <runId> [--root <dir>]                 stops one run: says what it stops, sends SIGTERM to its run-role, which
+        stops the provider and records Outcome: cancelled. Exit 0 cancelled; 1 nothing stopped, the run ended
+        by itself first, or still held after 30 s.
+  asdlc lock take <name> --owner <who> [--hours <n>] | renew <name> --token <t> [--hours <n>] | release <name> --token <t> | status <name>   [--root <dir>]
+        <name> is a task id, "worktree" or a run id
+  asdlc gate --task <T-###> [--enforce] [--root <dir>]
+        evaluates the task against its level; prints and writes process/verification/gate/<T>.md; never moves the task.
+        Exit 0; with --enforce, 1 when a finding is not waived. A format problem is "unknown", never a failure.
+  asdlc trace --task <T-###> [--root <dir>]          task → test links (level C); writes process/verification/trace/<T>.md
+        roles: manager builder reviewer req-verifier trace-verifier coverage-verifier challenger rebutter bookkeeper
+        purposes: specify design implement revise re-review review verify
+exit=0
+
+# second init after an owner edit of AGENTS.md
+exit=0
+asdlc 0.1.0 installed into /var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T/T-014-install-VLd0/with space/my target
+  installed: 0  refreshed: 26  kept (yours): 11
+  kept AGENTS.md
+  kept docs/VISION.md
+AGENTS.md last line: owner line
+
+# counterexample: the round-2 alias form (double quotes only), same clone path
+$ alias asdlc_r2="node <clone>/dist/cli/asdlc.js"; asdlc_r2
+Error: Cannot find module '/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T/T-014-install-VLd0/with'
+exit=0 (of grep: 0 = the error was printed)
+
+## temporary root deleted: yes
+

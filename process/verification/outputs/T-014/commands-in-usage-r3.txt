@@ -1,0 +1,21 @@
+# T-014 round 3 — each asdlc command and flag in the README (commit a744341df2d060242171595cc527409be48563bb) against the usage text (process/verification/outputs/T-014/usage.txt, unchanged since round 2: src/cli/asdlc.ts not changed, git diff 78e770d..HEAD -- src/cli/asdlc.ts is empty)
+asdlc doctor "<target>"  →  command ok;
+asdlc gate --task <T-###>  →  command ok; --task:ok
+asdlc gives a repository   →  prose (the opening sentence), not a command
+asdlc init "<target>"  →  command ok;
+asdlc lock  →  command ok;
+asdlc lock status <name>  →  command ok;
+asdlc lock take <T-###> --owner <who>  →  command ok; --owner:ok
+asdlc orient --role manager --task <T-###>  →  command ok; --role:ok --task:ok
+asdlc run-role --role <role> --task <T-###> --purpose <purpose>  →  command ok; --role:ok --task:ok --purpose:ok
+asdlc stop  →  command ok;
+asdlc stop <runId>  →  command ok;
+asdlc trace  →  command ok;
+asdlc trace --task <T-###>  →  command ok; --task:ok
+# every flag anywhere in the README:
+--force ok
+--owner ok
+--purpose ok
+--role ok
+--run ok
+--task ok

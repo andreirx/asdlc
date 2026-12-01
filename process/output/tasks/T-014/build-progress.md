@@ -82,3 +82,51 @@ command defined). The change is README-only; no code changed. `npm run build` (t
 
 Adjacent defect found, filed: F-025 (the template's AGENTS.md tells a target to run `npm run asdlc -- orient`,
 which exists only in asdlc's own repository).
+
+## 2026-12-01, run T-014-builder-3 (purpose revise, after R-T-014-1)
+
+Baseline: start commit 8968cd8; HEAD at run start 6ca0f63. Pre-existing untracked file, not mine:
+`process/output/tasks/T-014/runs/T-014-builder-3.md` (the runner's run record). README commit of this round:
+a744341df2d060242171595cc527409be48563bb (the implementing commit for every check below).
+
+### The two corrections, each closed by a rule
+
+1. Paths with spaces (R-T-014-1 item 1). Rule: every path a command in the README holds is in double quotes, and the
+   alias is in single quotes around the double-quoted path, so the path stays one argument when the alias expands.
+   Applied to every instance: the direct invocation `node "<clone>/dist/cli/asdlc.js"`, the alias line, `asdlc init
+   "<target>"`, `asdlc doctor "<target>"`. No other command in the README holds a path (`git clone <url>` and
+   `cd asdlc` name no reader path; the mode commands take task ids and run ids).
+2. T-006 limit (R-T-014-1 item 2). Rule: the T-006 limit names every capability T-006's task record lists as missing.
+   Added: decision coverage at A, the HLR → LLR → code → test trace at B, the trace in both directions at A with
+   unlinked items listed as derived, and the five planted defects T-006 names. The rule applied to the other
+   non-accepted tasks (each task record read again against its limit) gave the three changes below.
+
+Limits brought to the records at a744341 (the manager's commits since round 2):
+- T-005: the resume test has run (`process/verification/outputs/T-005/resume-test.txt`, no task state lost); the
+  round-2 line "has not been run yet" was no longer true. The limit now says what T-005 still lacks (F-027: the
+  manager's procedure around a role run is not in the manager prompt).
+- T-021 (F-026) and T-022 (F-025), proposed since round 2, are named.
+
+### Checks
+
+1. Install, end to end, paths with spaces, bash and zsh: EXECUTED, `process/verification/outputs/T-014/install-end-to-end-paths-with-spaces.txt`.
+   Method: the README's `sh` blocks are extracted in order by a script (no hand copy), `<clone>` and `<target>` are
+   filled with `…/T-014-install-*/with space/asdlc` and `…/with space/my target` (a fresh `git init`), the clone URL
+   is replaced by the local repository (the commit is not pushed); each step runs with its own exit status, no
+   pipe. Expected: each step exit 0, `init` reports the installed tree, `doctor` reports and exits 0. Actual, in
+   bash 3.2.57 and in zsh 5.9: clone, `cd`, `npm ci`, `npm run build`, the alias, `init` (38 installed), `doctor`
+   (10 ok, 4 gaps, "nothing stops") each exit 0; `asdlc` with no arguments exit 0; a second `init` after an owner
+   edit keeps AGENTS.md (kept 11, refreshed 26). Counterexample in the same run: the round-2 alias form prints
+   `Error: Cannot find module '…/with'`, as R-T-014-1 reported. Both temporary roots deleted. PASS.
+2. Commands: EXECUTED, `process/verification/outputs/T-014/commands-in-usage-r3.txt`.
+   Every `asdlc` command and flag in the README is in the usage text (`process/verification/outputs/T-014/usage.txt`;
+   `src/cli/asdlc.ts` unchanged since round 2, stated in the file). PASS.
+3. Modes: INSPECTION. The Directed mode and Pull mode parts are unchanged since round 2; R-T-014-1 found them in
+   agreement with `PROCESS.md` §6. PASS.
+4. Limits: EXECUTED, `process/verification/outputs/T-014/limits-task-states-r3.txt`.
+   Not accepted at a744341: T-005, T-006, T-011, T-014 (revise), T-015, T-016, T-017, T-018, T-021, T-022 (proposed),
+   T-012 (built), T-019 (proposed). All are named in Limits except T-012, T-014 and T-019, for the reasons of round 2
+   (accepted by R-T-014-1). T-014 appears once, as the task the resume test resumed. PASS.
+
+NOT RUN: the `process/input/procedure.md` test phase (still the skeleton, no test command). The change is README-only;
+`npm run build` (tsc) exit 0 in both clones (check 1).

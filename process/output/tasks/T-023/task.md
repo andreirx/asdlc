@@ -4,6 +4,7 @@ HLR: HLR-000
 Depends on: T-005
 Files: src/ package.json package-lock.json
 Must not change: process/input/
+Tests: src/core/depgraph.test.ts src/tools/depgraph.test.ts src/tools/orientation.test.ts src/tools/run-role.test.ts
 
 Cut from T-006. HLR-000 §12: `depgraph` gives the module dependencies of a repository and each module's reach to the whole system, in TypeScript, as facts. Exit: `asdlc depgraph` on this repository lists the modules of `src/`, what each depends on and what each reaches; unit tests.
 

@@ -9,7 +9,7 @@ Default rules, applied in order, first match wins:
 |---|---|
 | a change under a path listed in `irreversible:` below, or that touches data migrations, payments, personal data, deployment or secrets | A |
 | a change whose dependency reach crosses a product boundary named in `conception.md` | A |
-| a change reaching more than one module (fan-out of the touched files crosses a module boundary) | B |
+| a change reaching more than one module (it touches two modules or more, or another module uses a touched module) | B |
 | a change inside one module with fan-in > 0 | C |
 | a change with no dependents (docs, tests only, an isolated fix) | D |
 

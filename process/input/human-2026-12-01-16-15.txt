@@ -1,0 +1,1 @@
+dependents ok but what a module is? we are again drifting into debating over labels which invites ceremony over substance. we are using advanced AI models and everything here is being built for LLMs and you want me to move into pedantry with "what a module is" as if on one hand we won't have clear documentation and on the other - an agent wouldn't know what a module is in a repo?

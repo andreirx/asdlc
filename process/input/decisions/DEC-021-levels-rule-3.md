@@ -1,0 +1,3 @@
+Rules: none
+
+2026-12-01. Question (finding F-030 point 1, V-req-T-024-1 REQ-3): `levels.md` rule 3 said "fan-out of the touched files crosses a module boundary"; HLR-000 §10 proposes the level from dependency reach, that is the dependents. Options: dependents; fan-out; both. Ruling: dependents (the owner, human-2026-12-01-16-15.txt: "dependents ok"). A change is level B when it touches two modules or more, or another module uses a touched module. The manager changed the parenthesis of rule 3 in `process/input/levels.md` and its template copy to those words. In the same statement the owner declined to rule on what a "module" is (F-029 point 1): it is a label, not a decision; each tool's documentation says what it reads. Transcribed by the manager.

@@ -32,3 +32,10 @@ the owner's texts and is the owner's to settle. It is asked. LLR-038 is not chan
 A failure mode opens with a Markdown heading (`##` or deeper) and its section holds one `Severity` line. LLR-037 is
 corrected to that: the worst severity is exact when every section has one readable line; a section without one is
 named and makes the result "at least". The builder makes this correction with the answer to REQ-3.
+
+## 2026-12-01 — the manager: REQ-3 is ruled (DEC-021)
+
+The owner: dependents. `levels.md` rule 3 now reads "(it touches two modules or more, or another module uses a
+touched module)", which is LLR-038's reading. The module question of F-029 needs no ruling: LLR-037 keeps the file it
+reads and says so. The builder corrects LLR-037 for DEC-020 (headings) and the dated notes of LLR-038, then the
+req-verifier runs again.

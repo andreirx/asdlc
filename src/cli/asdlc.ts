@@ -21,6 +21,7 @@ import { pastLimitNoticeOfLock, readLock, releaseLock, renderHolder, renderLockS
 import { stopRun } from '../tools/stop.js';
 import { renderRunRole, runRole } from '../tools/run-role.js';
 import { runGate, runTrace } from '../tools/gate.js';
+import { runLevel } from '../tools/level.js';
 import { depgraph, depgraphAround } from '../tools/depgraph.js';
 import { runImpact } from '../tools/impact.js';
 import { doctor, init, renderDoctor, renderInit } from '../tools/init.js';
@@ -48,6 +49,8 @@ const USAGE = `Usage:
   asdlc trace --task <T-###> [--root <dir>]          task → test links (level C); writes process/verification/trace/<T>.md
   asdlc impact --task <T-###> [--root <dir>]         the reviewer's impact set (facts, then lexmap hints); writes
         process/verification/trace/<T>-impact.md and prints it. Exit 0; 2 for a bad task id or no task record.
+  asdlc level --task <T-###> [--root <dir>]          proposes the task's level from levels.md, failure modes and dependency reach,
+        with its reasons, against the recorded Level and the lowering decisions. Writes nothing; exit 0.
   asdlc depgraph [--around <path>…] [--root <dir>]  module dependencies and reach of the TypeScript/JavaScript sources, as facts;
         --around: the modules of the given paths and their direct dependents. Writes nothing; exit 0.
         roles: ${ROLES.join(' ')}
@@ -153,6 +156,14 @@ async function main(argv: string[]): Promise<number> {
       const o = await runImpact({ root, task });
       process.stdout.write(o.text);
       process.stderr.write(o.note);
+      return o.code;
+    }
+    case 'level': {
+      // LLR-039: no --task is a command line that cannot be read (exit 2); a task id that is not a plain name, too.
+      const task = flag(rest, '--task');
+      if (!task) { process.stderr.write(USAGE); return 2; }
+      const o = await runLevel({ root, task });
+      (o.code === 2 ? process.stderr : process.stdout).write(o.text);
       return o.code;
     }
     case 'depgraph': {

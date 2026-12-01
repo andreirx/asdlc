@@ -1,0 +1,177 @@
+# asdlc level, live, in a T-024 copy of the tree at 14ed5e0 plus the uncommitted T-024 build (copy: /tmp/T-024-live-m3Uw/repo); T-999 is a probe task written only in the copy (Files: src/cli/asdlc.ts)
+
+## npx tsx src/cli/asdlc.ts level --task T-024
+level — T-024: proposal B; recorded B.
+
+Reasons
+  levels.md rule 3 (B), a change reaching more than one module (it touches two modules or more, or another module uses a touched module): the change touches 14 modules: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view
+
+Facts read
+  Facts, read from the import statements of the source files and the files named. Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+  process/input/levels.md irreversible: none
+  process/input/levels.md irreversible: (paths): not read as a path (placeholder)
+  src/: names 14 modules: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view
+  process/input/failure-modes/src.md: not found; dependency reach is used for src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view
+
+Not judged by the tool
+  levels.md rule 2 (A), a dependency reach that crosses a product boundary: not judged; conception.md names no products in a form a tool reads
+  levels.md rule 1 (A), the parts that are not paths (data migrations, payments, personal data, deployment, secrets): not judged
+
+Recorded
+  the recorded level is at least the proposal
+exit 0
+
+## npx tsx src/cli/asdlc.ts level --task T-003
+level — T-003: proposal B; recorded C.
+
+Reasons
+  levels.md rule 3 (B), a change reaching more than one module (it touches two modules or more, or another module uses a touched module): the change touches 14 modules: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view
+
+Facts read
+  Facts, read from the import statements of the source files and the files named. Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+  process/input/levels.md irreversible: none
+  process/input/levels.md irreversible: (paths): not read as a path (placeholder)
+  src/: names 14 modules: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view
+  process/input/failure-modes/src.md: not found; dependency reach is used for src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view
+
+Not judged by the tool
+  levels.md rule 2 (A), a dependency reach that crosses a product boundary: not judged; conception.md names no products in a form a tool reads
+  levels.md rule 1 (A), the parts that are not paths (data migrations, payments, personal data, deployment, secrets): not judged
+
+Recorded
+  lowered by process/input/decisions/DEC-002-asdlc-level.md (level T-003 = C)
+exit 0
+
+## npx tsx src/cli/asdlc.ts level --task T-013
+level — T-013: proposal B; recorded C.
+
+Reasons
+  levels.md rule 3 (B), a change reaching more than one module (it touches two modules or more, or another module uses a touched module): the change touches 14 modules: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view
+
+Facts read
+  Facts, read from the import statements of the source files and the files named. Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+  process/input/levels.md irreversible: none
+  process/input/levels.md irreversible: (paths): not read as a path (placeholder)
+  src/: names 14 modules: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view
+  process/input/failure-modes/src.md: not found; dependency reach is used for src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view
+
+Not judged by the tool
+  levels.md rule 2 (A), a dependency reach that crosses a product boundary: not judged; conception.md names no products in a form a tool reads
+  levels.md rule 1 (A), the parts that are not paths (data migrations, payments, personal data, deployment, secrets): not judged
+
+Recorded
+  lowered by process/input/decisions/DEC-019-level-T-013-T-020-T-021.md (level T-013 = C)
+exit 0
+
+## npx tsx src/cli/asdlc.ts level --task T-006
+level — T-006: proposal B; recorded B.
+
+Reasons
+  levels.md rule 3 (B), a change reaching more than one module (it touches two modules or more, or another module uses a touched module): the change touches 14 modules: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view
+
+Facts read
+  Facts, read from the import statements of the source files and the files named. Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+  process/input/levels.md irreversible: none
+  process/input/levels.md irreversible: (paths): not read as a path (placeholder)
+  src/: names 14 modules: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view
+  process/input/failure-modes/src.md: not found; dependency reach is used for src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view
+
+Not judged by the tool
+  levels.md rule 2 (A), a dependency reach that crosses a product boundary: not judged; conception.md names no products in a form a tool reads
+  levels.md rule 1 (A), the parts that are not paths (data migrations, payments, personal data, deployment, secrets): not judged
+
+Recorded
+  the recorded level is at least the proposal
+exit 0
+
+## npx tsx src/cli/asdlc.ts level --task T-014
+level — T-014: proposal D; recorded C.
+
+Reasons
+  none: no rule gave a level, so the proposal is D
+
+Facts read
+  Facts, read from the import statements of the source files and the files named. Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+  process/input/levels.md irreversible: none
+  process/input/levels.md irreversible: (paths): not read as a path (placeholder)
+  README.md: not a source file
+  the scope names no module: the reach rules give nothing
+
+Not judged by the tool
+  levels.md rule 2 (A), a dependency reach that crosses a product boundary: not judged; conception.md names no products in a form a tool reads
+  levels.md rule 1 (A), the parts that are not paths (data migrations, payments, personal data, deployment, secrets): not judged
+
+Recorded
+  the recorded level is at least the proposal
+exit 0
+
+## npx tsx src/cli/asdlc.ts level --task T-000
+level — T-000: proposal D; recorded C.
+
+Reasons
+  none: no rule gave a level, so the proposal is D
+
+Facts read
+  Facts, read from the import statements of the source files and the files named. Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+  process/input/levels.md irreversible: none
+  process/input/levels.md irreversible: (paths): not read as a path (placeholder)
+  template/: names no module now; a source file written under it is judged when the tool runs again
+  process/: names no module now; a source file written under it is judged when the tool runs again
+  AGENTS.md: not a source file
+  docs/VISION.md: not a source file
+  README.md: not a source file
+  the scope names no module: the reach rules give nothing
+
+Not judged by the tool
+  levels.md rule 2 (A), a dependency reach that crosses a product boundary: not judged; conception.md names no products in a form a tool reads
+  levels.md rule 1 (A), the parts that are not paths (data migrations, payments, personal data, deployment, secrets): not judged
+
+Recorded
+  the recorded level is at least the proposal
+exit 0
+
+## npx tsx src/cli/asdlc.ts level --task T-012
+level — T-012: proposal D; recorded C.
+
+Reasons
+  none: no rule gave a level, so the proposal is D
+
+Facts read
+  Facts, read from the import statements of the source files and the files named. Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+  process/input/levels.md irreversible: none
+  process/input/levels.md irreversible: (paths): not read as a path (placeholder)
+  process/output/tasks/T-012/drafts/: names no module now; a source file written under it is judged when the tool runs again
+  the scope names no module: the reach rules give nothing
+
+Not judged by the tool
+  levels.md rule 2 (A), a dependency reach that crosses a product boundary: not judged; conception.md names no products in a form a tool reads
+  levels.md rule 1 (A), the parts that are not paths (data migrations, payments, personal data, deployment, secrets): not judged
+
+Recorded
+  the recorded level is at least the proposal
+exit 0
+
+## npx tsx src/cli/asdlc.ts level --task T-999
+level — T-999: proposal D; recorded D.
+
+Reasons
+  levels.md rule 5 (D), a change with no dependents: src/cli is used by no other module and no source file imports a touched file
+
+Facts read
+  Facts, read from the import statements of the source files and the files named. Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+  process/input/levels.md irreversible: none
+  process/input/levels.md irreversible: (paths): not read as a path (placeholder)
+  src/cli/asdlc.ts: names the module src/cli
+  process/input/failure-modes/src.md: not found; dependency reach is used for src/cli
+
+Not judged by the tool
+  levels.md rule 2 (A), a dependency reach that crosses a product boundary: not judged; conception.md names no products in a form a tool reads
+  levels.md rule 1 (A), the parts that are not paths (data migrations, payments, personal data, deployment, secrets): not judged
+
+Recorded
+  the recorded level is at least the proposal
+exit 0
+
+## git status --porcelain digest before and after the runs
+before: b4c517c83dbed2503874828b1791c41344eab609  -
+after:  b4c517c83dbed2503874828b1791c41344eab609  -

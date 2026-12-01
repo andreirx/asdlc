@@ -1,0 +1,37 @@
+# asdlc gate, live, in the same T-024 copy (/tmp/T-024-live-m3Uw/repo): the level check and the time of each run
+
+## npx tsx src/cli/asdlc.ts gate --task T-024
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+exit 0; seconds 1
+
+## npx tsx src/cli/asdlc.ts gate --task T-003
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-002-asdlc-level.md (level T-003 = C) |
+exit 0; seconds 1
+
+## npx tsx src/cli/asdlc.ts gate --task T-013
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-019-level-T-013-T-020-T-021.md (level T-013 = C) |
+exit 0; seconds 2
+
+## npx tsx src/cli/asdlc.ts gate --task T-020
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-019-level-T-013-T-020-T-021.md (level T-020 = C) |
+exit 0; seconds 1
+
+## npx tsx src/cli/asdlc.ts gate --task T-021
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-019-level-T-013-T-020-T-021.md (level T-021 = C) |
+exit 0; seconds 2
+
+## npx tsx src/cli/asdlc.ts gate --task T-006
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+exit 0; seconds 1
+
+## npx tsx src/cli/asdlc.ts gate --task T-014
+| level | specified | pass | proposal D, recorded C: the recorded level is at least the proposal |
+exit 0; seconds 1
+
+## npx tsx src/cli/asdlc.ts gate --task T-000
+| level | specified | pass | proposal D, recorded C: the recorded level is at least the proposal |
+exit 0; seconds 2
+
+## npx tsx src/cli/asdlc.ts gate --task T-012
+| level | specified | pass | proposal D, recorded C: the recorded level is at least the proposal |
+exit 0; seconds 1

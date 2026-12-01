@@ -57,11 +57,11 @@ describe('gate (T-004)', () => {
     `Role: ${role}\nProvider: codex\nModel: m\nStarted: 2026-11-30T11:10:00.000Z\nEnded: 2026-11-30T11:20:00.000Z\nOutcome: completed\nConversation: ${conversation}\n\n# Run T-9-reviewer-1\n\nThe provider call ended: completed.\nThe role's final message was written, unchanged, to ${REVIEW}.\n`;
 
   /** A level-C task at `accepted` that passes every C criterion. The fixture's own commit is dated before any run window. */
-  async function passingTask(opts: { decision?: boolean } = {}): Promise<void> {
+  async function passingTask(opts: { decision?: boolean; levels?: string } = {}): Promise<void> {
     await execFile('git', ['init', '-q', repo]);
     await execFile('git', ['-C', repo, 'config', 'user.email', 't@example.com']);
     await execFile('git', ['-C', repo, 'config', 'user.name', 't']);
-    await write('process/input/levels.md', '# Levels\n');
+    await write('process/input/levels.md', opts.levels ?? '# Levels\n');
     await write('process/input/hlr/HLR-000.md', '# HLR-000\n');
     await write('process/input/waivers/README.md', 'Waivers.\n');
     await write('process/input/decisions/README.md', 'Decisions.\n');
@@ -837,6 +837,83 @@ describe('gate (T-004)', () => {
       await rm(join(repo, `${TASK}/runs/T-9-reviewer-1.md`));
       const r = await ids();
       expect(r.ids).toEqual(expect.arrayContaining([`${T}:impact set:I-2`, `${T}:independence:R-T-9-1`]));
+    });
+  });
+  describe('LLR-040: the level check (T-024)', () => {
+    const levelCheck = async () => (await gate()).result?.checks.find((c) => c.name === 'level');
+    const twoModules = async (): Promise<void> => {
+      await write(`${TASK}/task.md`, TASK_MD.replace('Files: src/', 'Files: src/a.ts src/b/c.ts'));
+      await write('src/b/c.ts', 'export const c = 3;\n');
+    };
+
+    it('planted defect: level C for a change across two modules → T-9:level, blocking once specified, open at proposed; --enforce exits 1', async () => {
+      await passingTask();
+      await twoModules();
+      const o = await gate();
+      const f = o.result?.findings.find((x) => x.id === `${T}:level`);
+      expect(f?.severity).toBe('blocking');
+      expect(f?.text).toMatch(/^level C is lower than the proposal B of asdlc level \(levels\.md rule 3/);
+      expect(o.code).toBe(1);
+      await setStatus('proposed');
+      expect((await gate()).result?.findings.find((x) => x.id === `${T}:level`)?.severity).toBe('open');
+    });
+
+    it('counterexamples: a lowering decision, level B, the passing fixture (D proposed), level D at built, a waiver', async () => {
+      await passingTask();
+      expect(await levelCheck()).toMatchObject({ result: 'pass', detail: expect.stringContaining('proposal D, recorded C') });
+      await twoModules();
+      await write('process/input/decisions/DEC-001-merge.md', `Rules: gate ${T} merge approved, level ${T} = C\n\nThe owner approves and keeps C.\n`);
+      expect(await levelCheck()).toMatchObject({ result: 'pass', detail: expect.stringContaining('lowered by process/input/decisions/DEC-001-merge.md') });
+      await write('process/input/decisions/DEC-001-merge.md', `Rules: gate ${T} merge approved\n\nThe owner approves.\n`);
+      await setStatus('accepted', 'B');
+      expect((await levelCheck())?.result).toBe('pass');
+      await setStatus('built', 'D');
+      expect((await ids()).blocking).toContain(`${T}:level`);
+      await setStatus('accepted');
+      await write('process/input/waivers/W-001.md', `Finding: ${T}:level\n\nThe owner waives it.\n`);
+      const o = await gate();
+      expect(o.result?.findings.find((x) => x.id === `${T}:level`)?.waivedBy).toBe('W-001');
+      expect(o.code).toBe(0);
+    });
+
+    it('format cases: a damaged decision that names T-9, Files without a colon, no .git → unknown, never a finding', async () => {
+      await passingTask();
+      await twoModules();
+      await write('process/input/decisions/DEC-002.md', `Rules level ${T} = C\n\nThe owner keeps ${T} at C.\n`);
+      let o = await gate();
+      expect(o.result?.checks.find((c) => c.name === 'level')?.result).toBe('unknown');
+      expect(o.result?.unknown).toContainEqual({ record: 'process/input/decisions/DEC-002.md', key: 'Rules' });
+      expect(o.result?.findings.map((x) => x.id)).not.toContain(`${T}:level`);
+      await rm(join(repo, 'process/input/decisions/DEC-002.md'));
+      await write(`${TASK}/task.md`, TASK_MD.replace('Files: src/', 'Files src/'));
+      o = await gate();
+      expect(o.result?.checks.find((c) => c.name === 'level')).toMatchObject({ result: 'unknown', detail: expect.stringContaining('task.md names no Files') });
+      expect(o.result?.unknown).toContainEqual({ record: `${TASK}/task.md`, key: 'Files' });
+      await twoModules();
+      await rm(join(repo, '.git'), { recursive: true, force: true });
+      o = await gate();
+      expect(o.result?.checks.find((c) => c.name === 'level')).toMatchObject({ result: 'unknown', detail: expect.stringContaining('the file list is unknown') });
+      expect(o.result?.findings.map((x) => x.id)).not.toContain(`${T}:level`);
+    });
+
+    it('the placeholder is gone: no check is named "level against dependency reach"', async () => {
+      await passingTask();
+      await setStatus('accepted', 'B');
+      expect((await gate()).result?.checks.map((c) => c.name)).not.toContain('level against dependency reach');
+    });
+
+    it('REQ-6 through the gate: a scope that contains an irreversible item proposes A', async () => {
+      await passingTask({ levels: '# Levels\n\nirreversible:\n  - src/critical/\n' });
+      await write('src/critical/x.ts', 'export const x = 1;\n');
+      const f = (await gate()).result?.findings.find((x) => x.id === `${T}:level`);
+      expect(f?.severity).toBe('blocking');
+      expect(f?.text).toMatch(/^level C is lower than the proposal A of asdlc level \(levels\.md rule 1 \(A\): src\/ and the irreversible: item src\/critical\//);
+      await setStatus('accepted', 'A');
+      expect((await levelCheck())?.result).toBe('pass');
+      await setStatus('accepted', 'C');
+      await write(`${TASK}/task.md`, TASK_MD.replace('Files: src/', 'Files: src2/'));
+      await write('src2/a.ts', 'export const a = 1;\n');
+      expect(await levelCheck()).toMatchObject({ result: 'pass', detail: expect.stringContaining('proposal D, recorded C') });
     });
   });
 });

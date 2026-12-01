@@ -24,6 +24,7 @@
 import { createHash } from 'node:crypto';
 import { sourceName, type CandidateSource } from './candidate.js';
 import { impactFileOf, readImpactFile } from './impact.js';
+import { compareLevel, firstReason, proposalWord, proposeLevel, type LevelInput } from './level.js';
 import { accountingOf } from './run-record.js';
 import { headerList, headerValue, readHeader, textNamesId } from './record.js';
 import { BLANK_START_COMMIT, legalTransitions, TRANSITIONS, type Level, type State } from './task.js';
@@ -99,6 +100,8 @@ export interface GateFacts {
    * the file is confirmed absent (R-T-025-1, change 2).
    */
   readonly impact?: RecordText | { readonly path: string; readonly unreadable: string } | undefined;
+  /** What the `level` check needs beyond `status` and `decisions` (LLR-040, DDD-003 D-2 as corrected by B-T-024-1): always gathered; a failed read is a fact in it. */
+  readonly level: LevelInput;
 }
 
 export interface InputChange { readonly path: string; readonly how: string }
@@ -241,7 +244,7 @@ export function approvesMerge(rules: string | undefined, task: string): boolean 
 // ---------------------------------------------------------------- the gate
 
 /** The B/A checks this gate does not implement yet; listed, never a finding. */
-const NOT_YET_BA = ['req-verifier record', 'coverage of changed lines', 'design note', 'challenge and rebuttal', 'config parity', 'failure modes', 'level against dependency reach'];
+const NOT_YET_BA = ['req-verifier record', 'coverage of changed lines', 'design note', 'challenge and rebuttal', 'config parity', 'failure modes'];
 
 export function evaluateGate(f: GateFacts): GateResult {
   const T = f.task;
@@ -479,6 +482,25 @@ export function evaluateGate(f: GateFacts): GateResult {
     else if (unreadable.length > 0) check('acceptance', 'accepted', 'unknown', `${unreadable.map((d) => d.path).join(', ')} name ${T} and give no readable Rules`);
     else if (has('accepted')) { find('acceptance', 'accepted', `state accepted without a decision whose Rules hold "gate ${T} merge approved"`); check('acceptance', 'accepted', 'finding', 'no decision approves the merge'); }
     else check('acceptance', 'accepted', 'pending', `a human decision "Rules: gate ${T} merge approved"`);
+  }
+
+  // ---- level (LLR-040): the recorded level against `asdlc level`'s proposal, at every level and in every state. The
+  // finding is a criterion of the task's first transition out of proposed at its recorded level.
+  {
+    const proposal = proposeLevel(f.level);
+    const cmp = compareLevel(proposal, level, f.decisions, T);
+    const first: State = level === 'D' ? 'built' : 'specified';
+    for (const file of proposal.unknownSeverityFiles) unknown.push({ record: file, key: 'Severity' });
+    if (cmp.kind === 'unknown') for (const d of cmp.possible) unknown.push({ record: d, key: 'Rules' });
+    const shown = `proposal ${proposalWord(proposal)}, recorded ${level}`;
+    if (cmp.kind === 'at-least') check('level', first, 'pass', `${shown}: the recorded level is at least the proposal`);
+    else if (cmp.kind === 'lowered') check('level', first, 'pass', `${shown}: lowered by ${cmp.decision} (${cmp.rule})`);
+    else if (cmp.kind === 'unknown') check('level', first, 'unknown', `${shown}: ${cmp.reason}`);
+    else {
+      const why = firstReason(proposal)?.text ?? 'no reason recorded';
+      find('level', first, `level ${level} is lower than the proposal ${proposalWord(proposal)} of asdlc level (${why}), and no decision lowers it`);
+      check('level', first, 'finding', `${shown}: lower, and no decision lowers it`);
+    }
   }
 
   if (level === 'B' || level === 'A') for (const n of NOT_YET_BA) check(n, 'any', 'not evaluated', `level ${level} check, T-006`);

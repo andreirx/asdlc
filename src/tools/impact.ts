@@ -37,13 +37,15 @@ async function gitList(root: string, args: readonly string[]): Promise<string[]>
 const isAbsent = (cause: unknown): boolean => ['ENOENT', 'ENOTDIR'].includes(String((cause as { code?: unknown }).code));
 
 /** What a read found: the text, a confirmed absence, or why it could not be read. */
-type Read = { kind: 'text'; text: string } | { kind: 'absent' } | { kind: 'unreadable'; reason: string };
+export type Read = { kind: 'text'; text: string } | { kind: 'absent' } | { kind: 'unreadable'; reason: string };
 
 /**
  * R-T-025-1, change 3: an input is read only through a real path inside the repository and outside the folders a
- * reviewer never receives (`REVIEWER_EXCLUDED`); a link that leaves them is reported, not followed.
+ * reviewer never receives (`REVIEWER_EXCLUDED`); a link that leaves them is reported, not followed. `within` (a
+ * repository folder, DDD-003 D-6) adds one more guard: the real path must also lie in that folder (`level` reads a
+ * failure-modes file only inside `process/input/failure-modes/`, LLR-037). Without it the reading is as before.
  */
-async function readInside(realRoot: string, root: string, rel: string): Promise<Read> {
+export async function readInside(realRoot: string, root: string, rel: string, within?: string): Promise<Read> {
   const abs = join(root, rel);
   try { await lstat(abs); } catch (cause) { return isAbsent(cause) ? { kind: 'absent' } : { kind: 'unreadable', reason: firstLine(cause) }; }
   let real: string;
@@ -51,6 +53,7 @@ async function readInside(realRoot: string, root: string, rel: string): Promise<
   if (!inside(realRoot, real)) return { kind: 'unreadable', reason: 'it resolves outside the repository; not read' };
   const relReal = relative(realRoot, real).split(sep).join('/');
   if (REVIEWER_EXCLUDED.test(relReal)) return { kind: 'unreadable', reason: `it resolves to ${relReal}, a folder a reviewer never receives; not read` };
+  if (within !== undefined && relReal !== within && !relReal.startsWith(`${within}/`)) return { kind: 'unreadable', reason: `it resolves to ${relReal}, outside ${within}/; not read` };
   try { return { kind: 'text', text: await readFile(real, 'utf-8') }; } catch (cause) { return { kind: 'unreadable', reason: firstLine(cause) }; }
 }
 

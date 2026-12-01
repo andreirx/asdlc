@@ -438,3 +438,16 @@ and what the next session must know.
 - **`level` reuses three private helpers by exporting them:** `normalize` of `core/depgraph` as `foldPath` (D-3),
   a line-preserving fence reader in `core/record` under `withoutFences` (D-5), and `readInside` of `tools/impact` with an
   optional `within` folder (D-6). Each keeps its old behavior; the tests named in DDD-003 "Preservation" are the check.
+
+2026-12-01 (T-024 implement, `level` and the gate's `level` check). What the code does not say:
+
+- **Policy in `core/level`, reading in `tools/level`**, as for gate, depgraph and impact. The gate calls the same
+  `proposeLevel` and `compareLevel` on `GateFacts.level`, which is required: a new caller of `evaluateGate` must gather
+  it with `gatherLevelInput` (B-T-024-1).
+- **Every gate run now reads and parses every source file** (`readSourceFacts`). On this repository a gate run takes
+  1–2 s including tsx start (`process/verification/outputs/T-024/live-gate.txt`).
+- **`linesOutsideFences` (`core/record`) is the one fence rule**; `withoutFences` is built on it. A new reader that must
+  skip fenced code and name line numbers uses it.
+- **The template's `- (paths)` is skipped as a placeholder** in `levels.md`; any parenthesised list item is.
+- **A failure-modes file is read only inside `process/input/failure-modes/`** (`readInside` with `within`); a link to
+  another folder is reported as not read, and the module's severity is then unknown ("at least" the reach level).

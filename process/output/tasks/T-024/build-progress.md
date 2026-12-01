@@ -97,3 +97,26 @@ challenge and rebuttal come next.
 |---|---|---|---|---|---|
 | Call sites and helpers the decisions rely on | the commands named in each section of the file | facts recorded | `normalize` is private to `core/depgraph` (3 uses, all there); `failureModesFileOf` exists in `core/impact`, which imports no file that could import `core/level`; `withoutFences` is private to `core/record`; `readInside` is private to `tools/impact`; `src/core` and `src/tools` edges as listed; the gate's not-evaluated test names three B/A checks, not the placeholder | EXECUTED | `process/verification/outputs/T-024/design-probe.txt` |
 | Suite, type check | `npm test`, `npm run typecheck` | — | not run: no code changed in this round | NOT RUN | — |
+
+## 2026-12-01 — implement round (run T-024-builder-6), DDD-003 with B-T-024-1's correction
+
+Candidate files (all in `Files: src/`): new `src/core/level.ts`, `src/tools/level.ts`, `src/core/level.test.ts`,
+`src/tools/level.test.ts`; changed `src/core/gate.ts`, `src/tools/gate.ts`, `src/tools/gate.test.ts`, `src/cli/asdlc.ts`,
+`src/core/record.ts`, `src/core/depgraph.ts`, `src/tools/impact.ts`. No test expectation was changed; the gate fixture
+helper `passingTask` gained an optional `levels` text (default unchanged) for the rule-1 test.
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Baseline suite before the change | `npm test` | pass | 32 suites, 412 tests passed | EXECUTED | `process/verification/outputs/T-024/baseline-npm-test.txt` |
+| Suite after the change | `npm test` | pass, existing tests unchanged | 34 suites, 454 tests passed (412 + 28 in `src/core/level.test.ts`, 9 in `src/tools/level.test.ts`, 5 new in `src/tools/gate.test.ts`); exit 0 | EXECUTED | `process/verification/outputs/T-024/npm-test.txt` |
+| Type check | `npm run typecheck` | 0 errors | exit 0 | EXECUTED | `process/verification/outputs/T-024/typecheck.txt` |
+| LLR-036, LLR-038, LLR-039 live: `asdlc level` on T-024, T-003, T-013, T-006, T-014, T-000, T-012 and a probe T-999 (`Files: src/cli/asdlc.ts`, written only in the copy) | `npx tsx src/cli/asdlc.ts level --task <T>` in a `T-024-*` copy of the tree | B/B at least; T-003 lowered by DEC-002; T-013 lowered by DEC-019; T-006 B/B; T-014, T-000, T-012 D, recorded C; T-999 D (rule 5); exit 0; nothing written | as expected, every line; `git status --porcelain` digest the same before and after | EXECUTED | `process/verification/outputs/T-024/live-level.txt` |
+| LLR-040 live: the gate's `level` check on T-024, T-003, T-013, T-020, T-021, T-006, T-014, T-000, T-012 | `npx tsx src/cli/asdlc.ts gate --task <T>` in the same copy | pass on every one (DEC-002 and DEC-019 lower the C tasks; T-006 at B) | pass on every one; 1–2 s per gate run including tsx start | EXECUTED | `process/verification/outputs/T-024/live-gate.txt` |
+| Preservation: `depgraph` and `depgraph --around` bytes | the baseline code (HEAD 14ed5e0 worktree) and the T-024 code on the same tree, `shasum` of stdout | same | same for both forms | EXECUTED | `process/verification/outputs/T-024/depgraph-preservation.txt` |
+
+The planted defect (HLR-000 §12, "a level too low for a change that crosses a module boundary") is the gate test
+"planted defect: level C for a change across two modules → T-9:level …" in `src/tools/gate.test.ts`; no task of this
+repository carries it (live gate above).
+
+Not covered: rule 2 (product boundaries) and the non-path parts of rule 1 are reported as not judged (LLR-038); the
+live repository has no failure-modes file, so the severity reading is shown by unit and fixture tests only.

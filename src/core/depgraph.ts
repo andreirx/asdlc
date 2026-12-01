@@ -100,8 +100,11 @@ export function graphModuleOf(file: string): string {
   return dirname(file);
 }
 
-/** A repository path with `.` and `..` segments folded; `undefined` when it leaves the repository. */
-function normalize(path: string): string | undefined {
+/**
+ * A repository path with `.` and `..` segments folded; `undefined` when it leaves the repository (DDD-003 D-3: shared
+ * by LLR-035's `modulesNamedBy` and `level`'s scope reading). A leading `/` is not rejected here: callers do that.
+ */
+export function foldPath(path: string): string | undefined {
   const out: string[] = [];
   for (const part of path.split('/')) {
     if (part === '' || part === '.') continue;
@@ -122,7 +125,7 @@ export function isRelativeSpecifier(specifier: string): boolean {
  * appended; the path as a directory with `index` and each extension. `undefined` when none is a source file.
  */
 export function resolveRelative(fromFile: string, specifier: string, sourceFiles: ReadonlySet<string>): string | undefined {
-  const base = normalize(`${dirname(fromFile)}/${specifier}`);
+  const base = foldPath(`${dirname(fromFile)}/${specifier}`);
   if (base === undefined) return undefined;
   const dir = base === '.' ? '' : `${base}/`;
   const indexes = APPENDED.map((e) => `${dir}index${e}`);
@@ -207,7 +210,7 @@ export interface AroundPath {
  */
 export function modulesNamedBy(path: AroundPath, modules: readonly string[]): string[] {
   if (path.given.startsWith('/')) return [];
-  const p = normalize(path.given);
+  const p = foldPath(path.given);
   if (p === undefined) return [];
   const endedInSlash = /(^|\/)\.{0,2}$/.test(path.given);
   if (endedInSlash || path.isExistingDirectory || p === '.') {

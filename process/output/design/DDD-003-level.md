@@ -167,3 +167,22 @@ sections, reach, lower bound, comparison, rendering); `tools/level` and command 
 tests in `src/tools/gate.test.ts` (planted defect, counterexamples, format cases, rule 1 through the gate); the live
 runs of LLR-039 and LLR-040 (the gate ones in a `T-024-*` clone), stored under `process/verification/outputs/T-024/`
 with the time a gate run takes on this repository; `npm test` and `npm run typecheck`.
+
+## 2026-12-01 — entry (T-024 implement, run T-024-builder-6): D-2 as corrected by B-T-024-1, and the conditions built
+
+- **D-2, corrected (C-T-024-1, conceded in B-T-024-1; task.md "the design after challenge and rebuttal").** The flow's
+  sentence "`GateFacts.level` is optional … absent means the check is `unknown` with the reason 'the level input was not
+  gathered'" is replaced: `GateFacts.level: LevelInput` is required (`src/core/gate.ts`), `tools/gate.gatherFacts` always
+  fills it with `gatherLevelInput(root, scope)` (the `Files` words of the `task.md` it already reads, or `undefined`),
+  and `gatherLevelInput` returns every read failure as data (the `unknown` or `not-root` source facts, an unreadable
+  `levels.md` or failure-modes file) and never throws for them. `core/gate` always runs `proposeLevel` and
+  `compareLevel`. The earlier premise "the gate's existing pure tests build `GateFacts` by hand" was not so: every gate
+  test goes through `runGate` on a repository fixture.
+- **D-3 condition:** `scopePathNames` rejects an absolute path itself (`foldPath` does not).
+- **D-4 wording:** "only `level` needs file edges" reads "only `level` needs a file importer in `core/level`";
+  `core/impact` builds its own reverse file edges. The placement is as recommended.
+- **D-6 condition:** `within` is one more guard after the existing ones (`src/tools/impact.ts`, `readInside`); a
+  failure-modes file that links to a sibling folder inside the repository is not read (test in
+  `src/tools/level.test.ts`), and `readInside` without `within` reads that link as before.
+- One detail the note did not state: `gatherLevelInput` stats a scope path for "existing directory" only when it is not
+  absolute, so `/abs/x` is never looked up outside the root.

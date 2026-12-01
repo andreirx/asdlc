@@ -1,0 +1,14 @@
+# depgraph and depgraph --around: the baseline code (HEAD 14ed5e0, in a T-024 worktree) and the T-024 code, both on the same tree (the T-024 copy /tmp/T-024-live-m3Uw/repo)
+# (an earlier version of this file compared an unsplit argument, which printed the usage in both; this run splits the words)
+asdlc depgraph: baseline a6e59f62de21bacfa1051e626222d8fc307a163c  -; T-024 a6e59f62de21bacfa1051e626222d8fc307a163c  -; same
+asdlc depgraph --around src/ src/core/depgraph.ts docs/ ../x: baseline 718a603d8222c0e8a5d1711afdb8857ff36bdff3  -; T-024 718a603d8222c0e8a5d1711afdb8857ff36bdff3  -; same
+
+## the --around output itself (T-024 code), first lines
+depgraph --around — facts: the modules of the given paths and their direct dependents, read from the import statements of the source files (54 source files read, 34 test files not read). Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+
+Paths: src/, src/core/depgraph.ts, docs/, ../x
+
+Touched modules: 14
+
+src/adapters/activity
+  used by: src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/tools

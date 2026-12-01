@@ -9,3 +9,4 @@ Log:
 - 2026-12-01 proposed (manager session; cut from T-006; level B under DEC-002)
 - 2026-12-01 proposed → specified (run T-027-builder-1 through run-role, claude/claude-opus-5-5, purpose specify: LLR-051 to LLR-053, builder commit a2f2549; no decision asked; bookkeeper, then the req-verifier)
 - 2026-12-01 stays specified (run T-027-req-verifier-1 through run-role, codex/gpt-6.1-sol: V-req-T-027-1, Result findings, one, taken whole: REQ-1, an HLR is 'no LLR' only when the membership and parent facts are complete, otherwise unknown (LLR-051, LLR-053); requirements scope frozen for the next verification; the builder corrects, then the req-verifier)
+- 2026-12-01 stays specified (run T-027-builder-2 through run-role, claude/claude-opus-5-5, purpose specify, after V-req-T-027-1: REQ-1 corrected, builder commit d83e4f3; bookkeeper, then the req-verifier)

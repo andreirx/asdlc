@@ -12,3 +12,4 @@ Log:
 - 2026-12-01 stays specified (run T-027-builder-2 through run-role, claude/claude-opus-5-5, purpose specify, after V-req-T-027-1: REQ-1 corrected, builder commit d83e4f3; bookkeeper, then the req-verifier)
 - 2026-12-01 stays specified, requirements verified (run T-027-req-verifier-2 through run-role, codex/gpt-6.1-sol: V-req-T-027-2, Result verified; bookkeeper, then the builder with purpose design)
 - 2026-12-01 stays specified (run T-027-builder-3 through run-role, claude/claude-opus-5-5, purpose design: DDD-007 with decisions D-1 to D-8, builder commit 9f81947; no decision asked; bookkeeper, then the challenger and the rebutter)
+- 2026-12-01 stays specified (run T-027-challenger-1 through run-role, codex/gpt-6.1-sol: C-T-027-1 — five decisions agreed; D-2, D-3 and D-5 challenged, each on one point; bookkeeper, then the rebutter)

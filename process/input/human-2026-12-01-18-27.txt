@@ -1,0 +1,1 @@
+I hope we don't put the diff inside the pack, I think it can be checked directly without us bloating the context

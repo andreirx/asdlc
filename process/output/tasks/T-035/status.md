@@ -1,8 +1,8 @@
-State: built
+State: reviewed
 Level: B
 Owner: none
 Builder conversation: e835db4a-2294-445d-b021-9febdc613d2f
-Reviewer conversation: none
+Reviewer conversation: 01a2326d-0805-7c33-92f4-f1a291751409
 Start commit: 2217f6c64ecd40357c1ccde00e604879312c246d
 
 Log:
@@ -13,3 +13,4 @@ Log:
 - 2026-12-01 stays specified (run T-035-challenger-1 through run-role, codex/gpt-6.1-sol: C-T-035-1 — three decisions agreed; D-2 challenged on one point: the untracked half must also leave out task status files; bookkeeper, then the rebutter)
 - 2026-12-01 specified → designed (run T-035-rebutter-1 through run-role, claude/claude-opus-5-5: B-T-035-1 concedes the one challenge; DDD-004 stands with the correction; bookkeeper, then the builder with purpose implement)
 - 2026-12-01 designed → built (run T-035-builder-3 through run-role, claude/claude-opus-5-5, purpose implement; builder commit 4a73de3; bookkeeper, then the reviewer)
+- 2026-12-01 built → reviewed (run T-035-reviewer-1 through run-role, codex/gpt-6.1-sol: R-T-035-1, Result approved for the candidate of builder run T-035-builder-3; Tests line added by the manager; bookkeeper, trace, then the trace-verifier)

@@ -4,6 +4,7 @@ HLR: HLR-000
 Depends on: T-025
 Files: src/tools/orient.ts src/tools/orientation.test.ts src/tools/start-commit.test.ts process/prompts/packs.md template/process/prompts/packs.md
 Must not change: process/input/
+Tests: src/tools/orientation.test.ts src/tools/start-commit.test.ts
 
 Finding F-035. `orient`'s `diff` selector gives the tracked changes of the whole repository since the task's start
 commit. For a long task the pack is then larger than the provider accepts (T-024, third review), and it holds the

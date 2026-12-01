@@ -1,4 +1,4 @@
-State: verified
+State: accepted
 Level: B
 Owner: none
 Builder conversation: 711fd941-dd36-4120-9c83-ec573b536ced
@@ -23,3 +23,4 @@ Log:
 - 2026-12-01 revise → built (run T-025-builder-7 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-025-2 and the manager's disposition; builder commit 077a7dc; bookkeeper, then the review of the frozen scope)
 - 2026-12-01 built → reviewed (run T-025-reviewer-3 through run-role, codex/gpt-6.2-astra, continued: R-T-025-3, Result approved for the candidate of builder run T-025-builder-7; F-034 stays open; Tests line added by the manager; bookkeeper, trace, then the trace-verifier)
 - 2026-12-01 reviewed → verified (run T-025-trace-verifier-1 through run-role: V-trace-T-025-1, Result verified for the current candidate)
+- 2026-12-01 verified → accepted (DEC-022-merge-T-025.md, transcribed under DEC-012; level B with the not-verified activities named in the decision; F-033 closed; F-034 open)

@@ -1,0 +1,182 @@
+# T-027 revise 3: the B trace of the other accepted level-B tasks, same clone (LLR and HLR rows, then the Derived entries)
+
+## T-023
+exit 0
+| LLR-031 | HLR-000 | src/core/depgraph.ts, src/tools/depgraph.ts | src/core/depgraph.test.ts, src/tools/depgraph.test.ts | linked |
+| LLR-032 | HLR-000 | src/core/depgraph.ts, src/tools/depgraph.ts | src/core/depgraph.test.ts, src/tools/depgraph.test.ts | linked |
+| LLR-033 | HLR-000 | src/core/depgraph.ts | src/core/depgraph.test.ts | linked |
+| LLR-034 | HLR-000 | src/cli/asdlc.ts, src/core/depgraph.ts, src/core/impact.ts, src/core/level.ts, src/tools/depgraph.ts | src/core/depgraph.test.ts, src/tools/depgraph.test.ts | linked |
+| LLR-035 | HLR-000 | src/cli/asdlc.ts, src/core/depgraph.ts, src/tools/depgraph.ts, src/tools/orient.ts | src/core/depgraph.test.ts, src/tools/depgraph.test.ts, src/tools/orientation.test.ts | linked |
+- Derived requirement: process/output/llr/LLR-031.md — flagged derived (Parent HLR-000)
+- Code with no requirement of the task: src/adapters/lexmap/git-working-tree.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/gate.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/lexmap/lexmap.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/record.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/run-record.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/trace.ts:1 — flagged derived
+- Code with no requirement of the task: src/tools/gate.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/impact.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/level.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/run-role.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/trace.ts:1 — not flagged derived
+- Test with no requirement: src/core/impact.test.ts:192 'an unreadable finding, an unlisted findings folder and a changed file whose existence cannot be checked are listed under "Not read"; definite items stand' — not flagged derived
+- Test with no requirement: src/core/impact.test.ts:206 'a related finding whose Status reads unknown may be open: an item with "Status could not be read"' — not flagged derived
+- Test with no requirement: src/core/impact.test.ts:210 'an unreadable failure-modes file is an item with its reason, not "no failure-modes file"' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:236 'lines outside fences, with their numbers' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:246 'change 1: LF and CRLF read the same: severity, its line numbers, the fenced example, the irreversible list' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:257 'change 2 (decision of task.md): an unreadable levels.md is an unread item that could give A; it settles nothing below A' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:269 'change 2: a path whose kind could not be read is settled by the graph where it can be, otherwise named as unread' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:282 'change 2: a decision not read, or a folder not listed, is not proof that no decision lowers the level' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:292 'change 3: a rule naming the task with an unreadable level is a possible member; every possible member is listed whatever the verdict' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:305 'change 4: the output names each section with its lines, and each unresolved import with its file and line' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:324 'change 1: the grammar that grants a lowering stays exact; a decision that names the task but grants nothing readable is possible' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:343 'change 3: "possibly A" for an unreadable levels.md only when a scope path could match an item' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:356 'change 3: an unclassified path is not followed by "the scope names no module"' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:27 'a record with no header, a damaged header, or extra keys reads without error' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:33 'a line the bookkeeper appended later in the record fills a missing key only' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:39 'a bookkeeper block quoted inside a fenced example is prose' — not flagged derived
+- Test with no requirement: src/tools/depgraph.test.ts:217 'a listed source file that resolves outside the repository is not read; its module is listed; the output is incomplete' — not flagged derived
+- Test with no requirement: src/tools/depgraph.test.ts:241 'correction 1: only `..` as a path component is outside; `..shared` is an ordinary directory name' — not flagged derived
+- Test with no requirement: src/tools/depgraph.test.ts:256 'correction 2: a root whose name ends in a space gives its graph; a missing root says it cannot be resolved; a subdirectory still gives none' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:171 'change 2: an unreadable finding, findings folder and failure-modes file are reported as unreadable, never as absent' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:193 'change 2: a status.md that cannot be read gives Items: unknown and exit 0; an absent one exits 2' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:216 'change 3: a finding or a source file that is a link into process/.local/ is not read; its text never reaches the impact set' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:236 'change 4 (F-033): run records and status.md of the task are not in the hints index; the same facts give the same bytes' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:246 'change 7: at the command line, standard output is the written file byte for byte; the location is on standard error' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:260 'renames: false lists both paths of a pure rename and gives the moved lines as added text; excludeDirs leaves folders out' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:138 'change 1: a CRLF levels.md gives the same proposal as its LF form' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:143 'change 2: an unreadable status.md is named, not taken for an absent task' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:152 'change 2: an unreadable task.md makes the proposal unknown with its reason, not "names no Files"' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:160 'change 2: an unreadable decision, or an unlisted decisions folder, makes "no decision lowers it" unknown' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:172 'change 2: a stat failure on a scope path is recorded as a fact, not read as "not a directory"' — not flagged derived
+- Test with no requirement: src/tools/orientation.test.ts:50 'init produces the full tree with digests, keeps the owner's files on a second run, and doctor names the gaps' — not flagged derived
+- Test with no requirement: src/tools/run-role.test.ts:294 'R-T-003-1 correction 9 (task.md 2026-11-30): a conversation id recorded with another provider is not sent; the next run starts fresh and replaces it' — not flagged derived
+- Test with no requirement: src/tools/run-role.test.ts:361 'R-T-003-1 correction 1: an escaping Candidate in a run record, task id or run id removes and launches nothing outside its folder' — not flagged derived
+
+## T-024
+exit 0
+| LLR-036 | HLR-000 | src/core/level.ts, src/tools/level.ts | src/core/level.test.ts, src/tools/level.test.ts | linked |
+| LLR-037 | HLR-000 | src/core/impact.ts, src/core/level.ts, src/tools/impact.ts | src/core/level.test.ts, src/tools/level.test.ts | linked |
+| LLR-038 | HLR-000 | src/core/level.ts | src/core/level.test.ts | linked |
+| LLR-039 | HLR-000 | src/cli/asdlc.ts, src/core/level.ts, src/tools/level.ts | src/core/level.test.ts, src/tools/level.test.ts | linked |
+| LLR-040 | HLR-000 | src/core/gate.ts, src/core/level.ts, src/tools/level.ts | src/tools/gate.test.ts | linked |
+- Code with no requirement of the task: src/adapters/lexmap/git-working-tree.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/depgraph.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/lexmap/lexmap.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/record.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/run-record.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/trace.ts:1 — flagged derived
+- Code with no requirement of the task: src/tools/depgraph.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/gate.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/orient.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/run-role.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/trace.ts:1 — not flagged derived
+- Test with no requirement: src/core/impact.test.ts:192 'an unreadable finding, an unlisted findings folder and a changed file whose existence cannot be checked are listed under "Not read"; definite items stand' — not flagged derived
+- Test with no requirement: src/core/impact.test.ts:206 'a related finding whose Status reads unknown may be open: an item with "Status could not be read"' — not flagged derived
+- Test with no requirement: src/core/impact.test.ts:210 'an unreadable failure-modes file is an item with its reason, not "no failure-modes file"' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:236 'lines outside fences, with their numbers' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:246 'change 1: LF and CRLF read the same: severity, its line numbers, the fenced example, the irreversible list' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:257 'change 2 (decision of task.md): an unreadable levels.md is an unread item that could give A; it settles nothing below A' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:269 'change 2: a path whose kind could not be read is settled by the graph where it can be, otherwise named as unread' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:282 'change 2: a decision not read, or a folder not listed, is not proof that no decision lowers the level' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:292 'change 3: a rule naming the task with an unreadable level is a possible member; every possible member is listed whatever the verdict' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:305 'change 4: the output names each section with its lines, and each unresolved import with its file and line' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:324 'change 1: the grammar that grants a lowering stays exact; a decision that names the task but grants nothing readable is possible' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:343 'change 3: "possibly A" for an unreadable levels.md only when a scope path could match an item' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:356 'change 3: an unclassified path is not followed by "the scope names no module"' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:27 'a record with no header, a damaged header, or extra keys reads without error' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:33 'a line the bookkeeper appended later in the record fills a missing key only' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:39 'a bookkeeper block quoted inside a fenced example is prose' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:171 'change 2: an unreadable finding, findings folder and failure-modes file are reported as unreadable, never as absent' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:193 'change 2: a status.md that cannot be read gives Items: unknown and exit 0; an absent one exits 2' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:216 'change 3: a finding or a source file that is a link into process/.local/ is not read; its text never reaches the impact set' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:236 'change 4 (F-033): run records and status.md of the task are not in the hints index; the same facts give the same bytes' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:246 'change 7: at the command line, standard output is the written file byte for byte; the location is on standard error' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:260 'renames: false lists both paths of a pure rename and gives the moved lines as added text; excludeDirs leaves folders out' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:138 'change 1: a CRLF levels.md gives the same proposal as its LF form' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:143 'change 2: an unreadable status.md is named, not taken for an absent task' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:152 'change 2: an unreadable task.md makes the proposal unknown with its reason, not "names no Files"' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:160 'change 2: an unreadable decision, or an unlisted decisions folder, makes "no decision lowers it" unknown' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:172 'change 2: a stat failure on a scope path is recorded as a fact, not read as "not a directory"' — not flagged derived
+- Test with no requirement: src/tools/orientation.test.ts:50 'init produces the full tree with digests, keeps the owner's files on a second run, and doctor names the gaps' — not flagged derived
+- Test with no requirement: src/tools/run-role.test.ts:294 'R-T-003-1 correction 9 (task.md 2026-11-30): a conversation id recorded with another provider is not sent; the next run starts fresh and replaces it' — not flagged derived
+- Test with no requirement: src/tools/run-role.test.ts:361 'R-T-003-1 correction 1: an escaping Candidate in a run record, task id or run id removes and launches nothing outside its folder' — not flagged derived
+
+## T-025
+exit 0
+| LLR-041 | HLR-000 | src/adapters/lexmap/git-working-tree.ts, src/core/impact.ts, src/core/trace.ts, src/tools/impact.ts, src/tools/trace.ts | src/core/impact.test.ts, src/tools/impact.test.ts | linked |
+| LLR-042 | HLR-000 | src/core/impact.ts, src/tools/depgraph.ts | src/core/impact.test.ts | linked |
+| LLR-043 | HLR-000 | src/core/gate.ts, src/core/impact.ts, src/core/lexmap/lexmap.ts, src/tools/impact.ts | src/core/impact.test.ts, src/tools/gate.test.ts, src/tools/impact.test.ts | linked |
+| LLR-044 | HLR-000 | src/core/run-record.ts, src/tools/impact.ts, src/tools/orient.ts, src/tools/run-role.ts | src/tools/impact-pack.test.ts | linked |
+| LLR-045 | HLR-000 | src/core/gate.ts | src/tools/gate.test.ts | linked |
+- Code with no requirement of the task: src/cli/asdlc.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/depgraph.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/level.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/record.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/gate.ts:1 — not flagged derived
+- Test with no requirement: src/core/impact.test.ts:192 'an unreadable finding, an unlisted findings folder and a changed file whose existence cannot be checked are listed under "Not read"; definite items stand' — not flagged derived
+- Test with no requirement: src/core/impact.test.ts:206 'a related finding whose Status reads unknown may be open: an item with "Status could not be read"' — not flagged derived
+- Test with no requirement: src/core/impact.test.ts:210 'an unreadable failure-modes file is an item with its reason, not "no failure-modes file"' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:236 'lines outside fences, with their numbers' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:246 'change 1: LF and CRLF read the same: severity, its line numbers, the fenced example, the irreversible list' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:257 'change 2 (decision of task.md): an unreadable levels.md is an unread item that could give A; it settles nothing below A' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:269 'change 2: a path whose kind could not be read is settled by the graph where it can be, otherwise named as unread' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:282 'change 2: a decision not read, or a folder not listed, is not proof that no decision lowers the level' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:292 'change 3: a rule naming the task with an unreadable level is a possible member; every possible member is listed whatever the verdict' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:305 'change 4: the output names each section with its lines, and each unresolved import with its file and line' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:324 'change 1: the grammar that grants a lowering stays exact; a decision that names the task but grants nothing readable is possible' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:343 'change 3: "possibly A" for an unreadable levels.md only when a scope path could match an item' — not flagged derived
+- Test with no requirement: src/core/level.test.ts:356 'change 3: an unclassified path is not followed by "the scope names no module"' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:27 'a record with no header, a damaged header, or extra keys reads without error' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:33 'a line the bookkeeper appended later in the record fills a missing key only' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:39 'a bookkeeper block quoted inside a fenced example is prose' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:171 'change 2: an unreadable finding, findings folder and failure-modes file are reported as unreadable, never as absent' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:193 'change 2: a status.md that cannot be read gives Items: unknown and exit 0; an absent one exits 2' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:216 'change 3: a finding or a source file that is a link into process/.local/ is not read; its text never reaches the impact set' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:236 'change 4 (F-033): run records and status.md of the task are not in the hints index; the same facts give the same bytes' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:246 'change 7: at the command line, standard output is the written file byte for byte; the location is on standard error' — not flagged derived
+- Test with no requirement: src/tools/impact.test.ts:260 'renames: false lists both paths of a pure rename and gives the moved lines as added text; excludeDirs leaves folders out' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:138 'change 1: a CRLF levels.md gives the same proposal as its LF form' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:143 'change 2: an unreadable status.md is named, not taken for an absent task' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:152 'change 2: an unreadable task.md makes the proposal unknown with its reason, not "names no Files"' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:160 'change 2: an unreadable decision, or an unlisted decisions folder, makes "no decision lowers it" unknown' — not flagged derived
+- Test with no requirement: src/tools/level.test.ts:172 'change 2: a stat failure on a scope path is recorded as a fact, not read as "not a directory"' — not flagged derived
+- Test with no requirement: src/tools/orientation.test.ts:50 'init produces the full tree with digests, keeps the owner's files on a second run, and doctor names the gaps' — not flagged derived
+- Test with no requirement: src/tools/run-role.test.ts:294 'R-T-003-1 correction 9 (task.md 2026-11-30): a conversation id recorded with another provider is not sent; the next run starts fresh and replaces it' — not flagged derived
+- Test with no requirement: src/tools/run-role.test.ts:361 'R-T-003-1 correction 1: an escaping Candidate in a run record, task id or run id removes and launches nothing outside its folder' — not flagged derived
+
+## T-035
+exit 0
+| LLR-046 | HLR-000 | src/tools/orient.ts | src/tools/orientation.test.ts, src/tools/start-commit.test.ts | linked |
+- Code with no requirement of the task: src/cli/asdlc.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/gate.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/record.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/trace.ts:1 — flagged derived
+- Code with no requirement of the task: src/tools/depgraph.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/gate.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/impact.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/trace.ts:1 — not flagged derived
+- Test with no requirement: src/core/record.test.ts:27 'a record with no header, a damaged header, or extra keys reads without error' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:33 'a line the bookkeeper appended later in the record fills a missing key only' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:39 'a bookkeeper block quoted inside a fenced example is prose' — not flagged derived
+- Test with no requirement: src/tools/orientation.test.ts:50 'init produces the full tree with digests, keeps the owner's files on a second run, and doctor names the gaps' — not flagged derived
+- Test with no requirement: src/tools/run-role.test.ts:294 'R-T-003-1 correction 9 (task.md 2026-11-30): a conversation id recorded with another provider is not sent; the next run starts fresh and replaces it' — not flagged derived
+- Test with no requirement: src/tools/run-role.test.ts:361 'R-T-003-1 correction 1: an escaping Candidate in a run record, task id or run id removes and launches nothing outside its folder' — not flagged derived
+
+## T-036
+exit 0
+| LLR-047 | HLR-000 | src/tools/orient.ts | src/tools/orientation.test.ts, src/tools/start-commit.test.ts, src/tools/run-role.test.ts | linked |
+- Code with no requirement of the task: src/cli/asdlc.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/gate.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/record.ts:1 — not flagged derived
+- Code with no requirement of the task: src/core/trace.ts:1 — flagged derived
+- Code with no requirement of the task: src/tools/depgraph.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/gate.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/impact.ts:1 — not flagged derived
+- Code with no requirement of the task: src/tools/trace.ts:1 — not flagged derived
+- Test with no requirement: src/core/record.test.ts:27 'a record with no header, a damaged header, or extra keys reads without error' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:33 'a line the bookkeeper appended later in the record fills a missing key only' — not flagged derived
+- Test with no requirement: src/core/record.test.ts:39 'a bookkeeper block quoted inside a fenced example is prose' — not flagged derived
+- Test with no requirement: src/tools/orientation.test.ts:50 'init produces the full tree with digests, keeps the owner's files on a second run, and doctor names the gaps' — not flagged derived
+- Test with no requirement: src/tools/run-role.test.ts:294 'R-T-003-1 correction 9 (task.md 2026-11-30): a conversation id recorded with another provider is not sent; the next run starts fresh and replaces it' — not flagged derived
+- Test with no requirement: src/tools/run-role.test.ts:361 'R-T-003-1 correction 1: an escaping Candidate in a run record, task id or run id removes and launches nothing outside its folder' — not flagged derived

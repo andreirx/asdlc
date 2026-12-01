@@ -268,3 +268,50 @@ The two helper scripts live in a temporary folder, removed with the clone; each 
   regular-expression character still fails at C. LLR-011 P-1 keeps C unchanged; the B/A path no longer calls it.
 - F-040 point 3 (`src/core/trace.ts` reads "flagged derived").
 - task.md still has no `Tests` line (the manager's).
+
+## Round 7, revise (run T-027-builder-7), 2026-12-01, after R-T-027-2
+
+Baseline: HEAD 4d0ade4 (state `revise`). Already in the working tree before this run, not this run's work:
+`process/output/tasks/T-027/runs/T-027-builder-7.md` (untracked, written by run-role).
+
+The disposition (task.md): three corrections, all taken; scope frozen.
+
+### The rule that closes each class
+
+1. A path that is absolute or leaves the repository is reported as written and never read (`insideRepository`); no
+   other file's text is credited to it.
+2. `Tests` is read by one B/A rule before any file is opened (`testsListedAtDepth`, used by `tools/trace` and
+   `core/trace`); each B/A trace path is read once; the level-C read of the `Tests` texts runs only when the trace is
+   not the B/A one (`depthLevelOf`).
+3. A cell of linked files reads the files, `unknown` when its step is unknown, `none` only when the files were read —
+   for a possible member's row as for a member's (`linkCell`).
+
+### Changes
+
+- `src/core/trace.ts`: `insideRepository`, `testsListedAtDepth` (used by `traceAtDepth`); a possible member carries its
+  test step and its cell uses `linkCell`.
+- `src/core/gate.ts`: `depthLevelOf`; `traceFileOf` uses it.
+- `src/tools/gate.ts`: `traceFacts` skips the `Tests` texts at B and A; `gatherFacts` and `runTrace` pass the task record's
+  text to `gatherTraceDepth`.
+- `src/tools/trace.ts`: the listed paths come from `testsListedAtDepth`; a path outside the repository is recorded
+  unread and not passed to `readInside`.
+- Tests: `src/core/trace.test.ts` (3 cases); `src/tools/gate.test.ts` (3 cases at the gathering boundary; `gatherFacts`
+  imported for the read check). No existing expectation changed.
+- Records: LLR-051, LLR-053 and DDD-007 dated entries; the ledger.
+
+### Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Suite | `npm test` (through bash, exit kept) | pass | 36 suites, 591 tests passed, exit 0 | EXECUTED | `process/verification/outputs/T-027/revise3-test.txt` |
+| Typecheck | `npm run typecheck` | exit 0 | exit 0 | EXECUTED | `process/verification/outputs/T-027/revise3-typecheck.txt` |
+| The gate of every task, before and after this round's `src/` change | `npx tsx gate-all.mts <clone>` before and after, then `npx tsx compare.mts before.txt after.txt` (temporary clone, fixed clock) | no new finding | 37 tasks, 0 changed, 0 new findings (65 findings before and after) | EXECUTED | `process/verification/outputs/T-027/revise3-gate-compare.txt` (snapshots `revise3-gate-before.txt`, `revise3-gate-after.txt`) |
+| The task's exit: `asdlc trace --task T-026` at B | same clone | level B, LLR-048…050 linked, derived items listed | the same body as round 6, byte for byte (`diff` of the two outputs without their first line) | EXECUTED | `process/verification/outputs/T-027/revise3-live-trace-T-026.txt` |
+| The B trace of the other accepted B tasks | `npx tsx src/cli/asdlc.ts trace --task <T>`, same clone | every LLR row linked | every LLR row linked; 144 entries "not flagged derived", as in round 6 | EXECUTED | `process/verification/outputs/T-027/revise3-live-trace-b-tasks.txt` |
+
+The two helper scripts live in a temporary folder, removed with the clone; each stored output names its command.
+
+### Not changed
+
+- F-040 point 3, R-T-027-1 change 5, the unescaped C matcher: as recorded in round 6.
+- task.md still has no `Tests` line (the manager's).

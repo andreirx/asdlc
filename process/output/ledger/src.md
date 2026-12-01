@@ -650,3 +650,11 @@ cell, or removed the file.
   (`llrIdOf`, `core/gate`).
 - **At C an LLR file name with a regular-expression character still throws** in `traceLinks` (unescaped `\b<id>\b`);
   C is kept as it was. A session that sees a `SyntaxError` from `asdlc trace` at C on such a name knows where it comes from.
+
+2026-12-01 (T-027 revise round 3, after R-T-027-2). What the code does not say:
+
+- **At B and A `GateFacts.tests` is empty.** `tools/gate` asks `depthLevelOf` (`core/gate`) first and then does not read
+  the `Tests` texts; only the C path reads them. A new B/A check that wants a test file's text reads
+  `traceDepth.testFiles`, never `tests`.
+- **`testsListedAtDepth` (`core/trace`) is the one B/A reading of `Tests`**, applied by the tool before it opens a file
+  and by the policy; `insideRepository` keeps an absolute or `../` path out of `readInside` (which joins it to the root).

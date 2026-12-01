@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import type * as TS from 'typescript';
 import { changedKind } from '../core/impact.js';
 import { INPUT_DIR, OUTPUT_DIR } from '../core/layout.js';
-import { repoPath, type CodeItem, type FileRead, type Listing, type TestCase, type TestCases, type TraceDepthFacts } from '../core/trace.js';
+import { insideRepository, repoPath, testsListedAtDepth, type CodeItem, type FileRead, type Listing, type TestCase, type TestCases, type TraceDepthFacts } from '../core/trace.js';
 import { BLANK_START_COMMIT, resolveStartCommit, startCommitNotACommit } from './candidate.js';
 import { parseTypeScript } from './depgraph.js';
 import { changedFiles, readInside } from './impact.js';
@@ -86,11 +86,12 @@ async function listing(root: string, rel: string, folders: boolean): Promise<Lis
 }
 
 /**
- * Everything `core/trace` needs beyond the gate's existing trace facts. `testsListed`: the words of `Tests` as written
- * (`core/trace` decides whether the line is readable); `llrRecords`: every LLR file read; `unreadableLlrs`: the LLR
- * files that are listed and could not be read. Each test path is read once, by its `repoPath` (R-T-027-1 changes 2, 4).
+ * Everything `core/trace` needs beyond the gate's existing trace facts. `taskText`: the task record, whose `Tests` line
+ * is read by `testsListedAtDepth` before any file is opened (R-T-027-2 change 2); `llrRecords`: every LLR file read;
+ * `unreadableLlrs`: the LLR files that are listed and could not be read. Each test path is read once, by its
+ * `repoPath`; a path outside the repository is reported as written and not read (R-T-027-1 change 4, R-T-027-2 change 1).
  */
-export async function gatherTraceDepth(root: string, statusText: string, testsListed: readonly string[], llrRecords: readonly { path: string; text: string }[], unreadableLlrs: readonly string[]): Promise<TraceDepthFacts> {
+export async function gatherTraceDepth(root: string, statusText: string, taskText: string | undefined, llrRecords: readonly { path: string; text: string }[], unreadableLlrs: readonly string[]): Promise<TraceDepthFacts> {
   const realRoot = await realpath(root);
   const start = await resolveStartCommit(root, statusText);
   const basis = start.kind === 'commit' ? start.id : 'HEAD';
@@ -126,10 +127,11 @@ export async function gatherTraceDepth(root: string, statusText: string, testsLi
     }
   }
 
-  const testPaths = [...new Set([...testsListed.map(repoPath), ...(change.kind === 'known' ? change.changedTests : [])])].sort();
+  const testPaths = [...new Set([...(testsListedAtDepth(taskText) ?? []), ...(change.kind === 'known' ? change.changedTests : [])])].sort();
   const texts = new Map<string, string>();
   for (const p of testPaths) {
     if (testFiles.has(p)) continue;
+    if (!insideRepository(p)) { testFiles.set(p, { kind: 'unreadable', reason: 'not a path inside the repository (absolute, or leaving it); not read' }); continue; }
     const r = await readInside(realRoot, root, p);
     testFiles.set(p, r.kind === 'text' ? { kind: 'text', text: r.text } : r.kind === 'absent' ? { kind: 'absent' } : { kind: 'unreadable', reason: r.reason });
     if (r.kind === 'text') texts.set(p, r.text);

@@ -690,6 +690,15 @@ export function traceLinks(f: Pick<GateFacts, 'taskRecord' | 'llrs' | 'unassigne
   return { tests, missingTests, llrs: link(f.llrs), unassigned: link(f.unassignedLlrs) };
 }
 
+/**
+ * `B` or `A` when the trace of the task is the B/A trace, read from `status.md` as `evaluateGate` reads `Level`;
+ * `undefined` otherwise. `tools/gate` asks it before it reads anything for the trace (R-T-027-2 change 2).
+ */
+export function depthLevelOf(statusText: string): 'B' | 'A' | undefined {
+  const level = (headerValue(readHeader(statusText), 'Level') ?? '').toUpperCase();
+  return level === 'B' || level === 'A' ? level : undefined;
+}
+
 /** The trace at B and A of the task's facts (LLR-051, LLR-052): the one computation the gate and `asdlc trace` share. */
 export function depthTraceOf(f: Pick<GateFacts, 'task' | 'taskRecord' | 'traceDepth'>, level: 'B' | 'A'): DepthTrace {
   return traceAtDepth({ task: f.task, level, taskRecord: f.taskRecord, depth: f.traceDepth });
@@ -700,8 +709,9 @@ export function depthTraceOf(f: Pick<GateFacts, 'task' | 'taskRecord' | 'traceDe
  * `Level` cannot be read, LLR-011's with one line saying so. The level is read as `evaluateGate` reads it.
  */
 export function traceFileOf(f: Pick<GateFacts, 'task' | 'status' | 'taskRecord' | 'llrs' | 'unassignedLlrs' | 'tests' | 'traceDepth'>): string {
+  const depth = depthLevelOf(f.status.text);
+  if (depth !== undefined) return renderDepthTrace(depthTraceOf(f, depth));
   const level = (headerValue(readHeader(f.status.text), 'Level') ?? '').toUpperCase();
-  if (level === 'B' || level === 'A') return renderDepthTrace(depthTraceOf(f, level));
   const c = renderTrace(f.task, traceLinks(f));
   if (level === 'C' || level === 'D') return c;
   const cut = c.indexOf('\n\n');

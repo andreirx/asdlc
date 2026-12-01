@@ -113,7 +113,7 @@ export interface DepthTrace {
   readonly hlrRows: readonly HlrRow[];
   readonly llrRows: readonly LlrRow[];
   /** Rows for the possible members: an LLR file whose `Task` cannot be read, or one that could not be read. */
-  readonly possibleMembers: readonly { readonly id: string; readonly path: string; readonly why: string; readonly tests: readonly string[] }[];
+  readonly possibleMembers: readonly { readonly id: string; readonly path: string; readonly why: string; readonly tests: readonly string[]; readonly testStep: Step }[];
   readonly tests: TestsLine;
   readonly changeUnknown: string | undefined;
   readonly codeUnread: readonly { readonly path: string; readonly unreadable: string }[];
@@ -139,6 +139,23 @@ export const llrIdOfPath = (path: string): string => nameOf(path).replace(/\.md$
 export function repoPath(path: string): string {
   if (path.startsWith('/')) return path;
   return foldPath(path) ?? path;
+}
+
+/**
+ * Whether a `repoPath` names a file of the repository (R-T-027-2 change 1): not absolute, not leaving it. Any other path
+ * is reported as written and never read, so no other file's text is credited to it.
+ */
+export function insideRepository(path: string): boolean {
+  return !path.startsWith('/') && path !== '..' && !path.startsWith('../');
+}
+
+/**
+ * The B/A reading of a task's `Tests` line (R-T-027-2 change 2): the listed paths by `repoPath`, once each; `undefined`
+ * when the task record is absent or the line is absent or reads `unknown`. The tools apply it before opening a file.
+ */
+export function testsListedAtDepth(taskText: string | undefined): string[] | undefined {
+  if (taskText === undefined || valueOf(taskText, 'Tests') === undefined) return undefined;
+  return [...new Set(headerList(readHeader(taskText), 'Tests').map(repoPath))];
 }
 
 /** DDD-003 of T-027 (DDD-007 D-3): which listed names are requirement ids. */
@@ -187,9 +204,8 @@ export function traceAtDepth(input: DepthInput): DepthTrace {
   const llrUnlisted = depth.requirementFiles.llr.kind === 'unreadable' ? `process/output/llr could not be listed (${depth.requirementFiles.llr.reason})` : undefined;
 
   // ---- the task's Tests files: one read outcome each (R-T-027-1 changes 1, 2, 4)
-  const testsValue = input.taskRecord ? valueOf(input.taskRecord.text, 'Tests') : undefined;
-  if (input.taskRecord && testsValue === undefined) unknownKeys.push({ record: taskPath, key: 'Tests' });
-  const listed = testsValue === undefined ? undefined : [...new Set(headerList(readHeader(input.taskRecord!.text), 'Tests').map(repoPath))];
+  const listed = testsListedAtDepth(input.taskRecord?.text);
+  if (input.taskRecord && listed === undefined) unknownKeys.push({ record: taskPath, key: 'Tests' });
   const present: string[] = [];
   const missing: string[] = [];
   const testsUnread: { path: string; reason: string }[] = [];
@@ -278,7 +294,7 @@ export function traceAtDepth(input: DepthInput): DepthTrace {
 
   return {
     task: T, level: input.level, baseline: depth.baseline, hlrs, hlrRows, llrRows,
-    possibleMembers: possible.map(({ id, path, why }) => ({ id, path, why, tests: testStepOf(id).tests })),
+    possibleMembers: possible.map(({ id, path, why }) => { const ts = testStepOf(id); return { id, path, why, tests: ts.tests, testStep: ts.step }; }),
     tests: { listed, present, missing, unreadable: testsUnread }, changeUnknown, codeUnread, derived, unknownKeys,
   };
 }
@@ -360,7 +376,7 @@ export function renderDepthTrace(t: DepthTrace): string {
   const rows = [
     `| ${t.task} (the task) | ${t.hlrs === undefined ? 'unknown' : cell(t.hlrs.join(', ') || 'none')} | — | ${taskTests} | ${taskLink} |`,
     ...t.llrRows.map((r) => `| ${r.id} | ${r.parent === undefined ? 'unknown' : cell(r.parent || 'none')} | ${linkCell(r.codeStep, r.code)} | ${linkCell(r.testStep, r.tests)} | ${cell(chainState(r, t.task))} |`),
-    ...t.possibleMembers.map((p) => `| ${p.id} (${p.why}) | unknown | — | ${cell(p.tests.join(', ') || 'none')} | unknown |`),
+    ...t.possibleMembers.map((p) => `| ${p.id} (${p.why}) | unknown | — | ${linkCell(p.testStep, p.tests)} | unknown |`),
     ...t.hlrRows.flatMap((h) => (h.step.kind === 'missing' ? [`| ${h.id} | — | — | — | no LLR |`] : h.step.kind === 'unknown' ? [`| ${h.id} | — | — | — | ${cell(`unknown: ${h.step.why}`)} |`] : [])),
   ];
   const derived = t.derived.length === 0 ? ['None.'] : t.derived.map((d) => `- ${d.kind[0]!.toUpperCase()}${d.kind.slice(1)}: ${d.location}${d.state === 'no test case found' ? ' — no test case found' : ` — ${d.state}`}${d.note !== undefined ? ` (${d.note})` : ''}`);

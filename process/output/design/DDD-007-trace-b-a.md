@@ -180,3 +180,11 @@ D-2: `TraceDepthFacts` also carries `testFiles` (one read outcome per test path,
 (every LLR file read); `core/trace` chooses the members and reads `Tests` itself. D-5: the gate's B/A branch takes every
 finding from `depthFindings`; `traceLinks` is called on the C path only, so `depthTraceOf` and the B/A file never
 build a regular expression from an id. `repoPath` uses `foldPath` of `core/depgraph`.
+
+## 2026-12-01 — correction (run T-027-builder-7, after R-T-027-2)
+
+D-2: `gatherTraceDepth` takes the task record's text and reads the listed paths through `testsListedAtDepth`
+(`core/trace`, the one B/A rule for `Tests`) before opening a file; a path that `insideRepository` refuses is recorded
+unread, never passed to `readInside`. D-5: `depthLevelOf` (`core/gate`, `Level` read as `evaluateGate` reads it) tells
+`tools/gate` whether the trace is the B/A one; then `traceFacts` does not read the `Tests` texts (`GateFacts.tests` is
+empty at B and A, where only the C path would use it), and `traceFileOf` uses the same function.

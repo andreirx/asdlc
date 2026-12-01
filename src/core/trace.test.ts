@@ -2,7 +2,7 @@
  * T-027: the trace at B and A, pure (LLR-051, LLR-052, LLR-053 and their corrections; DDD-007 D-7). Each case builds
  * plain facts — no repository — and checks the links, the rule of absence, the derived items and the findings by level.
  */
-import { depthFindings, depthPassDetail, flaggedDerived, renderDepthTrace, repoPath, requirementIds, traceAtDepth, type DepthInput, type FileRead, type TestCases, type TraceDepthFacts } from './trace.js';
+import { depthFindings, depthPassDetail, flaggedDerived, insideRepository, renderDepthTrace, repoPath, requirementIds, testsListedAtDepth, traceAtDepth, type DepthInput, type FileRead, type TestCases, type TraceDepthFacts } from './trace.js';
 import { textNamesId } from './record.js';
 
 const T = 'T-9';
@@ -333,6 +333,24 @@ describe('T-027 core/trace (LLR-051, LLR-052, LLR-053)', () => {
       const t = trace({ tests: ['./src/a.test.ts'] });
       expect(t.tests.present).toEqual(['src/a.test.ts']);
       expect(t.llrRows[0]!.testStep).toEqual({ kind: 'linked' });
+    });
+  });
+  describe('R-T-027-2: the three corrections (task.md, disposition of R-T-027-2)', () => {
+    it('change 3: a possible member\'s test cell keeps its step: unknown when Tests cannot be read, none only when the files were read, the file when one names it', () => {
+      const member = { unassigned: [llr('LLR-p', 'Parent: HLR-000')] };
+      expect(renderDepthTrace(trace({ ...member, tests: undefined }))).toContain("| LLR-p (Task could not be read; may be this task's) | unknown | — | unknown | unknown |");
+      expect(renderDepthTrace(trace(member))).toContain("| LLR-p (Task could not be read; may be this task's) | unknown | — | none | unknown |");
+      expect(renderDepthTrace(trace({ ...member, byLlr: [['LLR-a', ['src/a.test.ts']], ['LLR-p', ['src/a.test.ts']]] }))).toContain("| LLR-p (Task could not be read; may be this task's) | unknown | — | src/a.test.ts | unknown |");
+      expect(renderDepthTrace(trace({ ...member, testFiles: [['src/a.test.ts', { kind: 'unreadable', reason: 'EACCES' }]] }))).toContain("| LLR-p (Task could not be read; may be this task's) | unknown | — | unknown | unknown |");
+    });
+
+    it('change 1: an absolute or repository-escaping Tests path is kept as written, and is not a repository path', () => {
+      expect([insideRepository('src/a.test.ts'), insideRepository('/src/a.test.ts'), insideRepository('../a.test.ts'), insideRepository('..')]).toEqual([true, false, false, false]);
+      expect(testsListedAtDepth('Tests: /src/a.test.ts ./src/b.test.ts ../c.test.ts\n')).toEqual(['/src/a.test.ts', 'src/b.test.ts', '../c.test.ts']);
+    });
+
+    it('change 2: Tests is read by the B/A rule before any file is opened: unknown, absent or no task record → undefined', () => {
+      expect([testsListedAtDepth('Tests: unknown\n'), testsListedAtDepth('# no header\n'), testsListedAtDepth(undefined), testsListedAtDepth('Tests: none\n')]).toEqual([undefined, undefined, undefined, []]);
     });
   });
 });

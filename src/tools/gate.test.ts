@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { candidateOfTask, type TaskCandidate } from './candidate.js';
-import { runGate, runTrace } from './gate.js';
+import { gatherFacts, runGate, runTrace } from './gate.js';
 import { approvesHumanReview } from '../core/gate.js';
 
 /** The candidate of a task that has one (LLR-017); a test that meets an unknown candidate fails here. */
@@ -1590,6 +1590,42 @@ describe('gate (T-004)', () => {
       expect((await gate()).result?.findings.map((x) => x.id)).toEqual([`${T}:trace:test:src/a.test.ts`]);
       await write('process/input/waivers/W-002.md', `Finding: ${T}:trace:test:src/a.test.ts\n\nThe owner accepts the parser test.\n`);
       expect((await gate()).code).toBe(0);
+    });
+
+    it('R-T-027-2 change 1, gathered: Tests "/src/a.test.ts" is never read as its relative namesake, which exists: no link, unknown at B', async () => {
+      await passingTask();
+      await write(`${TASK}/task.md`, TASK_MD.replace('Tests: src/a.test.ts', 'Tests: /src/a.test.ts'));
+      await setStatus('accepted', 'B');
+      const t = await traceCheck();
+      expect(t).toMatchObject({ result: 'unknown', ids: [] });
+      expect(t.detail).toContain('/src/a.test.ts is listed in Tests and could not be read (not a path inside the repository');
+      await runTrace({ root: repo, task: T });
+      const file = await read(TRACE_FILE);
+      expect(file).not.toContain('| LLR-901 | HLR-000 | src/a.ts | /src/a.test.ts | linked |');
+      expect(file).toContain('| LLR-901 | HLR-000 | src/a.ts | unknown |');
+    });
+
+    it('R-T-027-2 change 1, gathered, at A: Tests "/src/a.test.ts ../src/a.test.ts" beside the changed, planted src/a.test.ts → one finding, on the relative file only', async () => {
+      await passingTask({ change: { 'src/a.test.ts': PLANTED } });
+      await write(`${TASK}/task.md`, TASK_MD.replace('Tests: src/a.test.ts', 'Tests: /src/a.test.ts ../src/a.test.ts'));
+      await owner();
+      await setStatus('accepted', 'A');
+      expect((await traceCheck()).ids).toEqual([`${T}:trace:test:src/a.test.ts`]);
+    });
+
+    it('R-T-027-2 change 2, gathered: Tests: unknown opens no file named unknown at B and A, and the C read is not run at B; at C the result is unchanged', async () => {
+      await passingTask({ committed: { unknown: "it('unrelated', () => {});\n" } });
+      await write(`${TASK}/task.md`, TASK_MD.replace('Tests: src/a.test.ts', 'Tests: unknown'));
+      await owner();
+      await setStatus('accepted', 'A');
+      const facts = (await gatherFacts(repo, T, '2026-11-30T12:00:00.000Z'))!;
+      expect([...facts.traceDepth.testFiles.keys()]).toEqual([]);
+      expect(facts.tests.size).toBe(0);
+      const a = await traceCheck();
+      expect(a).toMatchObject({ result: 'unknown', ids: [] });
+      await setStatus('accepted', 'C');
+      expect((await gatherFacts(repo, T, '2026-11-30T12:00:00.000Z'))!.tests.get('unknown')).toBe("it('unrelated', () => {});\n");
+      expect((await traceCheck()).ids).toEqual([`${T}:trace:LLR-901`]); // LLR-011 reads the file named unknown, as before (P-1)
     });
 
     it('LLR-051 P-1: at C the trace file is LLR-011\'s, byte for byte; an unreadable Level adds one line', async () => {

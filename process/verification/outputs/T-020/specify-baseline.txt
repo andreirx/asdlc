@@ -1,0 +1,71 @@
+$ git rev-parse HEAD
+70f2ba3a116e9aaf28689632ab58c729b48da603
+
+$ grep -n "\`…/\|\`\.\.\./" process/output/tasks/T-009/build-progress.md
+77:| Full suite, first run after the change | `npm test` | all pass | 1 failure: the renewal race above | EXECUTED | `…/implement-npm-test-run1-renewal-race.txt` |
+78:| Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | EXECUTED | `…/implement-typecheck-build.txt` |
+79:| Timing-sensitive suites, five repeats | jest on `run-role-time-limit`, `stop`, adapters `stop` | 23 pass each time | 23 pass, five times | EXECUTED | `…/implement-repeat-timing.txt` |
+80:| End to end, real CLI and shipped Claude adapter, fake `claude` | `implement-e2e-stop.sh <checkout>` (`Timeouts: 0.02 min`) | dry run names the limit; past it `lock status` shows the notice and 3 events; `stop` exits 0 and names what it stops; record `Outcome: cancelled`; provider gone; no lock left | as expected | EXECUTED | `…/implement-e2e-stop.txt`, script `…/implement-e2e-stop.sh` |
+81:| The direct-child adapters and a provider's child | jest, Codex case with a child command | — | the call does not end within 20 s | EXECUTED | `…/adapter-stop-grandchild.txt` (F-023) |
+115:| Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | EXECUTED | `…/revise1-typecheck-build.txt` |
+116:| Timing-sensitive suites, five repeats | jest on `run-role-time-limit`, `stop`, adapters `stop` | 27 pass each time | 27 pass, five times | EXECUTED | `…/revise1-repeat-timing.txt` |
+117:| End to end (the implement round's script, unchanged) | `zsh …/implement-e2e-stop.sh <checkout>` | paragraph before the result; `Outcome: cancelled`; stop exit 0; provider gone; no lock left | as expected | EXECUTED | `…/revise1-e2e-stop.txt` |
+150:| Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | EXECUTED | `…/revise2-typecheck-build.txt` |
+151:| Timing-sensitive suites, five repeats | jest on `run-role-time-limit`, `stop`, adapters `stop` | 27 pass each time | 27 pass, five times | EXECUTED | `…/revise2-repeat-timing.txt` |
+152:| End to end (the implement round's script, unchanged) | `zsh …/implement-e2e-stop.sh <checkout>` | paragraph first, then `Outcome: cancelled`; stop exit 0; provider gone | as expected | EXECUTED | `…/revise2-e2e-stop.txt` |
+175:| Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | EXECUTED | `…/revise3-typecheck-build.txt` |
+176:| End to end (the implement round's script) | `zsh …/implement-e2e-stop.sh <checkout>` | paragraph first, `Outcome: cancelled`, stop exit 0, provider gone | as expected | EXECUTED | `…/revise3-e2e-stop.txt` |
+
+# each backticked …/name.txt on those lines, and whether it exists under outputs/T-009/
+exists  process/verification/outputs/T-009/adapter-stop-grandchild.txt
+exists  process/verification/outputs/T-009/implement-e2e-stop.txt
+exists  process/verification/outputs/T-009/implement-npm-test-run1-renewal-race.txt
+exists  process/verification/outputs/T-009/implement-repeat-timing.txt
+exists  process/verification/outputs/T-009/implement-typecheck-build.txt
+exists  process/verification/outputs/T-009/revise1-e2e-stop.txt
+exists  process/verification/outputs/T-009/revise1-repeat-timing.txt
+exists  process/verification/outputs/T-009/revise1-typecheck-build.txt
+exists  process/verification/outputs/T-009/revise2-e2e-stop.txt
+exists  process/verification/outputs/T-009/revise2-repeat-timing.txt
+exists  process/verification/outputs/T-009/revise2-typecheck-build.txt
+exists  process/verification/outputs/T-009/revise3-e2e-stop.txt
+exists  process/verification/outputs/T-009/revise3-typecheck-build.txt
+
+$ grep -n "evidence" process/verification/gate/T-009.md (committed gate result of T-009)
+13:| evidence | built | finding | without a stored output: line 27, line 28, line 75, line 77, line 78, line 79, line 80, line 81, line 115,
+24:- `T-009:evidence:line-27` — blocking — waived by W-016 — report line 27 claims EXECUTED with no stored output that exists: | Callers of 
+25:- `T-009:evidence:line-28` — blocking — waived by W-017 — report line 28 claims EXECUTED with no stored output that exists: | A stall wat
+26:- `T-009:evidence:line-75` — blocking — waived by W-018 — report line 75 claims EXECUTED with no stored output that exists: | Baseline su
+27:- `T-009:evidence:line-77` — blocking — report line 77 claims EXECUTED with no stored output that exists: | Full suite, first run after t
+28:- `T-009:evidence:line-78` — blocking — report line 78 claims EXECUTED with no stored output that exists: | Typecheck and build | `npm ru
+29:- `T-009:evidence:line-79` — blocking — report line 79 claims EXECUTED with no stored output that exists: | Timing-sensitive suites, five
+30:- `T-009:evidence:line-80` — blocking — report line 80 claims EXECUTED with no stored output that exists: | End to end, real CLI and ship
+31:- `T-009:evidence:line-81` — blocking — report line 81 claims EXECUTED with no stored output that exists: | The direct-child adapters and
+32:- `T-009:evidence:line-115` — blocking — report line 115 claims EXECUTED with no stored output that exists: | Typecheck and build | `npm 
+33:- `T-009:evidence:line-116` — blocking — report line 116 claims EXECUTED with no stored output that exists: | Timing-sensitive suites, fi
+34:- `T-009:evidence:line-117` — blocking — report line 117 claims EXECUTED with no stored output that exists: | End to end (the implement r
+35:- `T-009:evidence:line-150` — blocking — report line 150 claims EXECUTED with no stored output that exists: | Typecheck and build | `npm 
+36:- `T-009:evidence:line-151` — blocking — report line 151 claims EXECUTED with no stored output that exists: | Timing-sensitive suites, fi
+37:- `T-009:evidence:line-152` — blocking — report line 152 claims EXECUTED with no stored output that exists: | End to end (the implement r
+38:- `T-009:evidence:line-175` — blocking — report line 175 claims EXECUTED with no stored output that exists: | Typecheck and build | `npm 
+39:- `T-009:evidence:line-176` — blocking — report line 176 claims EXECUTED with no stored output that exists: | End to end (the implement r
+
+$ sed -n 175,192p src/core/gate.ts
+const OUTPUTS = 'process/verification/outputs/';
+const FULL_PATH = /process\/verification\/outputs\/[^\s`'"|()<>\]\[]+/g;
+const BARE_TXT = /`([^`/\s]+\.txt)`/g;
+const trimPath = (p: string): string => p.replace(/[.,;:]+$/, '');
+/** Full output paths a text names; a path ending in `/` names a folder, which is not a stored output. */
+const fullPaths = (text: string): string[] => [...text.matchAll(FULL_PATH)].map((m) => trimPath(m[0])).filter((p) => !p.endsWith('/'));
+
+/** Evidence a line of the report names: full paths under `verification/outputs/`, and backticked `*.txt` names read under `outputs/<T>/`. */
+export function lineEvidence(line: string, task: string): string[] {
+  const out = fullPaths(line);
+  for (const m of line.matchAll(BARE_TXT)) out.push(`${OUTPUTS}${task}/${m[1]}`);
+  return [...new Set(out)];
+}
+
+/** Every evidence path the report names, for the tool to look up. */
+export function reportEvidencePaths(report: string, task: string): string[] {
+  return [...new Set(report.split('\n').flatMap((l) => lineEvidence(l, task)))];
+}

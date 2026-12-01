@@ -523,3 +523,15 @@ and what the next session must know.
 - **A test reads the change the way a reviewer does**: `readThroughCommands` in `orientation.test.ts` and
   `start-commit.test.ts` runs the item's two lines with `sh -c`. A reviewer context in a `run-role` test holds the
   item, so the same helper works on `stdinOf(…)`.
+
+2026-12-01 (T-026 specify, independence at B and A). What the next session must know before it designs and builds:
+
+- **The model is the run record's, not the review's.** LLR-048 compares the placing run record's `Model` with the
+  `Model` of every builder run of the task (any purpose), without the provider and without case. The review's
+  `Reviewer` line is not read (F-038 point 2).
+- **A readable model decides before an unreadable conversation.** The same-model finding comes before the existing
+  `unknown` for a placing run whose `Role` or `Conversation` cannot be read; a self-review still comes first.
+- **`assignments.md` gives only a warning** (LLR-050), before a review exists, from the `Default` column. It never
+  changes the check's result.
+- **The human owner at A waits for the owner's answer** (F-038 point 1). LLR-049 is written to the recommended form
+  `Rules: gate <T> human review approved`.

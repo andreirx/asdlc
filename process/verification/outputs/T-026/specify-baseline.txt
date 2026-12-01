@@ -1,0 +1,92 @@
+# T-026 specify baseline — 2026-12-01T17:07:45Z, HEAD c79952cf7df6b5f705c6fe20f5d0a6c8c8c1ecc4
+
+## 1. Per task: level, builder models, reviewer runs (model, placed record)
+
+Command: for each process/output/tasks/T-*: grep Level in status.md; Model of runs with Role: builder; Model and placed record of runs with Role: reviewer.
+
+T-000 level=C state=accepted builders: none | reviewers: none
+T-001 level=C state=accepted builders: none | reviewers: T-001-reviewer-1=gpt-6.1-sol->R-T-001-2.md 
+T-002 level=C state=accepted builders: claude-opus-5-5×1  | reviewers: T-002-reviewer-1=gpt-6.1-sol->R-T-002-2.md T-002-reviewer-2=gpt-6.1-sol->R-T-002-3.md 
+T-003 level=C state=accepted builders: none | reviewers: none
+T-004 level=C state=accepted builders: claude-opus-5-5×4  | reviewers: T-004-reviewer-1=gpt-6.1-sol->R-T-004-5.md 
+T-005 level=C state=accepted builders: claude-opus-5-5×2  | reviewers: T-005-reviewer-1=gpt-6.1-sol->R-T-005-1.md T-005-reviewer-2=gpt-6.1-sol->R-T-005-2.md 
+T-006 level=B state=proposed builders: none | reviewers: none
+T-007 level=C state=accepted builders: claude-opus-5-5×3  | reviewers: T-007-reviewer-1=gpt-6.1-sol->R-T-007-1.md T-007-reviewer-2=gpt-6.1-sol->R-T-007-2.md 
+T-008 level=C state=accepted builders: claude-opus-5-5×3  | reviewers: T-008-reviewer-1=gpt-6.1-sol->R-T-008-1.md T-008-reviewer-2=gpt-6.1-sol->R-T-008-2.md 
+T-009 level=C state=accepted builders: claude-opus-5-5×5  | reviewers: T-009-reviewer-1=gpt-6.2-astra->R-T-009-1.md T-009-reviewer-2=gpt-6.2-astra->R-T-009-2.md T-009-reviewer-3=gpt-6.2-astra->R-T-009-3.md T-009-reviewer-4=gpt-6.2-astra->R-T-009-4.md 
+T-010 level=C state=accepted builders: claude-opus-5-5×2  | reviewers: T-010-reviewer-1=gpt-6.1-sol->R-T-010-1.md T-010-reviewer-2=gpt-6.1-sol->R-T-010-2.md 
+T-011 level=B state=proposed builders: none | reviewers: none
+T-012 level=C state=built builders: claude-fable-5-2×3  | reviewers: T-012-reviewer-1=gpt-6.2-astra-> T-012-reviewer-2=gpt-6.2-astra->R-T-012-1.md T-012-reviewer-3=gpt-6.2-astra->R-T-012-2.md T-012-reviewer-4=gpt-6.2-astra->R-T-012-3.md 
+T-013 level=C state=accepted builders: claude-opus-5-5×3  | reviewers: T-013-reviewer-1=gpt-6.1-sol->R-T-013-1.md T-013-reviewer-2=gpt-6.1-sol->R-T-013-2.md 
+T-014 level=C state=accepted builders: claude-opus-5-5×3  | reviewers: T-014-reviewer-1=gpt-6.1-sol->R-T-014-1.md T-014-reviewer-2=gpt-6.1-sol->R-T-014-2.md 
+T-015 level=B state=proposed builders: none | reviewers: none
+T-016 level=B state=proposed builders: none | reviewers: none
+T-017 level=B state=proposed builders: none | reviewers: none
+T-018 level=B state=proposed builders: none | reviewers: none
+T-019 level=B state=proposed builders: none | reviewers: none
+T-020 level=C state=accepted builders: claude-opus-5-5×2  | reviewers: T-020-reviewer-1=gpt-6.1-sol->R-T-020-1.md 
+T-021 level=C state=accepted builders: claude-opus-5-5×2  | reviewers: T-021-reviewer-1=gpt-6.1-sol->R-T-021-1.md 
+T-022 level=C state=accepted builders: claude-opus-5-5×2  | reviewers: T-022-reviewer-1=gpt-6.1-sol->R-T-022-1.md 
+T-023 level=B state=accepted builders: claude-opus-5-5×7  | reviewers: T-023-reviewer-1=gpt-6.2-astra->R-T-023-1.md T-023-reviewer-2=gpt-6.2-astra->R-T-023-2.md T-023-reviewer-3=gpt-6.2-astra->R-T-023-3.md 
+T-024 level=B state=accepted builders: claude-opus-5-5×8  | reviewers: T-024-reviewer-1=gpt-6.2-astra->R-T-024-1.md T-024-reviewer-2=gpt-6.2-astra->R-T-024-2.md T-024-reviewer-3=gpt-6.2-astra-> T-024-reviewer-4=gpt-6.2-astra->R-T-024-3.md 
+T-025 level=B state=accepted builders: claude-opus-5-5×7  | reviewers: T-025-reviewer-1=gpt-6.2-astra->R-T-025-1.md T-025-reviewer-2=gpt-6.2-astra->R-T-025-2.md T-025-reviewer-3=gpt-6.2-astra->R-T-025-3.md 
+T-026 level=B state=proposed builders: claude-opus-5-5×1  | reviewers: none
+T-027 level=B state=proposed builders: none | reviewers: none
+T-028 level=B state=proposed builders: none | reviewers: none
+T-029 level=B state=proposed builders: none | reviewers: none
+T-030 level=B state=proposed builders: none | reviewers: none
+T-031 level=B state=proposed builders: none | reviewers: none
+T-032 level=B state=proposed builders: none | reviewers: none
+T-033 level=B state=proposed builders: none | reviewers: none
+T-034 level=B state=proposed builders: none | reviewers: none
+T-035 level=B state=accepted builders: claude-opus-5-5×3  | reviewers: T-035-reviewer-1=gpt-6.1-sol->R-T-035-1.md 
+T-036 level=B state=accepted builders: claude-opus-5-5×4  | reviewers: T-036-reviewer-1=gpt-6.1-sol->R-T-036-1.md 
+
+No task at level B or A has a review run whose model is one of the task's builder models. T-012 (level C) has claude-fable-5-2 builders and gpt-6.2-astra reviewers.
+
+## 2. The gate's independence check today, on two accepted level-B tasks
+
+Command: git clone of HEAD into /tmp/T-026-clone.*, node_modules linked, `npx tsx src/cli/asdlc.ts gate --task <T> | grep -n -i 'independence|^State'`; the clone was removed. The detail names the session only; the model is not compared at B.
+
+### gate --task T-036 (temporary clone of HEAD)
+4:State accepted · Level B · current candidate 68805dbfc963ee59f19376daf23716c1d414b172+53b6a8b931788dd2142cc45937a8e7cb276a94b4d86f89b6dc6b3db69505f36a (builder run T-036-builder-4)
+17:| independence | reviewed | pass | R-T-036-1: separate session 01a2328c-54d1-72f1-ae19-018593370fe3 |
+### gate --task T-024 (temporary clone of HEAD)
+4:State accepted · Level B · current candidate 1a1b4e0037b0c505bde591d55e9c9fcc46ee1cd1+8645c9631c6f04737720a9c6237dd8e741c5280727073bacf21d94994927ee7a (builder run T-024-builder-8)
+18:| independence | reviewed | pass | R-T-024-3: separate session 01a23244-f787-7811-a91b-d04e9e7f205d |
+
+## 3. Where the check is today
+
+Command: grep -n in src/core/gate.ts
+
+36:  /** Short name: spec, built, evidence, input, trace, review, independence, trace-verification, acceptance, … */
+441:  // ---- independence (C+: a separate session) of the review that decides
+442:  if (!C_PLUS) check('independence', 'reviewed', 'not evaluated', 'not required at level D (a sampled note counts)');
+443:  else if (f.currentCandidate === undefined) check('independence', 'reviewed', 'unknown', `the current candidate is unknown: ${candidateUnknownWhy}`);
+444:  else if (!approved) check('independence', 'reviewed', 'not evaluated', 'no approved review for the current candidate');
+454:      if (unfinished.length > 0) check('independence', 'reviewed', 'unknown', `no finished run record placed ${approved.path}; ${unfinished.map((r) => r.path).join(', ')} did not finish and may ha
+455:      else { find(`independence:${rid}`, 'reviewed', `independence not shown: no run record placed ${approved.path}`); check('independence', 'reviewed', 'finding', `${rid}: not shown`); }
+462:      if (role !== undefined && role !== 'reviewer') { find(`independence:${rid}`, 'reviewed', `self-review: ${approved.path} was placed by a ${role} run (${placer.path})`); check('independence', 
+463:      else if (conv !== undefined && builderIds.has(conv)) { find(`independence:${rid}`, 'reviewed', `self-review: ${placer.path} ran in conversation ${conv}, a builder conversation of ${T}`); che
+464:      else if (role === undefined || conv === undefined) { if (conv === undefined) unknown.push({ record: placer.path, key: 'Conversation' }); check('independence', 'reviewed', 'unknown', `${place
+465:      else if (unclear.length > 0) check('independence', 'reviewed', 'unknown', `${rid}: conversation ${conv}; ${unclear.map((r) => r.path).join(', ')} give no readable role or builder conversatio
+466:      else check('independence', 'reviewed', 'pass', `${rid}: separate session ${conv}`);
+
+## 4. Facts the records give
+
+Run records (PROCESS.md §2): Role, Provider, Model, Conversation. Example, process/output/tasks/T-036/runs/T-036-reviewer-1.md:
+Role: reviewer
+Provider: codex
+Model: gpt-6.1-sol
+Conversation: fresh 01a2328c-54d1-72f1-ae19-018593370fe3
+
+Review record R-T-036-1.md header:
+Result: approved
+Reviewer: codex/gpt-6.1-sol
+Candidate: 68805dbfc963ee59f19376daf23716c1d414b172+53b6a8b931788dd2142cc45937a8e7cb276a94b4d86f89b6dc6b3db69505f36a
+
+assignments.md, Default column (resolveAssignment): builder claude / claude-opus-5-5, reviewer codex / gpt-6.1-sol.
+
+Rules forms the gate reads today (src/core/gate.ts approvesMerge): gate <T> [human] merge approved.
+238:export function approvesMerge(rules: string | undefined, task: string): boolean {
+478:    const dec = f.decisions.find((d) => approvesMerge(headerValue(head(d), 'Rules'), T));

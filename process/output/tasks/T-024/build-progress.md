@@ -54,3 +54,18 @@ REQ-3. F-030 point 4 is settled by DEC-019 and T-006's raise (the gate finds no 
 |---|---|---|---|---|---|
 | Facts the corrected live oracles rely on | the commands named in each section of the file | facts recorded | DEC-019 lowers T-013, T-020, T-021 to C; T-006 `Level: B`; no source file under `template/` or `process/`; the `Severity` row is in PROCESS.md §2; no failure-modes file but the README | EXECUTED | `process/verification/outputs/T-024/specify-r2-facts.txt` |
 | Suite, type check | `npm test`, `npm run typecheck` | — | not run: no code changed in this round | NOT RUN | — |
+
+## 2026-12-01 — specify round 3 (run T-024-builder-3, after DEC-020 and DEC-021)
+
+The owner ruled both open points: failure modes open with headings (DEC-020), and rule 3 counts dependents
+(DEC-021; `levels.md` rule 3 reworded by the manager). Corrections appended, dated; no code changed.
+
+| Item | Correction | Rule that closes the class |
+|---|---|---|
+| DEC-020 | LLR-037: sections open at `##`…`######`; exact worst severity when every section has a readable `Severity` line and none has an unreadable one; otherwise "at least", each section that lacks one named; a file with no heading gives "at least"; lines before the first heading are not counted | a severity is exact only when every failure mode's was read (unchanged from round 2; the headings now make it decidable) |
+| DEC-021 | LLR-037: the file-name rule is `level`'s stated reading, no ruling pending (the owner declined to rule on "module"); LLR-038: REQ-3 settled, rule 3 as written; its unit oracle restated for the new-module and severity corrections | — |
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Facts the corrections rely on | the commands named in each section of the file | facts recorded | rule 3 reads "(it touches two modules or more, or another module uses a touched module)"; the README and PROCESS.md §2 state the heading form; DEC-020 "headings", DEC-021 "dependents"; no failure-modes file but the README | EXECUTED | `process/verification/outputs/T-024/specify-r3-facts.txt` |
+| Suite, type check | `npm test`, `npm run typecheck` | — | not run: no code changed in this round | NOT RUN | — |

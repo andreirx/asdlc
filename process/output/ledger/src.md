@@ -419,3 +419,10 @@ and what the next session must know.
   is there, and `orient` says whether it is current" no longer applies: `run-role` reports "the impact set could not be
   refreshed (…), so no reviewer is launched". A session that sees it removes the link or the cause, then runs the same
   command. Links placed in the repository are F-034's class, not yet handled in every reader.
+
+2026-12-01 (T-024 specify round 3, after DEC-020 and DEC-021). Correction to the T-024 round 2 lines above:
+
+- **Severity is exact when every heading section has one.** The round 2 line "Severity is a lower bound … until the
+  owner approves an entry form (F-031)" no longer applies: DEC-020 gives the form (a failure mode opens with `##` or
+  deeper). A nested heading opens a section of its own; one without a `Severity` line makes the result "at least" and
+  is named in the output.

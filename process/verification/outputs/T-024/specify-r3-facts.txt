@@ -1,0 +1,16 @@
+# T-024 specify round 3 — facts read on 2026-12-01T15:17Z, HEAD 0df9ab8
+
+## 1. levels.md rule 3 (grep -n 'more than one module' process/input/levels.md)
+12:| a change reaching more than one module (it touches two modules or more, or another module uses a touched module) | B |
+
+## 2. The entry form (tail -c 200 process/input/failure-modes/README.md; grep -n Severity process/PROCESS.md)
+s in the trace; none = a finding); whether it is silent; common cause. Each failure mode opens with a Markdown heading (`##` or deeper), and its section holds one line `Severity: A`, `B`, `C` or `D`.
+
+85:| `input/failure-modes/<module>.md` | `Severity` | level, gate | A–D; each failure mode opens with a heading (`##` or deeper) and its section holds one `Severity` line; the worst counts |
+
+## 3. Rulings (grep -n 'Ruling' DEC-020, DEC-021)
+process/input/decisions/DEC-021-levels-rule-3.md:Ruling: dependents (the owner, human-2026-12-01-16-15.
+process/input/decisions/DEC-020-failure-mode-form.md:Ruling: headings (the owner, human-2026-12-01-16-09.
+
+## 4. process/input/failure-modes/ (ls)
+README.md

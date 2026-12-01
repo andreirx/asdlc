@@ -1,0 +1,62 @@
+$ npm test -- src/tools/gate.test.ts -t LLR-025   (tree: test added, src/core/gate.ts not changed)
+    > 212 |       expect(await evidenceOf()).toEqual({ check: 'pass', findings: [] });
+          |                                  ^
+      213 |     });
+      214 |
+      215 |     it('…/ with the file not stored: one line finding that names the path', async () => {
+
+      at src/tools/gate.test.ts:212:34
+
+  ● gate (T-004) › LLR-025: a backticked …/name.txt names name.txt under outputs/<T>/ › .../ with the file stored: the evidence check passes, no finding
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 8
+
+      Object {
+    -   "check": "pass",
+    -   "findings": Array [],
+    +   "check": "finding",
+    +   "findings": Array [
+    +     Object {
+    +       "id": "T-9:evidence:line-8",
+    +       "severity": "blocking",
+    +       "text": "report line 8 claims EXECUTED with no stored output that exists: | Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | EXECUTED | `.../implement-typecheck-build.txt` |",
+    +     },
+    +   ],
+      }
+
+      210 |       await write(OUT, 'exit 0\nexit 0\n');
+      211 |       await withLine(line);
+    > 212 |       expect(await evidenceOf()).toEqual({ check: 'pass', findings: [] });
+          |                                  ^
+      213 |     });
+      214 |
+      215 |     it('…/ with the file not stored: one line finding that names the path', async () => {
+
+      at src/tools/gate.test.ts:212:34
+
+  ● gate (T-004) › LLR-025: a backticked …/name.txt names name.txt under outputs/<T>/ › …/ with the file not stored: one line finding that names the path
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "(named: process/verification/outputs/T-9/implement-typecheck-build.txt)"
+    Received string:    "report line 8 claims EXECUTED with no stored output that exists: | Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | EXECUTED | `…/implement-typecheck-build.txt` |"
+
+      219 |       expect(e.check).toBe('finding');
+      220 |       expect(e.findings.map((f) => f.id)).toEqual([`${T}:evidence:line-${n}`]);
+    > 221 |       expect(e.findings[0]!.text).toContain(`(named: ${OUT})`);
+          |                                   ^
+      222 |     });
+      223 |
+      224 |     it('forms that do not change: a command span with …/ names nothing; …/sub/name.txt and …/name.sh name nothing', async () => {
+
+      at Object.<anonymous> (src/tools/gate.test.ts:221:35)
+
+Test Suites: 1 failed, 1 total
+Tests:       3 failed, 69 skipped, 1 passed, 73 total
+Snapshots:   0 total
+Time:        1.747 s
+Ran all test suites matching /src\/tools\/gate.test.ts/i with tests matching "LLR-025".
+exit 1

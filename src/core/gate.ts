@@ -174,12 +174,13 @@ function hasAcceptanceProse(text: string): boolean {
 
 const OUTPUTS = 'process/verification/outputs/';
 const FULL_PATH = /process\/verification\/outputs\/[^\s`'"|()<>\]\[]+/g;
-const BARE_TXT = /`([^`/\s]+\.txt)`/g;
+/** A backticked `name.txt`, bare or after exactly `…/` or `.../` (LLR-025); the name has no `/`, backtick or space. */
+const BARE_TXT = /`(?:…\/|\.\.\.\/)?([^`/\s]+\.txt)`/g;
 const trimPath = (p: string): string => p.replace(/[.,;:]+$/, '');
 /** Full output paths a text names; a path ending in `/` names a folder, which is not a stored output. */
 const fullPaths = (text: string): string[] => [...text.matchAll(FULL_PATH)].map((m) => trimPath(m[0])).filter((p) => !p.endsWith('/'));
 
-/** Evidence a line of the report names: full paths under `verification/outputs/`, and backticked `*.txt` names read under `outputs/<T>/`. */
+/** Evidence a line of the report names: full paths under `verification/outputs/`, and backticked `*.txt` names (bare, or as `…/name.txt`) read under `outputs/<T>/`. */
 export function lineEvidence(line: string, task: string): string[] {
   const out = fullPaths(line);
   for (const m of line.matchAll(BARE_TXT)) out.push(`${OUTPUTS}${task}/${m[1]}`);

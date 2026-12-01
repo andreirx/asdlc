@@ -281,3 +281,10 @@ and what the next session must know.
   `stop` prints `Outcome: <outcome>` and exits 1. A `failed` run may still have been stopped (an adapter that stopped its
   provider and then failed to write its log returns an error, which run-role records as `failed`); the session reads the
   run record's notes and the raw log to tell.
+
+2026-12-01 (T-020, the gate reads `…/name.txt`). What the code does not say:
+
+- **One pattern reads every short form of a stored output's name.** `BARE_TXT` (`core/gate`) takes a backticked
+  `name.txt`, bare or after exactly `…/` or `.../`, as `outputs/<T>/name.txt` (LLR-025). A new short form goes into that
+  pattern, so the tool's existence lookup (`reportEvidencePaths`) and the line check (`lineEvidence`) stay one reader.
+  A folder after the prefix (`…/sub/name.txt`) and other extensions are not read.

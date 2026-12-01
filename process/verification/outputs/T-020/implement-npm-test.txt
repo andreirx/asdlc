@@ -1,0 +1,75 @@
+$ npm test   (full suite)
+
+> asdlc@0.1.0 test
+> node --experimental-vm-modules node_modules/jest/bin/jest.js
+
+ts-jest[config] (WARN) 
+  
+(node:66291) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ts-jest[config] (WARN) 
+  
+ts-jest[config] (WARN) 
+  
+ts-jest[config] (WARN) 
+  
+(node:66286) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:66290) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ts-jest[config] (WARN) 
+  
+ts-jest[config] (WARN) 
+  
+(node:66288) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ts-jest[config] (WARN) 
+  
+ts-jest[config] (WARN) 
+  
+(node:66292) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:66285) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:66289) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ts-jest[config] (WARN) 
+  
+(node:66287) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:66284) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/tools/stop.test.ts
+PASS src/adapters/providers/antigravity/adapter.test.ts
+PASS src/adapters/lexmap/git-working-tree.test.ts
+PASS src/tools/run-role-restart.test.ts
+PASS src/adapters/providers/codex/adapter.test.ts
+PASS src/view/server.test.ts
+PASS src/adapters/providers/stop.test.ts
+PASS src/tools/lock.test.ts
+PASS src/core/lexmap/eval.test.ts
+PASS src/adapters/activity/capture.test.ts
+PASS src/core/lexmap/lexmap.test.ts
+PASS src/tools/current-candidate.test.ts
+PASS src/tools/run-role-provider-error.test.ts
+PASS src/core/assignments.test.ts
+PASS src/adapters/activity/ndjson-log.test.ts
+PASS src/core/packs.test.ts
+PASS src/adapters/providers/claude-code/adapter.test.ts
+PASS src/core/lexmap/diff-view.test.ts
+PASS src/core/task.test.ts
+PASS src/core/record.test.ts
+PASS src/core/transcript.test.ts
+PASS src/core/activity.test.ts
+PASS src/tools/orientation.test.ts
+PASS src/tools/run-role.test.ts (5.313 s)
+PASS src/tools/start-commit.test.ts (6.807 s)
+PASS src/tools/run-role-time-limit.test.ts (7.011 s)
+PASS src/tools/gate.test.ts (23.133 s)
+
+Test Suites: 27 passed, 27 total
+Tests:       286 passed, 286 total
+Snapshots:   0 total
+Time:        25.312 s
+Ran all test suites.
+exit 0

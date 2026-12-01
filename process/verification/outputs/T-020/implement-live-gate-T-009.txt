@@ -1,0 +1,70 @@
+# asdlc gate T-009 with this tree's src/ (src/core/gate.ts changed by T-020), --root a detached worktree of HEAD 518ee6c
+# (the main tree is not used as root: the gate rewrites the committed process/verification/gate/T-009.md)
+
+$ npx tsx src/cli/asdlc.ts gate --task T-009 --root $W
+# Gate — T-009
+
+Evaluated 2026-12-01T08:56:14.572Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate 08567d5640400bbdb0d4fe15684ef45122ad352d+7f23a2c65989f511552f08709b7a467835f7204b3606cef359228765f1534690 (builder run T-009-builder-5)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 3 LLR(s): LLR-022, LLR-023, LLR-024 |
+| report | built | pass | process/output/tasks/T-009/build-progress.md |
+| candidate recorded | built | pass | 08567d5640400bbdb0d4fe15684ef45122ad352d+7f23a2c65989f511552f08709b7a467835f7204b3606cef359228765f1534690 |
+| evidence | built | finding | without a stored output: line 27, line 28, line 75 |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pass | LLR-022 → src/core/assignments.test.ts, src/tools/run-role-time-limit.test.ts; LLR-023 → src/adapters/providers/stop.test.ts, src/tools/run-role-time-limit.test.ts; LLR-024 → src/adapters/providers/stop.test.ts, src/tools/run-role-time-limit.test.ts, src/tools/stop.test.ts |
+| review | reviewed | pass | process/verification/reviews/R-T-009-4.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-009-4: separate session 01a22e20-fe66-70f0-b255-6341295fa5a1 |
+| impact set | reviewed | not evaluated | `impact` does not exist yet (T-006): whether the review addresses every impact-set item is not checked |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-009-1.md: Result verified, current candidate, newest |
+| acceptance | accepted | pass | process/input/decisions/DEC-010-merge-T-009.md |
+
+## Findings
+
+- `T-009:evidence:line-27` — blocking — waived by W-016 — report line 27 claims EXECUTED with no stored output that exists: | Callers of `provider.run` outside tests | `grep -rn "provider.run(\|\.run(request" src` | only `src/tools/run-role.ts` | `src/tools/run-role.ts:296` only | EX
+- `T-009:evidence:line-28` — blocking — waived by W-017 — report line 28 claims EXECUTED with no stored output that exists: | A stall watchdog test exists | `grep -rln "RELAY_STALL\|stall" src` (test files) | — | no adapter test; one unrelated match in `orientation.test.ts` | EXECUTE
+- `T-009:evidence:line-75` — blocking — waived by W-018 — report line 75 claims EXECUTED with no stored output that exists: | Baseline suite before any change | `npm test` | all pass | 24 suites, 253 tests pass | EXECUTED | quoted here (not stored; the tree was the baseline commit) |
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-009-3.md (names 08567d5640400bbdb0d4fe15684ef45122ad352d+bf49f50bdc6470585f96b64b4797892457f2ed14f545bb841e85c13b959fe36f)
+- process/verification/reviews/R-T-009-2.md (names 08567d5640400bbdb0d4fe15684ef45122ad352d+bf82b0139cec09fe4368f8e9303a42f7a8e3e3147dd56c00afb908c8b2910ff6)
+- process/verification/reviews/R-T-009-1.md (names 08567d5640400bbdb0d4fe15684ef45122ad352d+7bdfb7188e03422899b199bb3b5fe8ec7dc67916eb497d8cf225ef4e2553d26a)
+
+Written to process/verification/gate/T-009.md. 0 finding(s) counted (not waived).
+exit 0
+
+$ grep -n evidence $W/process/verification/gate/T-009.md
+13:| evidence | built | finding | without a stored output: line 27, line 28, line 75 |
+24:- `T-009:evidence:line-27` — blocking — waived by W-016 — report line 27 claims EXECUTED with no stored output that exists: | Callers of `provider.run` outside tests | `grep -rn "provider.run(\|\.r
+25:- `T-009:evidence:line-28` — blocking — waived by W-017 — report line 28 claims EXECUTED with no stored output that exists: | A stall watchdog test exists | `grep -rln "RELAY_STALL\|stall" src` (te
+26:- `T-009:evidence:line-75` — blocking — waived by W-018 — report line 75 claims EXECUTED with no stored output that exists: | Baseline suite before any change | `npm test` | all pass | 24 suites, 2
+
+$ diff of the gate result: committed (before T-020) vs this run
+3c3
+< Evaluated 2026-12-01T08:51:58.644Z by `asdlc gate`; this file is rewritten at each run.
+---
+> Evaluated 2026-12-01T08:56:14.572Z by `asdlc gate`; this file is rewritten at each run.
+13c13
+< | evidence | built | finding | without a stored output: line 27, line 28, line 75, line 77, line 78, line 79, line 80, line 81, line 115, line 116, line 117, line 150, line 151, line 152, line 175, 
+---
+> | evidence | built | finding | without a stored output: line 27, line 28, line 75 |
+27,39d26
+< - `T-009:evidence:line-77` — blocking — report line 77 claims EXECUTED with no stored output that exists: | Full suite, first run after the change | `npm test` | all pass | 1 failure: the renewal ra
+< - `T-009:evidence:line-78` — blocking — report line 78 claims EXECUTED with no stored output that exists: | Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | EXE
+< - `T-009:evidence:line-79` — blocking — report line 79 claims EXECUTED with no stored output that exists: | Timing-sensitive suites, five repeats | jest on `run-role-time-limit`, `stop`, adapters `s
+< - `T-009:evidence:line-80` — blocking — report line 80 claims EXECUTED with no stored output that exists: | End to end, real CLI and shipped Claude adapter, fake `claude` | `implement-e2e-stop.sh <c
+< - `T-009:evidence:line-81` — blocking — report line 81 claims EXECUTED with no stored output that exists: | The direct-child adapters and a provider's child | jest, Codex case with a child command |
+< - `T-009:evidence:line-115` — blocking — report line 115 claims EXECUTED with no stored output that exists: | Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | E
+< - `T-009:evidence:line-116` — blocking — report line 116 claims EXECUTED with no stored output that exists: | Timing-sensitive suites, five repeats | jest on `run-role-time-limit`, `stop`, adapters 
+< - `T-009:evidence:line-117` — blocking — report line 117 claims EXECUTED with no stored output that exists: | End to end (the implement round's script, unchanged) | `zsh …/implement-e2e-stop.sh <che
+< - `T-009:evidence:line-150` — blocking — report line 150 claims EXECUTED with no stored output that exists: | Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | E
+< - `T-009:evidence:line-151` — blocking — report line 151 claims EXECUTED with no stored output that exists: | Timing-sensitive suites, five repeats | jest on `run-role-time-limit`, `stop`, adapters 
+< - `T-009:evidence:line-152` — blocking — report line 152 claims EXECUTED with no stored output that exists: | End to end (the implement round's script, unchanged) | `zsh …/implement-e2e-stop.sh <che
+< - `T-009:evidence:line-175` — blocking — report line 175 claims EXECUTED with no stored output that exists: | Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | E
+< - `T-009:evidence:line-176` — blocking — report line 176 claims EXECUTED with no stored output that exists: | End to end (the implement round's script) | `zsh …/implement-e2e-stop.sh <checkout>` | p
+diff exit 0

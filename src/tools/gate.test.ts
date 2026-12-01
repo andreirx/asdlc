@@ -194,6 +194,48 @@ describe('gate (T-004)', () => {
     });
   });
 
+  describe('LLR-025: a backticked …/name.txt names name.txt under outputs/<T>/', () => {
+    // Line 78 of T-009's report, copied unchanged.
+    const T009_LINE_78 = '| Typecheck and build | `npm run typecheck`, `npm run build` | exit 0 | exit 0, exit 0 | EXECUTED | `…/implement-typecheck-build.txt` |';
+    const OUT = `process/verification/outputs/${T}/implement-typecheck-build.txt`;
+    const n = REPORT.split('\n').length; // the added row's line number
+    const withLine = (line: string): Promise<void> => write(`${TASK}/build-progress.md`, `${REPORT}${line}\n`);
+    const evidenceOf = async (): Promise<{ check: string | undefined; findings: { id: string; text: string }[] }> => {
+      const o = await gate();
+      return { check: o.result?.checks.find((c) => c.name === 'evidence')?.result, findings: (o.result?.findings ?? []).filter((f) => f.id.startsWith(`${T}:evidence:`)) };
+    };
+
+    it.each([['…/', T009_LINE_78], ['.../', T009_LINE_78.replace('`…/', '`.../')]])('%s with the file stored: the evidence check passes, no finding', async (_form, line) => {
+      await passingTask();
+      await write(OUT, 'exit 0\nexit 0\n');
+      await withLine(line);
+      expect(await evidenceOf()).toEqual({ check: 'pass', findings: [] });
+    });
+
+    it('…/ with the file not stored: one line finding that names the path', async () => {
+      await passingTask();
+      await withLine(T009_LINE_78);
+      const e = await evidenceOf();
+      expect(e.check).toBe('finding');
+      expect(e.findings.map((f) => f.id)).toEqual([`${T}:evidence:line-${n}`]);
+      expect(e.findings[0]!.text).toContain(`(named: ${OUT})`);
+    });
+
+    it('forms that do not change: a command span with …/ names nothing; …/sub/name.txt and …/name.sh name nothing', async () => {
+      for (const span of ['`zsh …/implement-e2e-stop.sh <checkout>`', '`…/sub/implement-typecheck-build.txt`', '`…/implement-e2e-stop.sh`']) {
+        await passingTask();
+        await write(OUT, 'exit 0\n');
+        await write(`process/verification/outputs/${T}/sub/implement-typecheck-build.txt`, 'exit 0\n');
+        await write(`process/verification/outputs/${T}/implement-e2e-stop.sh`, 'echo\n');
+        await withLine(`| End to end | x | ok | ok | EXECUTED | ${span} |`);
+        const e = await evidenceOf();
+        expect(e.findings.map((f) => f.id)).toEqual([`${T}:evidence:line-${n}`]);
+        expect(e.findings[0]!.text).not.toContain('named:');
+        await rm(repo, { recursive: true, force: true }); repo = await mkdtemp(join(tmpdir(), 'T-004-gate-'));
+      }
+    });
+  });
+
   describe('LLR-014: the four format cases fail nothing', () => {
     const reviewCases: [string, (c: string) => string, boolean][] = [
       ['(a) keys in another order and case', (c) => `candidate: ${c}\nREVIEWER: codex/m\nresult: Approved\n\nApproved.\n`, true],

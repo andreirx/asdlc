@@ -95,7 +95,10 @@ export function headerList(header: RecordHeader, key: string): string[] {
 
 const escRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /**
- * Does `text` name `id` as a whole token? `T-9` in "merge of T-9." yes; in `T-90`, `T-9:trace` or `T-9.1` no. One rule
- * for every reader of prose ids: the gate (decisions, waivers), `orient` (decisions), `impact` (findings).
+ * Does `text` name `id` as a whole token? `T-9` in "merge of T-9." yes; in `T-90`, `T-9:trace` or `T-9.1` no. An id
+ * followed by `:` names it only when white space or the end of the text follows the colon: "T-9: the merge" and
+ * "of T-9:" yes, the finding id `T-9:trace` no (the manager's disposition of F-040, LLR-051 correction of 2026-12-01).
+ * One rule for every reader of prose ids: the gate (decisions, waivers), `orient` (decisions), `impact` (findings),
+ * `level` (decisions), the trace at B and A.
  */
-export const textNamesId = (text: string, id: string): boolean => new RegExp(`(?<![\\w:/.-])${escRe(id)}(?![\\w:/-]|\\.\\w)`).test(text);
+export const textNamesId = (text: string, id: string): boolean => new RegExp(`(?<![\\w:/.-])${escRe(id)}(?![\\w/-]|:(?!\\s|$)|\\.\\w)`).test(text);

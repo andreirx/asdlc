@@ -1,4 +1,4 @@
-import { headerList, headerValue, readHeader } from './record.js';
+import { headerList, headerValue, readHeader, textNamesId } from './record.js';
 
 describe('lenient record headers (PROCESS.md §2)', () => {
   const REC = `# T-001 — a task
@@ -54,5 +54,30 @@ Prose begins here. Result: not a header line.
   it('a filled line after a closed fence still fills', () => {
     const text = 'Task: T-001\n\n```\nexample\n```\n\nFilled by bookkeeper 2026-11-30:\nCandidate: abc+def\n';
     expect(headerValue(readHeader(text), 'candidate')).toBe('abc+def');
+  });
+});
+
+describe('textNamesId: an id as a whole token (T-027, the disposition of F-040; LLR-051 correction of 2026-12-01)', () => {
+  it.each([
+    // a colon after the id: white space or the end of the text after it names the id; any other character does not
+    ['// LLR-046: both halves hold', 'LLR-046', true],
+    ["describe('LLR-040: the level check (T-024)'", 'LLR-040', true],
+    ['the merge of T-9:', 'T-9', true],
+    ['T-9:\tnext', 'T-9', true],
+    ['T-9:\nnext', 'T-9', true],
+    ['`T-9:trace:test:src/a.test.ts`', 'T-9', false],
+    ['T-9::x', 'T-9', false],
+    ['T-9:trace', 'T-9:trace', true],
+    ['T-9:trace:LLR-1', 'T-9:trace', false],
+    // unchanged: a longer id, a dotted suffix, a word around the id, a prefix
+    ['T-90 is another task', 'T-9', false],
+    ['T-9.1 is a sub-item', 'T-9', false],
+    ['the merge of T-9.', 'T-9', true],
+    ['R-T-026-1 change 1', 'T-026', false],
+    ['R-LLR-901-1', 'LLR-901', false],
+    ['gate T-9 merge approved', 'T-9', true],
+    ['x:T-9 y', 'T-9', false],
+  ])('%j names %s: %s', (text, id, expected) => {
+    expect(textNamesId(text, id)).toBe(expected);
   });
 });

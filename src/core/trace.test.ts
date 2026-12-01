@@ -157,7 +157,9 @@ describe('T-027 core/trace (LLR-051, LLR-052, LLR-053)', () => {
       const code = (text: string): Opts => ({ code: { kind: 'known', code: [{ path: 'src/a.ts', text: 'LLR-a' }, { path: 'src/b.ts', text }], changedTests: [] } });
       expect(trace(code('export const b = 1;\n')).derived).toEqual([expect.objectContaining({ kind: 'code with no requirement of the task', location: 'src/b.ts:1', state: 'not flagged derived' })]);
       expect(trace(code('// DERIVED: a helper\n')).derived[0]!.state).toBe('flagged derived');
-      expect(trace(code('// T-9: the helper\nexport const b = 1;\n')).derived).toEqual([expect.objectContaining({ state: 'not flagged derived' })]);
+      // the disposition of F-040 (LLR-051 correction): "T-9: …" names T-9; before it, the file was listed here
+      expect(trace(code('// T-9: the helper\nexport const b = 1;\n')).derived).toEqual([]);
+      expect(trace(code('// T-9:helper\nexport const b = 1;\n')).derived).toEqual([expect.objectContaining({ state: 'not flagged derived' })]);
       expect(trace(code('// for T-9, the helper\n')).derived).toEqual([]);
     });
 

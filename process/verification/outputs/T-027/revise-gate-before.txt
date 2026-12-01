@@ -1,0 +1,1426 @@
+===== T-000 (exit 0)
+# Gate — T-000
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+d55fe9adf53cdbdd2afd15ff40c8cd4b960b025acd9f23823030f1735621af67 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | finding | missing: an LLR whose Task is this task |
+| report | built | finding | no build-progress.md |
+| candidate recorded | built | finding | none recorded |
+| evidence | built | finding | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | unknown | Tests could not be read |
+| review | reviewed | finding | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | finding | none for the current candidate |
+| acceptance | accepted | pass | process/input/decisions/DEC-013-merge-T-000.md |
+| level | specified | pass | proposal D, recorded C: the recorded level is at least the proposal |
+
+## Findings
+
+- `T-000:specified:llrs` — blocking — waived by W-020 — state accepted without an LLR whose Task is this task
+- `T-000:built:report` — blocking — waived by W-021 — state accepted without the builder's test report (build-progress.md)
+- `T-000:built:candidate` — blocking — waived by W-022 — state accepted without a recorded candidate (builder run record or report)
+- `T-000:reviewed:review` — blocking — waived by W-023 — state accepted without a review record with Result approved for the current candidate (none for the current candidate)
+- `T-000:verified:trace-verification` — blocking — waived by W-024 — state accepted without a trace-verification record with Result verified for the current candidate (none for the current candidate)
+
+## Unknown → bookkeeper
+
+- process/output/tasks/T-000/task.md: Tests
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-000-2.md (names bf1c4a4 (S1r as committed))
+- process/verification/reviews/R-T-000-1.md (names 9524e32 (S1 as committed))
+
+
+
+===== T-001 (exit 0)
+# Gate — T-001
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | finding | missing: an LLR whose Task is this task |
+| report | built | pass | process/output/tasks/T-001/build-progress.md |
+| candidate recorded | built | finding | none recorded |
+| evidence | built | finding | without a stored output: line 11 |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | unknown | Tests could not be read |
+| review | reviewed | finding | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | finding | none for the current candidate |
+| acceptance | accepted | pass | process/input/decisions/DEC-007-merge-T-001.md |
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-002-asdlc-level.md (level T-001 = C) |
+
+## Findings
+
+- `T-001:specified:llrs` — blocking — waived by W-007 — state accepted without an LLR whose Task is this task
+- `T-001:built:candidate` — blocking — waived by W-008 — state accepted without a recorded candidate (builder run record or report)
+- `T-001:evidence:line-11` — blocking — waived by W-009 — report line 11 claims EXECUTED with no stored output that exists: Checks (EXECUTED, in this repository at the commit named in status.md):
+- `T-001:reviewed:review` — blocking — waived by W-010 — state accepted without a review record with Result approved for the current candidate (none for the current candidate)
+- `T-001:verified:trace-verification` — blocking — waived by W-011 — state accepted without a trace-verification record with Result verified for the current candidate (none for the current candidate)
+
+## Unknown → bookkeeper
+
+- process/output/tasks/T-001/task.md: Tests
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-001-2.md (names df7bc2c44a7671ef0091e152d2cc92ceb7525002+2ec3779873b886bb1a11fb14574a8ec675604a9701df12bd52888d76acad2cd9)
+- process/verification/reviews/R-T-001-1.md (names 779f87a (T-001 as first built))
+
+
+
+===== T-002 (exit 1)
+# Gate — T-002
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate 8c73f16c0e5caeaaf6cbd2d3345cdc6dd8ee4b4a+1ad3a977bea58d9f3bbbad07c0f62fd818a7a3f85cb484afd3fa607c2aa9058e (builder run T-002-builder-1)
+The working tree has moved on since builder run T-002-builder-1: its candidate is now 8c73f16c0e5caeaaf6cbd2d3345cdc6dd8ee4b4a+e5e53a476a203ab63562616e5c3062b8783ebd771fd03e90020b2121298e9966.
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | finding | missing: an LLR whose Task is this task |
+| report | built | pass | process/output/tasks/T-002/build-progress.md |
+| candidate recorded | built | pass | 8c73f16c0e5caeaaf6cbd2d3345cdc6dd8ee4b4a+1ad3a977bea58d9f3bbbad07c0f62fd818a7a3f85cb484afd3fa607c2aa9058e |
+| evidence | built | finding | without a stored output: line 11, line 28 |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | unknown | Tests could not be read |
+| review | reviewed | pass | process/verification/reviews/R-T-002-3.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-002-3: separate session 01a22df0-70fb-7972-b8cb-ec896bd5e928 |
+| impact set | reviewed | finding | process/verification/trace/T-002-impact.md absent |
+| trace-verification | verified | finding | none for the current candidate |
+| acceptance | accepted | pass | process/input/decisions/DEC-008-merge-T-002.md |
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-002-asdlc-level.md (level T-002 = C) |
+
+## Findings
+
+- `T-002:specified:llrs` — blocking — waived by W-012 — state accepted without an LLR whose Task is this task
+- `T-002:evidence:line-11` — blocking — waived by W-013 — report line 11 claims EXECUTED with no stored output that exists: Checks (EXECUTED):
+- `T-002:evidence:line-28` — blocking — waived by W-014 — report line 28 claims EXECUTED with no stored output that exists: Checks (EXECUTED): `npm run typecheck` → 0 errors (typecheck.txt); tests 98 passed (test.txt); `orient --role reviewer --task T-002` shows the diff label "sessi
+- `T-002:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-002-impact.md absent): process/verification/reviews/R-T-002-3.md cannot be shown to address it
+- `T-002:verified:trace-verification` — blocking — waived by W-015 — state accepted without a trace-verification record with Result verified for the current candidate (none for the current candidate)
+
+## Unknown → bookkeeper
+
+- process/output/tasks/T-002/task.md: Tests
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-002-2.md (names 323fe9dd9b87741b5a511ac4a950f8def6519c7b+c6751c411f85f86735f17eafb702237eaac9cd62fae2bcdb86fc9bc6df2b4518)
+- process/verification/reviews/R-T-002-1.md (names 3c1dfc6 (T-002 as built, with the context-accounting change))
+
+
+
+===== T-003 (exit 0)
+# Gate — T-003
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 8 LLR(s): LLR-001, LLR-002, LLR-003, LLR-004, LLR-005, LLR-006, LLR-007, LLR-008 |
+| report | built | pass | process/output/tasks/T-003/build-progress.md |
+| candidate recorded | built | pass | e5b6f10de8c2aed436d30132a04ebdc38286f1c4+29b1e657a3a90f63ee7ebe4c2f9a9481b747600775445a07aa2177498330bb72 |
+| evidence | built | finding | without a stored output: line 19, line 118 |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | finding | LLR-001 → src/tools/run-role.test.ts, src/core/assignments.test.ts; LLR-002 → src/tools/run-role.test.ts; LLR-003 → src/tools/run-role.test.ts; LLR-004 → src/tools/run-role.test.ts; LLR-005 → none; LLR-006 → src/tools/run-role.test.ts; LLR-007 → src/tools/run-role.test.ts, src/tools/lock.test.ts; LLR-008 → src/tools/run-role.test.ts, src/tools/run-role-restart.test.ts |
+| review | reviewed | finding | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | finding | none for the current candidate |
+| acceptance | accepted | pass | process/input/decisions/DEC-005-merge-T-003.md |
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-002-asdlc-level.md (level T-003 = C) |
+
+## Findings
+
+- `T-003:evidence:line-19` — blocking — waived by W-003 — report line 19 claims EXECUTED with no stored output that exists: | Planted defect | patch limited to the task's `Files` (`git add -A -- <scope>`), then the contamination test | the test fails | failed on the out-of-scope path
+- `T-003:evidence:line-118` — blocking — waived by W-004 — report line 118 claims EXECUTED with no stored output that exists: | `process/input/` unchanged | `git status --short process/input` | only the four human files the manager added | the same four, untracked | EXECUTED | (read in
+- `T-003:trace:LLR-005` — blocking — waived by W-005 — LLR-005 is named by no test file listed in Tests
+- `T-003:reviewed:review` — blocking — waived by W-002 — state accepted without a review record with Result approved for the current candidate (none for the current candidate)
+- `T-003:verified:trace-verification` — blocking — waived by W-006 — state accepted without a trace-verification record with Result verified for the current candidate (none for the current candidate)
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-003-2.md (names e5b6f10de8c2aed436d30132a04ebdc38286f1c4+48dab5ef2609f90620581c339019deba1acb8389bccae6e2bf35553a02b5dce3)
+- process/verification/reviews/R-T-003-1.md (names e5b6f10de8c2aed436d30132a04ebdc38286f1c4+29b1e657a3a90f63ee7ebe4c2f9a9481b747600775445a07aa2177498330bb72)
+- process/verification/reviews/V-trace-T-003-1.md (names 62eae67f5a83c49dfa2a6461de0f1d88c44a64f6+2ec3779873b886bb1a11fb14574a8ec675604a9701df12bd52888d76acad2cd9)
+
+
+
+===== T-004 (exit 1)
+# Gate — T-004
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate e62a372fced3be752ea4d95174d574e25f22d31b+a12440431352e895749aa2d6dc4c3717fe9291592d5852425fd266d68915ce69 (builder run T-004-builder-4)
+The working tree has moved on since builder run T-004-builder-4: its candidate is now 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584.
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 6 LLR(s): LLR-009, LLR-010, LLR-011, LLR-012, LLR-013, LLR-014 |
+| report | built | pass | process/output/tasks/T-004/build-progress.md |
+| candidate recorded | built | pass | e62a372fced3be752ea4d95174d574e25f22d31b+a12440431352e895749aa2d6dc4c3717fe9291592d5852425fd266d68915ce69 |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | finding | process/input/assignments.md |
+| trace | verified | pass | LLR-009 → src/tools/gate.test.ts; LLR-010 → src/tools/gate.test.ts; LLR-011 → src/tools/gate.test.ts; LLR-012 → src/tools/gate.test.ts; LLR-013 → src/tools/gate.test.ts; LLR-014 → src/tools/gate.test.ts |
+| review | reviewed | pass | process/verification/reviews/R-T-004-5.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-004-5: separate session 01a22d48-e094-7810-83aa-4c93574927c4 |
+| impact set | reviewed | finding | process/verification/trace/T-004-impact.md absent |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-004-1.md: Result verified, current candidate, newest |
+| acceptance | accepted | pass | process/input/decisions/DEC-004-merge-T-004.md |
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-002-asdlc-level.md (level T-004 = C) |
+
+## Findings
+
+- `T-004:input:process/input/assignments.md` — blocking — waived by W-001 — process/input/assignments.md modified by commit 32cc0cb, inside the window of process/output/tasks/T-004/runs/T-004-bookkeeper-2.md
+- `T-004:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-004-impact.md absent): process/verification/reviews/R-T-004-5.md cannot be shown to address it
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-004-4.md (names 96605f41eb049e8d03ed4682c013ae3b87a14e67+a12440431352e895749aa2d6dc4c3717fe9291592d5852425fd266d68915ce69)
+- process/verification/reviews/R-T-004-3.md (names d6711b22f9742c08bee45f319a63ad1041d1151d+a12440431352e895749aa2d6dc4c3717fe9291592d5852425fd266d68915ce69)
+- process/verification/reviews/R-T-004-2.md (names 11b4916790b4e1a6b925e7693e0f40fb9f1bfb67+aacc309da400dd1f592a21f793a57b8e77ef45d87341be5831ff090dd85a6477)
+- process/verification/reviews/R-T-004-1.md (names c61a18beffebfc44cba22d98270890cf5c33fb25+3e06a6d9036ae1e0752859f4707e3009cbf43eba3cf64c77474a15f92fd71a54)
+
+
+
+===== T-005 (exit 1)
+# Gate — T-005
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate 7946b1582d2dc03d0af248f3e76d169b0e9578e6+5a542d2253c8404c75d4a1f32fc630aeb1e7eca9fd73d5a54cd16efae0dd3813 (builder run T-005-builder-2)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 1 LLR(s): LLR-027 |
+| report | built | pass | process/output/tasks/T-005/build-progress.md |
+| candidate recorded | built | pass | 7946b1582d2dc03d0af248f3e76d169b0e9578e6+5a542d2253c8404c75d4a1f32fc630aeb1e7eca9fd73d5a54cd16efae0dd3813 |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | unknown | Tests could not be read |
+| review | reviewed | pass | process/verification/reviews/R-T-005-2.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-005-2: separate session 01a23195-e267-7ea1-86a8-5d7c914a853b |
+| impact set | reviewed | finding | process/verification/trace/T-005-impact.md absent |
+| trace-verification | verified | finding | none for the current candidate |
+| acceptance | accepted | pass | process/input/decisions/DEC-015-merge-T-005.md |
+| level | specified | pass | proposal D, recorded C: the recorded level is at least the proposal |
+
+## Findings
+
+- `T-005:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-005-impact.md absent): process/verification/reviews/R-T-005-2.md cannot be shown to address it
+- `T-005:verified:trace-verification` — blocking — waived by W-026 — state accepted without a trace-verification record with Result verified for the current candidate (none for the current candidate)
+
+## Unknown → bookkeeper
+
+- process/output/tasks/T-005/task.md: Tests
+
+
+
+===== T-006 (exit 0)
+# Gate — T-006
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State proposed · Level B · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pending | not yet: an LLR whose Task is this task |
+| report | built | pending | no test report yet |
+| candidate recorded | built | pending | none recorded yet |
+| evidence | built | pending | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-006 merge approved" |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Next
+
+- proposed → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs
+
+
+
+===== T-007 (exit 1)
+# Gate — T-007
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate 4ef52f99320d7997dcf7f43942092830961163e5+a7391d7e2d59dc5e57849594ac770376f44c7354a1064f07913a162ba720fa7b (builder run T-007-builder-3)
+The working tree has moved on since builder run T-007-builder-3: its candidate is now 4ef52f99320d7997dcf7f43942092830961163e5+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584.
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 3 LLR(s): LLR-015, LLR-016, LLR-017 |
+| report | built | pass | process/output/tasks/T-007/build-progress.md |
+| candidate recorded | built | pass | 4ef52f99320d7997dcf7f43942092830961163e5+a7391d7e2d59dc5e57849594ac770376f44c7354a1064f07913a162ba720fa7b |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pass | LLR-015 → src/tools/start-commit.test.ts, src/core/task.test.ts; LLR-016 → src/tools/start-commit.test.ts; LLR-017 → src/tools/start-commit.test.ts |
+| review | reviewed | pass | process/verification/reviews/R-T-007-2.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-007-2: separate session 01a22d0b-912f-7432-a566-5657ba647eab |
+| impact set | reviewed | finding | process/verification/trace/T-007-impact.md absent |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-007-1.md: Result verified, current candidate, newest |
+| acceptance | accepted | pass | process/input/decisions/DEC-001-merge-T-007.md |
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-002-asdlc-level.md (level T-007 = C) |
+
+## Findings
+
+- `T-007:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-007-impact.md absent): process/verification/reviews/R-T-007-2.md cannot be shown to address it
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-007-1.md (names 4ef52f99320d7997dcf7f43942092830961163e5+6db74166f121baebe799c738489ab71332f76d37924516bf7ef773735c510f61)
+
+
+
+===== T-008 (exit 1)
+# Gate — T-008
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate b87e48170f7439aea1f60f4ad36e7f34c3f8b61a+4109677fef59fddffb7f409ddc45ff6ac6ea41d0b65fe05d15f9c2afa972dd52 (builder run T-008-builder-3)
+The working tree has moved on since builder run T-008-builder-3: its candidate is now b87e48170f7439aea1f60f4ad36e7f34c3f8b61a+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584.
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 2 LLR(s): LLR-020, LLR-021 |
+| report | built | pass | process/output/tasks/T-008/build-progress.md |
+| candidate recorded | built | pass | b87e48170f7439aea1f60f4ad36e7f34c3f8b61a+4109677fef59fddffb7f409ddc45ff6ac6ea41d0b65fe05d15f9c2afa972dd52 |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pass | LLR-020 → src/tools/gate.test.ts; LLR-021 → src/tools/orientation.test.ts |
+| review | reviewed | pass | process/verification/reviews/R-T-008-2.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-008-2: separate session 01a22e06-eded-7822-be5b-05aff7ffae8a |
+| impact set | reviewed | finding | process/verification/trace/T-008-impact.md absent |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-008-1.md: Result verified, current candidate, newest |
+| acceptance | accepted | pass | process/input/decisions/DEC-009-merge-T-008.md |
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-002-asdlc-level.md (level T-008 = C) |
+
+## Findings
+
+- `T-008:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-008-impact.md absent): process/verification/reviews/R-T-008-2.md cannot be shown to address it
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-008-1.md (names b87e48170f7439aea1f60f4ad36e7f34c3f8b61a+257eeb4977772d04f84b156561e7175c4105d298a1d11279a9d1d2ccb42866c7)
+
+
+
+===== T-009 (exit 1)
+# Gate — T-009
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate 08567d5640400bbdb0d4fe15684ef45122ad352d+7f23a2c65989f511552f08709b7a467835f7204b3606cef359228765f1534690 (builder run T-009-builder-5)
+The working tree has moved on since builder run T-009-builder-5: its candidate is now 08567d5640400bbdb0d4fe15684ef45122ad352d+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584.
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 3 LLR(s): LLR-022, LLR-023, LLR-024 |
+| report | built | pass | process/output/tasks/T-009/build-progress.md |
+| candidate recorded | built | pass | 08567d5640400bbdb0d4fe15684ef45122ad352d+7f23a2c65989f511552f08709b7a467835f7204b3606cef359228765f1534690 |
+| evidence | built | finding | without a stored output: line 27, line 28, line 75 |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pass | LLR-022 → src/core/assignments.test.ts, src/tools/run-role-time-limit.test.ts; LLR-023 → src/adapters/providers/stop.test.ts, src/tools/run-role-time-limit.test.ts; LLR-024 → src/adapters/providers/stop.test.ts, src/tools/run-role-time-limit.test.ts, src/tools/stop.test.ts |
+| review | reviewed | pass | process/verification/reviews/R-T-009-4.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-009-4: separate session 01a22e20-fe66-70f0-b255-6341295fa5a1 |
+| impact set | reviewed | finding | process/verification/trace/T-009-impact.md absent |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-009-1.md: Result verified, current candidate, newest |
+| acceptance | accepted | pass | process/input/decisions/DEC-010-merge-T-009.md |
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-002-asdlc-level.md (level T-009 = C) |
+
+## Findings
+
+- `T-009:evidence:line-27` — blocking — waived by W-016 — report line 27 claims EXECUTED with no stored output that exists: | Callers of `provider.run` outside tests | `grep -rn "provider.run(\|\.run(request" src` | only `src/tools/run-role.ts` | `src/tools/run-role.ts:296` only | EX
+- `T-009:evidence:line-28` — blocking — waived by W-017 — report line 28 claims EXECUTED with no stored output that exists: | A stall watchdog test exists | `grep -rln "RELAY_STALL\|stall" src` (test files) | — | no adapter test; one unrelated match in `orientation.test.ts` | EXECUTE
+- `T-009:evidence:line-75` — blocking — waived by W-018 — report line 75 claims EXECUTED with no stored output that exists: | Baseline suite before any change | `npm test` | all pass | 24 suites, 253 tests pass | EXECUTED | quoted here (not stored; the tree was the baseline commit) |
+- `T-009:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-009-impact.md absent): process/verification/reviews/R-T-009-4.md cannot be shown to address it
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-009-3.md (names 08567d5640400bbdb0d4fe15684ef45122ad352d+bf49f50bdc6470585f96b64b4797892457f2ed14f545bb841e85c13b959fe36f)
+- process/verification/reviews/R-T-009-2.md (names 08567d5640400bbdb0d4fe15684ef45122ad352d+bf82b0139cec09fe4368f8e9303a42f7a8e3e3147dd56c00afb908c8b2910ff6)
+- process/verification/reviews/R-T-009-1.md (names 08567d5640400bbdb0d4fe15684ef45122ad352d+7bdfb7188e03422899b199bb3b5fe8ec7dc67916eb497d8cf225ef4e2553d26a)
+
+
+
+===== T-010 (exit 1)
+# Gate — T-010
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate 844c2b8324e1de74011ccafe3661146d05efb0ad+2997a874655f8a0595e1d94958a8d8f0011658ce53f1479fdb54683784b9536d (builder run T-010-builder-2)
+The working tree has moved on since builder run T-010-builder-2: its candidate is now 844c2b8324e1de74011ccafe3661146d05efb0ad+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584.
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 1 LLR(s): LLR-018 |
+| report | built | pass | process/output/tasks/T-010/build-progress.md |
+| candidate recorded | built | pass | 844c2b8324e1de74011ccafe3661146d05efb0ad+2997a874655f8a0595e1d94958a8d8f0011658ce53f1479fdb54683784b9536d |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pass | LLR-018 → src/tools/current-candidate.test.ts |
+| review | reviewed | pass | process/verification/reviews/R-T-010-2.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-010-2: separate session 01a22d30-fbe4-7760-bead-862bb092c4a4 |
+| impact set | reviewed | finding | process/verification/trace/T-010-impact.md absent |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-010-1.md: Result verified, current candidate, newest |
+| acceptance | accepted | pass | process/input/decisions/DEC-003-merge-T-010.md |
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-002-asdlc-level.md (level T-010 = C) |
+
+## Findings
+
+- `T-010:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-010-impact.md absent): process/verification/reviews/R-T-010-2.md cannot be shown to address it
+
+
+
+===== T-011 (exit 0)
+# Gate — T-011
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State proposed · Level B · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+a5d01ddcecdde721062a3f7ce5d35c5b1c16452740e9493dab754e3a7cb4e9ef (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pending | not yet: an LLR whose Task is this task |
+| report | built | pending | no test report yet |
+| candidate recorded | built | pending | none recorded yet |
+| evidence | built | pending | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-011 merge approved" |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Next
+
+- proposed → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs
+
+
+
+===== T-012 (exit 1)
+# Gate — T-012
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State built · Level C · current candidate 951509f8d3294e6fe7e6677b8a0459944670413c+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (builder run T-012-builder-3)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | finding | missing: an LLR whose Task is this task |
+| report | built | pass | process/output/tasks/T-012/build-progress.md |
+| candidate recorded | built | pass | 951509f8d3294e6fe7e6677b8a0459944670413c+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 |
+| evidence | built | finding | without a stored output: line 31, line 32, line 33, line 34, line 35, line 36, line 98, line 99, line 100, line 101, line 102, line 103, line 104, line 169, line 170, line 171, line 172, line 173, line 174, line 175 |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | unknown | Tests could not be read |
+| review | reviewed | pending | the newest for the current candidate, process/verification/reviews/R-T-012-3.md, reads escalate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-012 merge approved" |
+| level | specified | pass | proposal D, recorded C: the recorded level is at least the proposal |
+
+## Findings
+
+- `T-012:specified:llrs` — blocking — state built without an LLR whose Task is this task
+- `T-012:evidence:line-31` — blocking — report line 31 claims EXECUTED with no stored output that exists: | 1. thirty drafts named `HLR-###-<slug>.md`, title on line 1, no header key, Acceptance and Sources sections | bad: 0 | drafts: 30; bad: 0 | EXECUTED |
+- `T-012:evidence:line-32` — blocking — report line 32 claims EXECUTED with no stored output that exists (named: process/verification/outputs/T-012/human-*.txt): | 2. every `human-*.txt`, DEC-001…003 and W-001 is named in COVERAGE.md | missing: 0 | human files: 28; missing: 0 | EXECUTED |
+- `T-012:evidence:line-33` — blocking — report line 33 claims EXECUTED with no stored output that exists: | 3. every section and numbered item of HLR-000 has a row | missing: 0 | missing: 0 | EXECUTED |
+- `T-012:evidence:line-34` — blocking — report line 34 claims EXECUTED with no stored output that exists: | 4. every HLR id used in the folder is a draft; every draft is in COVERAGE.md | bad: 0 | ids: 30; bad: 0 | EXECUTED |
+- `T-012:evidence:line-35` — blocking — report line 35 claims EXECUTED with no stored output that exists: | 5. bare numbers in COVERAGE.md and OPEN.md resolve to drafts | only `000` (HLR-000 itself) | UNKNOWN NUMBER 000 | EXECUTED |
+- `T-012:evidence:line-36` — blocking — report line 36 claims EXECUTED with no stored output that exists: | 6. nothing changed under the must-not-change list | 0 | 0 | EXECUTED |
+- `T-012:evidence:line-98` — blocking — report line 98 claims EXECUTED with no stored output that exists: | 1. drafts named `HLR-###-<slug>.md`, title on line 1, no header key, both sections | bad: 0 | drafts: 37; bad: 0 | EXECUTED |
+- `T-012:evidence:line-99` — blocking — report line 99 claims EXECUTED with no stored output that exists (named: process/verification/outputs/T-012/human-*.txt): | 2. every `human-*.txt` (29), decision (4) and waiver (4) is named in COVERAGE.md | missing: 0 | 37 files; missing: 0 | EXECUTED |
+- `T-012:evidence:line-100` — blocking — report line 100 claims EXECUTED with no stored output that exists: | 3. every section and numbered item of HLR-000 has a row | missing: 0 | missing: 0 | EXECUTED |
+- `T-012:evidence:line-101` — blocking — report line 101 claims EXECUTED with no stored output that exists: | 4. every HLR id used is a draft; every draft is in COVERAGE.md | bad: 0 | ids: 37; bad: 0 | EXECUTED |
+- `T-012:evidence:line-102` — blocking — report line 102 claims EXECUTED with no stored output that exists: | 5. bare numbers resolve to drafts | only `000` | UNKNOWN NUMBER 000 | EXECUTED |
+- `T-012:evidence:line-103` — blocking — report line 103 claims EXECUTED with no stored output that exists: | 6. nothing changed under the must-not-change list | 0 | 0 | EXECUTED |
+- `T-012:evidence:line-104` — blocking — report line 104 claims EXECUTED with no stored output that exists: | 7. no planted case in an acceptance outside HLR-011 (HLR-005 and HLR-015 own theirs); no draft refers to OPEN.md; the tree repeats no rule text | bad: 0 | bad
+- `T-012:evidence:line-169` — blocking — report line 169 claims EXECUTED with no stored output that exists: | 1. draft names, title line, no header key, both sections | bad: 0 | drafts: 38; bad: 0 | EXECUTED |
+- `T-012:evidence:line-170` — blocking — report line 170 claims EXECUTED with no stored output that exists: | 2. every human file (29), decision (4), waiver (4) named in COVERAGE.md | missing: 0 | 37; missing: 0 | EXECUTED |
+- `T-012:evidence:line-171` — blocking — report line 171 claims EXECUTED with no stored output that exists: | 3. every section and numbered item of HLR-000 has a row | missing: 0 | missing: 0 | EXECUTED |
+- `T-012:evidence:line-172` — blocking — report line 172 claims EXECUTED with no stored output that exists: | 4. every HLR id used is a draft; every draft is in COVERAGE.md | bad: 0 | ids: 38; bad: 0 | EXECUTED |
+- `T-012:evidence:line-173` — blocking — report line 173 claims EXECUTED with no stored output that exists: | 5. bare numbers resolve to drafts | only `000` | UNKNOWN NUMBER 000 | EXECUTED |
+- `T-012:evidence:line-174` — blocking — report line 174 claims EXECUTED with no stored output that exists: | 6. nothing changed under the must-not-change list | 0 | 0 | EXECUTED |
+- `T-012:evidence:line-175` — blocking — report line 175 claims EXECUTED with no stored output that exists: | 7. no planted case in an acceptance outside HLR-011; no reference to OPEN.md; no rule text in the tree | bad: 0 | bad: 0 | EXECUTED |
+
+## Unknown → bookkeeper
+
+- process/output/tasks/T-012/task.md: Tests
+
+## Next
+
+- built → reviewed: review record for the current candidate with Result approved, independent as the level requires, addressing every impact-set item (D: a sampled note by the manager)
+- built → revise: a review or verification record with revise or findings
+
+
+
+===== T-013 (exit 1)
+# Gate — T-013
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate 6de7327cb8703aa2204eae64143dfbc907f54e6b+2ec3779873b886bb1a11fb14574a8ec675604a9701df12bd52888d76acad2cd9 (builder run T-013-builder-3)
+The working tree has moved on since builder run T-013-builder-3: its candidate is now 6de7327cb8703aa2204eae64143dfbc907f54e6b+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584.
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 1 LLR(s): LLR-019 |
+| report | built | pass | process/output/tasks/T-013/build-progress.md |
+| candidate recorded | built | pass | 6de7327cb8703aa2204eae64143dfbc907f54e6b+2ec3779873b886bb1a11fb14574a8ec675604a9701df12bd52888d76acad2cd9 |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pass | LLR-019 → src/adapters/providers/antigravity/adapter.test.ts, src/adapters/providers/claude-code/adapter.test.ts, src/adapters/providers/codex/adapter.test.ts, src/tools/run-role-provider-error.test.ts |
+| review | reviewed | pass | process/verification/reviews/R-T-013-2.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-013-2: separate session 01a22dd7-5022-7631-ba25-cb4af107c55e |
+| impact set | reviewed | finding | process/verification/trace/T-013-impact.md absent |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-013-1.md: Result verified, current candidate, newest |
+| acceptance | accepted | pass | process/input/decisions/DEC-006-merge-T-013.md |
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-019-level-T-013-T-020-T-021.md (level T-013 = C) |
+
+## Findings
+
+- `T-013:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-013-impact.md absent): process/verification/reviews/R-T-013-2.md cannot be shown to address it
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-013-1.md (names 6de7327cb8703aa2204eae64143dfbc907f54e6b+e5ffc63f4ff5eb89e51ed5324b6341351b6a395e20ca2ae9a93ae38e292b48f4)
+
+
+
+===== T-014 (exit 1)
+# Gate — T-014
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate 8968cd8fb4391918281989c87cfd6587277250ae+60e1739f2e85ebb0da820fb6c63ae88a3f7ae59643c5fb5197e7a2945845ab0f (builder run T-014-builder-3)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 1 LLR(s): LLR-026 |
+| report | built | pass | process/output/tasks/T-014/build-progress.md |
+| candidate recorded | built | pass | 8968cd8fb4391918281989c87cfd6587277250ae+60e1739f2e85ebb0da820fb6c63ae88a3f7ae59643c5fb5197e7a2945845ab0f |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | unknown | Tests could not be read |
+| review | reviewed | pass | process/verification/reviews/R-T-014-2.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-014-2: separate session 01a2318b-ea4f-78e0-9705-f530bcc26927 |
+| impact set | reviewed | finding | process/verification/trace/T-014-impact.md absent |
+| trace-verification | verified | finding | none for the current candidate |
+| acceptance | accepted | pass | process/input/decisions/DEC-014-merge-T-014.md |
+| level | specified | pass | proposal D, recorded C: the recorded level is at least the proposal |
+
+## Findings
+
+- `T-014:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-014-impact.md absent): process/verification/reviews/R-T-014-2.md cannot be shown to address it
+- `T-014:verified:trace-verification` — blocking — waived by W-025 — state accepted without a trace-verification record with Result verified for the current candidate (none for the current candidate)
+
+## Unknown → bookkeeper
+
+- process/output/tasks/T-014/task.md: Tests
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-014-1.md (names 8968cd8fb4391918281989c87cfd6587277250ae+03b1338364a5f9a59efc980bb7ad48ef2ad2372583378179e6b1a9fa1988a0f3)
+
+
+
+===== T-015 (exit 0)
+# Gate — T-015
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State proposed · Level B · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+780261746802dd1f1c37e8f1112523d1e0e4ece947a3e6e383cd78e0d9ac2392 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pending | not yet: an LLR whose Task is this task |
+| report | built | pending | no test report yet |
+| candidate recorded | built | pending | none recorded yet |
+| evidence | built | pending | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-015 merge approved" |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Next
+
+- proposed → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs
+
+
+
+===== T-016 (exit 0)
+# Gate — T-016
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State proposed · Level B · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+e5e53a476a203ab63562616e5c3062b8783ebd771fd03e90020b2121298e9966 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pending | not yet: an LLR whose Task is this task |
+| report | built | pending | no test report yet |
+| candidate recorded | built | pending | none recorded yet |
+| evidence | built | pending | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-016 merge approved" |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Next
+
+- proposed → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs
+
+
+
+===== T-017 (exit 0)
+# Gate — T-017
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State proposed · Level B · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+b4d7f783deec524700475450a9274c946b021486dd7e6477fe61fbe0baae2419 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pending | not yet: an LLR whose Task is this task |
+| report | built | pending | no test report yet |
+| candidate recorded | built | pending | none recorded yet |
+| evidence | built | pending | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-017 merge approved" |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Next
+
+- proposed → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs
+
+
+
+===== T-018 (exit 0)
+# Gate — T-018
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State proposed · Level B · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+780261746802dd1f1c37e8f1112523d1e0e4ece947a3e6e383cd78e0d9ac2392 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pending | not yet: an LLR whose Task is this task |
+| report | built | pending | no test report yet |
+| candidate recorded | built | pending | none recorded yet |
+| evidence | built | pending | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-018 merge approved" |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Next
+
+- proposed → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs
+
+
+
+===== T-019 (exit 0)
+# Gate — T-019
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State proposed · Level B · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pending | not yet: an LLR whose Task is this task |
+| report | built | pending | no test report yet |
+| candidate recorded | built | pending | none recorded yet |
+| evidence | built | pending | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-019 merge approved" |
+| level | specified | pass | proposal D, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Next
+
+- proposed → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs
+
+
+
+===== T-020 (exit 1)
+# Gate — T-020
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate 70f2ba3a116e9aaf28689632ab58c729b48da603+0ec643a4286e75716f4d8aa08a70accc947b574157f2f9635082c9091910f8e3 (builder run T-020-builder-2)
+The working tree has moved on since builder run T-020-builder-2: its candidate is now 70f2ba3a116e9aaf28689632ab58c729b48da603+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584.
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 1 LLR(s): LLR-025 |
+| report | built | pass | process/output/tasks/T-020/build-progress.md |
+| candidate recorded | built | pass | 70f2ba3a116e9aaf28689632ab58c729b48da603+0ec643a4286e75716f4d8aa08a70accc947b574157f2f9635082c9091910f8e3 |
+| evidence | built | finding | without a stored output: process/verification/outputs/T-9/implement-typecheck-build.txt |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pass | LLR-025 → src/tools/gate.test.ts |
+| review | reviewed | pass | process/verification/reviews/R-T-020-1.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-020-1: separate session 01a230d2-93cd-74f2-a860-e1640fc88c8e |
+| impact set | reviewed | finding | process/verification/trace/T-020-impact.md absent |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-020-1.md: Result verified, current candidate, newest |
+| acceptance | accepted | pass | process/input/decisions/DEC-011-merge-T-020.md |
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-019-level-T-013-T-020-T-021.md (level T-020 = C) |
+
+## Findings
+
+- `T-020:evidence:process/verification/outputs/T-9/implement-typecheck-build.txt` — blocking — waived by W-019 — the report names process/verification/outputs/T-9/implement-typecheck-build.txt, which does not exist
+- `T-020:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-020-impact.md absent): process/verification/reviews/R-T-020-1.md cannot be shown to address it
+
+
+
+===== T-021 (exit 1)
+# Gate — T-021
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate deea68e4665d1c11f789eebd1ef2880e97c2a23c+62e359d03b809dad855c40703dbaaff8a21776a1db622b9c3f0be354755ea950 (builder run T-021-builder-2)
+The working tree has moved on since builder run T-021-builder-2: its candidate is now deea68e4665d1c11f789eebd1ef2880e97c2a23c+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584.
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 2 LLR(s): LLR-028, LLR-029 |
+| report | built | pass | process/output/tasks/T-021/build-progress.md |
+| candidate recorded | built | pass | deea68e4665d1c11f789eebd1ef2880e97c2a23c+62e359d03b809dad855c40703dbaaff8a21776a1db622b9c3f0be354755ea950 |
+| evidence | built | finding | without a stored output: line 21, line 24 |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pass | LLR-028 → src/tools/gate.test.ts; LLR-029 → src/tools/gate.test.ts |
+| review | reviewed | pass | process/verification/reviews/R-T-021-1.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-021-1: separate session 01a2319f-af68-74b1-bdb9-0b52e9375043 |
+| impact set | reviewed | finding | process/verification/trace/T-021-impact.md absent |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-021-1.md: Result verified, current candidate, newest |
+| acceptance | accepted | pass | process/input/decisions/DEC-016-merge-T-021.md |
+| level | specified | pass | proposal B, recorded C: lowered by process/input/decisions/DEC-019-level-T-013-T-020-T-021.md (level T-021 = C) |
+
+## Findings
+
+- `T-021:evidence:line-21` — blocking — waived by W-027 — report line 21 claims EXECUTED with no stored output that exists: - `src/core/gate.ts` lines 287–289: the check takes `lineEvidence` of the EXECUTED line only; lines 178 and 184–188:
+- `T-021:evidence:line-24` — blocking — waived by W-028 — report line 24 claims EXECUTED with no stored output that exists: Open point for the reviewer: LLR-028 accepts that two EXECUTED claims in one item or paragraph share its outputs
+- `T-021:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-021-impact.md absent): process/verification/reviews/R-T-021-1.md cannot be shown to address it
+
+
+
+===== T-022 (exit 1)
+# Gate — T-022
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level C · current candidate 8f94090352735a3eadedcd4a61dd8292cf09a681+b9791e95bac09314cf6fd03dd923abba4b39a34ddbddaf81d6eeb2bd5f2e3700 (builder run T-022-builder-2)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 1 LLR(s): LLR-030 |
+| report | built | pass | process/output/tasks/T-022/build-progress.md |
+| candidate recorded | built | pass | 8f94090352735a3eadedcd4a61dd8292cf09a681+b9791e95bac09314cf6fd03dd923abba4b39a34ddbddaf81d6eeb2bd5f2e3700 |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | unknown | Tests could not be read |
+| review | reviewed | pass | process/verification/reviews/R-T-022-1.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-022-1: separate session 01a231a8-e31b-7352-8cc8-cf3fd53282a7 |
+| impact set | reviewed | finding | process/verification/trace/T-022-impact.md absent |
+| trace-verification | verified | finding | none for the current candidate |
+| acceptance | accepted | pass | process/input/decisions/DEC-017-merge-T-022.md |
+| level | specified | pass | proposal D, recorded C: the recorded level is at least the proposal |
+
+## Findings
+
+- `T-022:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-022-impact.md absent): process/verification/reviews/R-T-022-1.md cannot be shown to address it
+- `T-022:verified:trace-verification` — blocking — waived by W-029 — state accepted without a trace-verification record with Result verified for the current candidate (none for the current candidate)
+
+## Unknown → bookkeeper
+
+- process/output/tasks/T-022/task.md: Tests
+
+
+
+===== T-023 (exit 1)
+# Gate — T-023
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level B · current candidate af0b6ad78139cd4dbea6d7db176844c1a8ba786a+f191aea2d67821a2bdffced7f20d05f3b5a2e82ae1a954da1fb011ee7507945c (builder run T-023-builder-7)
+The working tree has moved on since builder run T-023-builder-7: its candidate is now af0b6ad78139cd4dbea6d7db176844c1a8ba786a+9051533ffa295d3a7e4ada4b78de539d825c36b08f7f2990606af950bbae005e.
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 5 LLR(s): LLR-031, LLR-032, LLR-033, LLR-034, LLR-035 |
+| report | built | pass | process/output/tasks/T-023/build-progress.md |
+| candidate recorded | built | pass | af0b6ad78139cd4dbea6d7db176844c1a8ba786a+f191aea2d67821a2bdffced7f20d05f3b5a2e82ae1a954da1fb011ee7507945c |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pass | LLR-031 → src/core/depgraph.ts, src/tools/depgraph.ts → src/core/depgraph.test.ts, src/tools/depgraph.test.ts; LLR-032 → src/core/depgraph.ts, src/tools/depgraph.ts → src/core/depgraph.test.ts, src/tools/depgraph.test.ts; LLR-033 → src/core/depgraph.ts → src/core/depgraph.test.ts; LLR-034 → src/cli/asdlc.ts, src/core/depgraph.ts, src/core/impact.ts, src/core/level.ts → src/core/depgraph.test.ts, src/tools/depgraph.test.ts; LLR-035 → src/core/depgraph.ts → src/core/depgraph.test.ts, src/tools/depgraph.test.ts, src/tools/orientation.test.ts; 110 derived items listed by `asdlc trace` in process/verification/trace/T-023.md |
+| review | reviewed | pass | process/verification/reviews/R-T-023-3.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-023-3: separate session 01a231c7-8168-7613-8f57-26582f59ec6a; model gpt-6.2-astra, used by no builder run of T-023 |
+| impact set | reviewed | finding | process/verification/trace/T-023-impact.md absent |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-023-1.md: Result verified, current candidate, newest |
+| acceptance | accepted | pass | process/input/decisions/DEC-018-merge-T-023.md |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+- `T-023:impact set` — blocking — no impact set for the current candidate (process/verification/trace/T-023-impact.md absent): process/verification/reviews/R-T-023-3.md cannot be shown to address it
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-023-2.md (names af0b6ad78139cd4dbea6d7db176844c1a8ba786a+7dad2fdc439d465025de17349c4e45ff593e64d3b35d27b82b2b9894b1f8482b)
+- process/verification/reviews/R-T-023-1.md (names af0b6ad78139cd4dbea6d7db176844c1a8ba786a+e797cbebc3693cebdb556d245a00d496b1c78be78ce2b849bf7050e403e38a32)
+
+
+
+===== T-024 (exit 0)
+# Gate — T-024
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level B · current candidate 1a1b4e0037b0c505bde591d55e9c9fcc46ee1cd1+8645c9631c6f04737720a9c6237dd8e741c5280727073bacf21d94994927ee7a (builder run T-024-builder-8)
+The working tree has moved on since builder run T-024-builder-8: its candidate is now 1a1b4e0037b0c505bde591d55e9c9fcc46ee1cd1+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584.
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 5 LLR(s): LLR-036, LLR-037, LLR-038, LLR-039, LLR-040 |
+| report | built | pass | process/output/tasks/T-024/build-progress.md |
+| candidate recorded | built | pass | 1a1b4e0037b0c505bde591d55e9c9fcc46ee1cd1+8645c9631c6f04737720a9c6237dd8e741c5280727073bacf21d94994927ee7a |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pass | LLR-036 → src/core/level.ts, src/tools/level.ts → src/core/level.test.ts, src/tools/level.test.ts; LLR-037 → src/core/impact.ts, src/core/level.ts, src/tools/impact.ts → src/core/level.test.ts, src/tools/level.test.ts; LLR-038 → src/core/level.ts → src/core/level.test.ts; LLR-039 → src/core/level.ts, src/tools/level.ts → src/core/level.test.ts, src/tools/level.test.ts; LLR-040 → src/core/gate.ts, src/core/level.ts, src/tools/level.ts → src/tools/gate.test.ts; 98 derived items listed by `asdlc trace` in process/verification/trace/T-024.md |
+| review | reviewed | pass | process/verification/reviews/R-T-024-3.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-024-3: separate session 01a23244-f787-7811-a91b-d04e9e7f205d; model gpt-6.2-astra, used by no builder run of T-024 |
+| impact set | reviewed | pass | process/verification/reviews/R-T-024-3.md names all 48 items of process/verification/trace/T-024-impact.md |
+| trace-verification | verified | finding | the newest for the current candidate, process/verification/reviews/V-trace-T-024-1.md, reads findings |
+| acceptance | accepted | pass | process/input/decisions/DEC-024-merge-T-024.md |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+- `T-024:verified:trace-verification` — blocking — waived by W-030 — state accepted without a trace-verification record with Result verified for the current candidate (the newest for the current candidate, process/verification/reviews/V-trace-T-024-1.md, reads findings)
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-024-2.md (names 1a1b4e0037b0c505bde591d55e9c9fcc46ee1cd1+063dd6174e40b849a279937e364418ef491f737b817dd8e8c7d11109fee53a47)
+- process/verification/reviews/R-T-024-1.md (names 1a1b4e0037b0c505bde591d55e9c9fcc46ee1cd1+aa9422a78b56dfff0393400adbd73973a9a22b8a4979837db28c6a0c2c2f28ce)
+
+
+
+===== T-025 (exit 0)
+# Gate — T-025
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level B · current candidate 7758593412c3908440663e9350732dc5d748ed8a+03b7c30f41fd6f58ba92be716f6373425b9754d1d0058921103500ef1bd7f762 (builder run T-025-builder-7)
+The working tree has moved on since builder run T-025-builder-7: its candidate is now 7758593412c3908440663e9350732dc5d748ed8a+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584.
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 5 LLR(s): LLR-041, LLR-042, LLR-043, LLR-044, LLR-045 |
+| report | built | pass | process/output/tasks/T-025/build-progress.md |
+| candidate recorded | built | pass | 7758593412c3908440663e9350732dc5d748ed8a+03b7c30f41fd6f58ba92be716f6373425b9754d1d0058921103500ef1bd7f762 |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pass | LLR-041 → src/adapters/lexmap/git-working-tree.ts, src/core/impact.ts, src/core/trace.ts, src/tools/impact.ts, src/tools/trace.ts → src/core/impact.test.ts, src/tools/impact.test.ts; LLR-042 → src/core/impact.ts, src/tools/depgraph.ts → src/core/impact.test.ts; LLR-043 → src/core/gate.ts, src/core/impact.ts, src/core/lexmap/lexmap.ts, src/tools/impact.ts → src/core/impact.test.ts, src/tools/gate.test.ts, src/tools/impact.test.ts; LLR-044 → src/core/run-record.ts, src/tools/impact.ts, src/tools/run-role.ts → src/tools/impact-pack.test.ts; LLR-045 → src/core/gate.ts → src/tools/gate.test.ts; 92 derived items listed by `asdlc trace` in process/verification/trace/T-025.md |
+| review | reviewed | pass | process/verification/reviews/R-T-025-3.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-025-3: separate session 01a23211-a086-7f80-afc2-18a2b6b3262b; model gpt-6.2-astra, used by no builder run of T-025 |
+| impact set | reviewed | pass | process/verification/reviews/R-T-025-3.md names all 47 items of process/verification/trace/T-025-impact.md |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-025-1.md: Result verified, current candidate, newest |
+| acceptance | accepted | pass | process/input/decisions/DEC-022-merge-T-025.md |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-025-2.md (names 7758593412c3908440663e9350732dc5d748ed8a+e04777ef0540b87bcffec8f7558a38075c486ebd2367766eb58e468947890d1b)
+- process/verification/reviews/R-T-025-1.md (names 7758593412c3908440663e9350732dc5d748ed8a+9b6ec7413335f52b802537c488b6db48e009a7eb006c74915773caa86ee30c13)
+
+
+
+===== T-026 (exit 0)
+# Gate — T-026
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level B · current candidate c79952cf7df6b5f705c6fe20f5d0a6c8c8c1ecc4+d95c6cc4e0437eee94e6b47c0ca077b41c87f23b6d748644689558718a3a6bc8 (builder run T-026-builder-6)
+The working tree has moved on since builder run T-026-builder-6: its candidate is now c79952cf7df6b5f705c6fe20f5d0a6c8c8c1ecc4+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584.
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 3 LLR(s): LLR-048, LLR-049, LLR-050 |
+| report | built | pass | process/output/tasks/T-026/build-progress.md |
+| candidate recorded | built | pass | c79952cf7df6b5f705c6fe20f5d0a6c8c8c1ecc4+d95c6cc4e0437eee94e6b47c0ca077b41c87f23b6d748644689558718a3a6bc8 |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pass | LLR-048 → src/core/gate.ts → src/tools/gate.test.ts; LLR-049 → src/core/gate.ts → src/tools/gate.test.ts; LLR-050 → src/core/gate.ts → src/tools/gate.test.ts; 6 derived items listed by `asdlc trace` in process/verification/trace/T-026.md |
+| review | reviewed | pass | process/verification/reviews/R-T-026-3.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-026-3: separate session 01a232a4-0a70-7e83-9b09-e36134d0b970; model gpt-6.2-astra, used by no builder run of T-026 |
+| impact set | reviewed | pass | process/verification/reviews/R-T-026-3.md names all 20 items of process/verification/trace/T-026-impact.md |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-026-1.md: Result verified, current candidate, newest |
+| acceptance | accepted | pass | process/input/decisions/DEC-026-merge-T-026.md |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Stale records (another candidate)
+
+- process/verification/reviews/R-T-026-2.md (names c79952cf7df6b5f705c6fe20f5d0a6c8c8c1ecc4+f00c98ed77b99c41cd688fb51397fea24745c0a62cc2a0f7948e42a8e815be80)
+- process/verification/reviews/R-T-026-1.md (names c79952cf7df6b5f705c6fe20f5d0a6c8c8c1ecc4+7f25708996160df16b5ccc41b35678b547d21ffee4d12505b9016421a05a3107)
+
+
+
+===== T-027 (exit 0)
+# Gate — T-027
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State revise · Level B · current candidate 1ecda2239fffade0330dadf3a9f23e267bb8dd76+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584 (builder run T-027-builder-4)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 3 LLR(s): LLR-051, LLR-052, LLR-053 |
+| report | built | pass | process/output/tasks/T-027/build-progress.md |
+| candidate recorded | built | pass | 1ecda2239fffade0330dadf3a9f23e267bb8dd76+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584 |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | unknown | Tests could not be read |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-027 merge approved" |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Unknown → bookkeeper
+
+- process/output/tasks/T-027/task.md: Tests
+
+## Next
+
+- revise → built: the fix is in the tree with a new candidate and a new test report
+
+
+
+===== T-028 (exit 0)
+# Gate — T-028
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State proposed · Level B · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pending | not yet: an LLR whose Task is this task |
+| report | built | pending | no test report yet |
+| candidate recorded | built | pending | none recorded yet |
+| evidence | built | pending | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-028 merge approved" |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Next
+
+- proposed → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs
+
+
+
+===== T-029 (exit 0)
+# Gate — T-029
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State proposed · Level B · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pending | not yet: an LLR whose Task is this task |
+| report | built | pending | no test report yet |
+| candidate recorded | built | pending | none recorded yet |
+| evidence | built | pending | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-029 merge approved" |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Next
+
+- proposed → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs
+
+
+
+===== T-030 (exit 0)
+# Gate — T-030
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State proposed · Level B · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pending | not yet: an LLR whose Task is this task |
+| report | built | pending | no test report yet |
+| candidate recorded | built | pending | none recorded yet |
+| evidence | built | pending | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-030 merge approved" |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Next
+
+- proposed → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs
+
+
+
+===== T-031 (exit 0)
+# Gate — T-031
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State proposed · Level B · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pending | not yet: an LLR whose Task is this task |
+| report | built | pending | no test report yet |
+| candidate recorded | built | pending | none recorded yet |
+| evidence | built | pending | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-031 merge approved" |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Next
+
+- proposed → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs
+
+
+
+===== T-032 (exit 0)
+# Gate — T-032
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State proposed · Level B · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pending | not yet: an LLR whose Task is this task |
+| report | built | pending | no test report yet |
+| candidate recorded | built | pending | none recorded yet |
+| evidence | built | pending | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-032 merge approved" |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Next
+
+- proposed → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs
+
+
+
+===== T-033 (exit 0)
+# Gate — T-033
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State proposed · Level B · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pending | not yet: an LLR whose Task is this task |
+| report | built | pending | no test report yet |
+| candidate recorded | built | pending | none recorded yet |
+| evidence | built | pending | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-033 merge approved" |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Next
+
+- proposed → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs
+
+
+
+===== T-034 (exit 0)
+# Gate — T-034
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State proposed · Level B · current candidate 4fc4ddb71c995348ab0c383e8d7db73cc3de725d+f2e3e0d8663f5e171e870c5264fc4861fd76cfe7cad9d512f034b2acf7c1b584 (working tree)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pending | not yet: an LLR whose Task is this task |
+| report | built | pending | no test report yet |
+| candidate recorded | built | pending | none recorded yet |
+| evidence | built | pending | no report |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pending | evaluated from built on |
+| review | reviewed | pending | none for the current candidate |
+| independence | reviewed | not evaluated | no approved review for the current candidate |
+| impact set | reviewed | not evaluated | no approved review for the current candidate |
+| trace-verification | verified | pending | none for the current candidate |
+| acceptance | accepted | pending | a human decision "Rules: gate T-034 merge approved" |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+None.
+
+## Next
+
+- proposed → specified: task record has acceptance criteria and an HLR link; LLRs exist (C brief, B/A full); B/A: req-verifier Result verified; A: decision records human approval of the LLRs
+
+
+
+===== T-035 (exit 1)
+# Gate — T-035
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level B · current candidate 2217f6c64ecd40357c1ccde00e604879312c246d+d43fbc1d4a094fe69bddd6c5acf2752d6b32cda25a87d2b5caf71dd64778e7f5 (builder run T-035-builder-3)
+The working tree has moved on since builder run T-035-builder-3: its candidate is now 2217f6c64ecd40357c1ccde00e604879312c246d+4bd74e551412dc20238de0089e0920deb9efd8dd7eb292df3984fdab0308d867.
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 1 LLR(s): LLR-046 |
+| report | built | pass | process/output/tasks/T-035/build-progress.md |
+| candidate recorded | built | pass | 2217f6c64ecd40357c1ccde00e604879312c246d+d43fbc1d4a094fe69bddd6c5acf2752d6b32cda25a87d2b5caf71dd64778e7f5 |
+| evidence | built | pass | every EXECUTED claim names a stored output that exists |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | finding | LLR-046 → none → src/tools/orientation.test.ts, src/tools/start-commit.test.ts; 12 derived items listed by `asdlc trace` in process/verification/trace/T-035.md |
+| review | reviewed | pass | process/verification/reviews/R-T-035-1.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-035-1: separate session 01a2326d-0805-7c33-92f4-f1a291751409; model gpt-6.1-sol, used by no builder run of T-035 |
+| impact set | reviewed | pass | process/verification/reviews/R-T-035-1.md names all 13 items of process/verification/trace/T-035-impact.md |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-035-1.md: Result verified, current candidate, newest |
+| acceptance | accepted | pass | process/input/decisions/DEC-023-merge-T-035.md |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+- `T-035:trace:nocode:LLR-046` — blocking — LLR-046 is named by no changed source file of T-035
+
+
+
+===== T-036 (exit 0)
+# Gate — T-036
+
+Evaluated 2026-12-01T00:00:00.000Z by `asdlc gate`; this file is rewritten at each run.
+State accepted · Level B · current candidate 68805dbfc963ee59f19376daf23716c1d414b172+53b6a8b931788dd2142cc45937a8e7cb276a94b4d86f89b6dc6b3db69505f36a (builder run T-036-builder-4)
+
+## Checks
+
+| Check | Criterion of | Result | Detail |
+|---|---|---|---|
+| spec | specified | pass | 1 LLR(s): LLR-047 |
+| report | built | pass | process/output/tasks/T-036/build-progress.md |
+| candidate recorded | built | pass | 68805dbfc963ee59f19376daf23716c1d414b172+53b6a8b931788dd2142cc45937a8e7cb276a94b4d86f89b6dc6b3db69505f36a |
+| evidence | built | finding | without a stored output: line 72 |
+| input | built | pass | no file under process/input/ modified, deleted or renamed |
+| trace | verified | pass | LLR-047 → src/tools/orient.ts → src/tools/orientation.test.ts, src/tools/start-commit.test.ts, src/tools/run-role.test.ts; 12 derived items listed by `asdlc trace` in process/verification/trace/T-036.md |
+| review | reviewed | pass | process/verification/reviews/R-T-036-1.md: Result approved, current candidate, newest |
+| independence | reviewed | pass | R-T-036-1: separate session 01a2328c-54d1-72f1-ae19-018593370fe3; model gpt-6.1-sol, used by no builder run of T-036 |
+| impact set | reviewed | pass | process/verification/reviews/R-T-036-1.md names all 12 items of process/verification/trace/T-036-impact.md |
+| trace-verification | verified | pass | process/verification/reviews/V-trace-T-036-1.md: Result verified, current candidate, newest |
+| acceptance | accepted | pass | process/input/decisions/DEC-025-merge-T-036.md |
+| level | specified | pass | proposal B, recorded B: the recorded level is at least the proposal |
+| req-verifier record | any | not evaluated | level B check, T-006 |
+| coverage of changed lines | any | not evaluated | level B check, T-006 |
+| design note | any | not evaluated | level B check, T-006 |
+| challenge and rebuttal | any | not evaluated | level B check, T-006 |
+| config parity | any | not evaluated | level B check, T-006 |
+| failure modes | any | not evaluated | level B check, T-006 |
+
+## Findings
+
+- `T-036:evidence:line-72` — blocking — waived by W-031 — report line 72 claims EXECUTED with no stored output that exists: | Cited test lines | `sed -n` on the two test files | the lines DDD-005 names | as named | EXECUTED | (inspection; the lines are quoted in DDD-005) |
+
+
+

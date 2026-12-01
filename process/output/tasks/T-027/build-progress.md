@@ -164,3 +164,53 @@ The first baseline record has an empty `exit` line: zsh has no `PIPESTATUS`. The
   cases are listed at B; `src/core/trace.ts` is self-flagged. DECISION_REQUIRED in the finding.
 - task.md has no `Tests` line yet: `src/core/trace.test.ts src/tools/trace.test.ts src/tools/gate.test.ts` (DDD-007 D-7),
   the manager's line.
+
+## Round 5, revise (run T-027-builder-5), 2026-12-01, the manager's disposition of F-040
+
+Baseline: HEAD 4fc4ddb (state `revise`). Already in the working tree before this run, not this run's work:
+`process/output/tasks/T-027/runs/T-027-builder-5.md` (untracked, written by run-role).
+
+The disposition (task.md, 2026-12-01): (1) `textNamesId` takes an id followed by `:` and then white space or the end of
+the text; an id followed by `:` and another character still is not named; (2) the callers checked for a changed result
+on this repository's records, the gate of every task before and after, stored; (3) then the step from LLR to test at
+B and A uses `textNamesId` too, if the stored comparison shows no new finding.
+
+### Changes
+
+- `src/core/record.ts`: `textNamesId`'s look-ahead `(?![\w:/-]|\.\w)` becomes `(?![\w/-]|:(?!\s|$)|\.\w)`; its doc
+  comment states the rule (the examples use fixture ids, so that the comment names no real requirement).
+- `src/core/gate.ts`: `testLinksOf` computes the step from LLR to test with `textNamesId` over the `Tests` texts; the
+  B/A branch gives `<T>:trace:<LLR-id>` from the depth's test step (one link set for the row and the finding). The C
+  block and `traceLinks` are unchanged.
+- `src/core/trace.ts`: the module and `TestLinks` comments say so.
+- Tests: `src/core/record.test.ts` (16 cases of the rule, both sides); `src/tools/gate.test.ts` (2 cases: `LLR-901: …` in
+  code and in a `describe` title links at B; a test file naming LLR-901 only as `R-LLR-901-1` gives `trace:LLR-901` at B
+  and passes at C); `src/core/trace.test.ts`, one expectation changed: `// T-9: the helper` now names T-9, so the file is
+  no longer listed under item 3 (the accepted behavior changed by the disposition); a case `// T-9:helper` keeps the
+  listing.
+- Records: LLR-051 correction (the rule and link 3 at B and A), LLR-052 note (the flag unchanged), DDD-007 correction
+  (D-5), F-040 entry; the ledger.
+
+### Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| The gate of every task, before this round | `npx tsx gate-all.mts <clone>` (runs the shipped `runGate` on each of the 37 tasks, fixed clock) in a temporary clone of HEAD 4fc4ddb | — | 37 tasks evaluated | EXECUTED | `process/verification/outputs/T-027/revise-gate-before.txt` |
+| The same after this round's `src/` change | the same, the clone with this round's `src/` files copied in | no new finding | 37 tasks evaluated | EXECUTED | `process/verification/outputs/T-027/revise-gate-after.txt` |
+| Their comparison: exit, finding ids, trace result per task | `npx tsx compare.mts before.txt after.txt` | no new finding | 1 task changed: T-035 exit 1 → 0, `T-035:trace:nocode:LLR-046` gone; 0 new findings. The intermediate snapshot with only the `textNamesId` change gave the same result | EXECUTED | `process/verification/outputs/T-027/revise-gate-compare.txt` |
+| `textNamesId` old against new over the other callers' inputs | `npx tsx names-diff.mts <repo>`: every decision, waiver and finding file × every task id | — | 3774 pairs, 6 differ, each a true mention ("for T-034:", "after T-002:") | EXECUTED | `process/verification/outputs/T-027/revise-names-diff.txt` |
+| Suite | `npm test` (through bash, exit kept) | pass | 36 suites, 570 tests passed, exit 0 | EXECUTED | `process/verification/outputs/T-027/revise-test.txt` |
+| Typecheck | `npm run typecheck` | exit 0 | exit 0 | EXECUTED | `process/verification/outputs/T-027/revise-typecheck.txt` |
+| The task's exit: `asdlc trace --task T-026` at B | same clone | level B, LLR-048…050 linked, derived items listed | as expected | EXECUTED | `process/verification/outputs/T-027/revise-live-trace-T-026.txt` |
+| The B trace of the other accepted B tasks | `npx tsx src/cli/asdlc.ts trace --task <T>`, same clone | — | every LLR row `linked`; 144 entries "not flagged derived" (319 in round 4) | EXECUTED | `process/verification/outputs/T-027/revise-live-trace-b-tasks.txt` |
+
+The two helper scripts were kept in a temporary folder and removed with the clone; each stored output states its
+command. The first full suite run of this round failed one test, the expectation named above; it was changed for the
+reason given, and the stored run is the second.
+
+### Not changed
+
+- F-040 point 3: `src/core/trace.ts` still reads "flagged derived" (the word is in its own rule); the disposition does not
+  name it.
+- `impact`: F-012 ("after T-002:") is now related to T-002; it shows at the next `asdlc impact` run for T-002, which
+  the gate does not run.

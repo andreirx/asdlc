@@ -1,0 +1,6 @@
+# T-027 revise: the gate of every task, before (HEAD 4fc4ddb) and after this round's src change (same clone, fixed clock); per task: exit, finding ids, trace check
+
+## before.txt → after.txt
+T-035: exit 1 → 0; trace finding → pass; gone: T-035:trace:nocode:LLR-046 blocking
+37 tasks; 1 changed; 0 new finding(s).
+

@@ -624,3 +624,15 @@ cell, or removed the file.
   and changes (a `null` deletes) made after it and before the candidate is computed. A test that edits `src/` after the
   candidate makes the review stale; use `change` instead.
 - **The flag is the word anywhere in a code item.** `src/core/trace.ts` itself reads "flagged derived" (F-040 point 3).
+
+2026-12-01 (T-027 revise round, the disposition of F-040). Corrections to the T-027 implement lines above:
+
+- **`textNamesId` takes `<id>: `.** The implement line "`textNamesId` does not take `LLR-nnn:` (F-040)" no longer
+  applies: an id followed by `:` is named when white space or the end of the text follows the colon; `T-9:trace` (a
+  finding id) still names nothing. The T-008 line "`T-9` is not named by … `T-9:trace` …" still holds.
+- **At B and A every step of the trace uses `textNamesId`,** the LLR → test step included (`testLinksOf`, `core/gate`).
+  The implement line "at B and A the LLR → test step is `traceLinks`' `\b` link" no longer applies. At C the link is
+  still `traceLinks`' (`\b<id>\b`): a test file that names an LLR only inside `R-LLR-901-1` is linked at C, not at B.
+- **A change to `textNamesId` is measured on the whole repository:** the gate of every task before and after, compared
+  by exit, finding ids and trace result (`process/verification/outputs/T-027/revise-gate-compare.txt`), and old against
+  new over every decision, waiver and finding file × task id (`revise-names-diff.txt`). A later change does the same.

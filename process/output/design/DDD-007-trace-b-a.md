@@ -165,3 +165,11 @@ at C; HLR → LLR → code → test and derived items at B and A"). `changedFile
 The oracles of LLR-051 to LLR-053 and their corrections, by the files of D-7; `npm test` and `npm run typecheck`; live,
 in a `T-027-*` temporary clone after the build: `asdlc trace --task T-026` (the task's exit) and `asdlc gate --task
 T-026`, stored under `process/verification/outputs/T-027/`.
+
+## 2026-12-01 — correction (run T-027-builder-5, the manager's disposition of F-040)
+
+D-5's step from LLR to test is no longer LLR-011's link at B and A: `testLinksOf` (`core/gate`) computes it with
+`textNamesId` over the `Tests` texts, and the gate's B/A branch gives `<T>:trace:<LLR-id>` from the depth's test step,
+so the row and the finding are one link set. `traceLinks` and the C block are unchanged. `textNamesId` (`core/record`)
+takes an id followed by `:` and white space or the end of the text (LLR-051 correction). The stored comparison of the
+gate of every task before and after shows no new finding (`process/verification/outputs/T-027/revise-gate-compare.txt`).

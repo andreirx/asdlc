@@ -1505,6 +1505,27 @@ describe('gate (T-004)', () => {
       expect((await traceCheck()).ids).toEqual([`${T}:trace:hlr:HLR-001`]);
     });
 
+    it('F-040 disposition: at B an id followed by ": " links code and tests (\'// LLR-901: …\', describe(\'LLR-901: …\')); no derived item', async () => {
+      await passingTask({
+        committed: { 'src/a.test.ts': "describe('LLR-901: a returns 2', () => {\n  it('returns 2', () => {});\n});\n" },
+        change: { 'src/a.ts': '// LLR-901: a returns 2\nexport const a = (): number => 2;\n' },
+      });
+      await setStatus('accepted', 'B');
+      expect(await traceCheck()).toMatchObject({ result: 'pass', ids: [], detail: 'LLR-901 → src/a.ts → src/a.test.ts' });
+      await runTrace({ root: repo, task: T });
+      expect(await read(TRACE_FILE)).toContain('## Derived (reported upward)\n\nNone.\n');
+    });
+
+    it('F-040 disposition: at B the LLR → test step is textNamesId\'s — a test file naming LLR-901 only inside R-LLR-901-1 → T-9:trace:LLR-901; at C it stays linked', async () => {
+      await passingTask({ committed: { 'src/a.test.ts': "// R-LLR-901-1\nit('a returns 2 (T-9)', () => {});\n" } });
+      await setStatus('accepted', 'B');
+      expect(await traceCheck()).toMatchObject({ result: 'finding', ids: [`${T}:trace:LLR-901`] });
+      await runTrace({ root: repo, task: T });
+      expect(await read(TRACE_FILE)).toContain('| LLR-901 | HLR-000 | src/a.ts | none | no test |');
+      await setStatus('accepted', 'C');
+      expect(await traceCheck()).toMatchObject({ result: 'pass', ids: [] });
+    });
+
     it('LLR-051 P-1: at C the trace file is LLR-011\'s, byte for byte; an unreadable Level adds one line', async () => {
       await passingTask();
       const C_FILE = [

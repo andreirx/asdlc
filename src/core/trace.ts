@@ -1,8 +1,9 @@
 /**
  * The trace at levels B and A (LLR-051, LLR-052, LLR-053 and their corrections; DDD-007). Pure: `tools/trace` and
  * `tools/gate` read the files, git and the syntax tree and hand the facts in. The level-C links are LLR-011's
- * `traceLinks` in `core/gate`, unchanged; at B and A the step from LLR to test is that same link (the manager's
- * decision on DDD-007 D-5, task.md of T-027), passed in as `TestLinks`. Every other step uses `textNamesId`.
+ * `traceLinks` in `core/gate`, unchanged. At B and A every step uses `textNamesId`; the step from LLR to test is
+ * computed in `core/gate` over the `Tests` texts and passed in as `TestLinks` (the manager's disposition of F-040,
+ * task.md of T-027; LLR-051 correction of 2026-12-01).
  *
  * The rule of absence (LLR-051 correction): a link is stated missing only when every fact that could give it was
  * read; otherwise the step is `unknown` and names the facts not read.
@@ -46,7 +47,7 @@ export interface TraceDepthFacts {
   readonly unreadableLlrs: readonly string[];
 }
 
-/** LLR-011's link from LLR to test, as `traceLinks` computed it. */
+/** The step from LLR to test: the `Tests` files that exist, and per LLR id those whose text names it (`textNamesId`). */
 export interface TestLinks {
   /** The `Tests` paths that exist; `undefined` when `Tests` could not be read. */
   readonly tests: readonly string[] | undefined;

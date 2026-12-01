@@ -376,13 +376,14 @@ export function evaluateGate(f: GateFacts): GateResult {
     // LLR-051 … LLR-053 (DDD-007 D-5): LLR-011's findings, then the depth's; the C block below stays as it was.
     const before = raw.length;
     const why: string[] = [];
+    const dt = depthTraceOf(f, level);
     if (tl.tests === undefined) { if (f.taskRecord) unknown.push({ record: taskPath, key: 'Tests' }); why.push('Tests could not be read'); }
     else {
       for (const p of tl.missingTests) find(`trace:missing:${p}`, 'verified', `${p} is listed in Tests and does not exist`);
       if (tl.tests.length - tl.missingTests.length === 0) find('trace:task', 'verified', 'Tests names no test file that exists: the task has no test');
-      for (const l of tl.llrs) if (l.tests.length === 0) find(`trace:${l.id}`, 'verified', `${l.id} is named by no test file listed in Tests`);
+      // LLR-011's finding, on the depth's test step: the row and the finding come from one link set
+      for (const r of dt.llrRows) if (r.testStep.kind === 'missing') find(`trace:${r.id}`, 'verified', `${r.id} is named by no test file listed in Tests`);
     }
-    const dt = depthTraceOf(f, level);
     unknown.push(...dt.unknownKeys);
     const df = depthFindings(dt);
     for (const x of df.findings) find(x.id, 'verified', x.text);
@@ -694,18 +695,23 @@ export function traceLinks(f: Pick<GateFacts, 'taskRecord' | 'llrs' | 'unassigne
   return { tests, missingTests, llrs: link(f.llrs), unassigned: link(f.unassignedLlrs) };
 }
 
-/** LLR-011's links as the depth reads them: at B and A the step from LLR to test is this link (DDD-007 D-5). */
-function testLinksOf(tl: TraceLinks): TestLinks {
+/**
+ * The step from LLR to test at B and A: the test files of `Tests` that exist (LLR-011's), and the ones whose text names
+ * each LLR by `textNamesId`, the rule of every other step (the manager's disposition of F-040, LLR-051 correction of
+ * 2026-12-01). At C the link stays LLR-011's `traceLinks`.
+ */
+function testLinksOf(f: Pick<GateFacts, 'tests'>, tl: TraceLinks): TestLinks {
+  const present = tl.tests === undefined ? undefined : tl.tests.filter((p) => !tl.missingTests.includes(p));
   return {
-    tests: tl.tests === undefined ? undefined : tl.tests.filter((p) => !tl.missingTests.includes(p)),
+    tests: present,
     missingTests: tl.missingTests,
-    byLlr: new Map([...tl.llrs, ...tl.unassigned].map((l) => [l.id, l.tests])),
+    byLlr: new Map([...tl.llrs, ...tl.unassigned].map((l) => [l.id, (present ?? []).filter((p) => textNamesId(f.tests.get(p) ?? '', l.id))])),
   };
 }
 
 /** The trace at B and A of the task's facts (LLR-051, LLR-052): the one computation the gate and `asdlc trace` share. */
 export function depthTraceOf(f: Pick<GateFacts, 'task' | 'taskRecord' | 'llrs' | 'unassignedLlrs' | 'tests' | 'traceDepth'>, level: 'B' | 'A'): DepthTrace {
-  return traceAtDepth({ task: f.task, level, taskRecord: f.taskRecord, llrs: f.llrs, unassignedLlrs: f.unassignedLlrs, testLinks: testLinksOf(traceLinks(f)), depth: f.traceDepth });
+  return traceAtDepth({ task: f.task, level, taskRecord: f.taskRecord, llrs: f.llrs, unassignedLlrs: f.unassignedLlrs, testLinks: testLinksOf(f, traceLinks(f)), depth: f.traceDepth });
 }
 
 /**

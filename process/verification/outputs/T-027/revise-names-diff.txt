@@ -1,0 +1,11 @@
+# T-027 revise: textNamesId before (the regex of HEAD 4fc4ddb) against after (src/core/record.ts of this round), over every decision, waiver and finding file × every task id (npx tsx, EXECUTED)
+
+process/input/decisions/DEC-022-merge-T-025.md × T-034: old false, new true
+process/input/decisions/DEC-023-merge-T-035.md × T-034: old false, new true
+process/input/decisions/DEC-024-merge-T-024.md × T-034: old false, new true
+process/input/decisions/DEC-025-merge-T-036.md × T-034: old false, new true
+process/input/decisions/DEC-026-merge-T-026.md × T-034: old false, new true
+process/output/findings/F-012.md × T-002: old false, new true
+3774 pairs (file × task id) compared; 6 differ.
+
+Each differing pair is a true mention ('for T-034:', 'after T-002:'). The five decisions have readable Rules: the gate, orient and level read a decision's text only when its Rules cannot be read, so they are not affected. F-012 is an open finding: impact lists it as related to T-002 at the next impact run.

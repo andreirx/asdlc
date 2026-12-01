@@ -466,3 +466,13 @@ and what the next session must know.
   decision and makes "no decision lowers it" unknown. A session that sees a possible decision listed fixes its `Rules`
   line (the owner's file) or confirms it does not apply.
 - **`Rules: unknown` reads as an unread key**, as for any key a tool writes `unknown` for.
+
+2026-12-01 (T-035 specify, the reviewer's diff in `Files`). What the next session must know before it builds:
+
+- **The diff and the impact set read two different changes, on purpose.** After T-035, `orient`'s `diff` holds only
+  the changes in `Files` (LLR-046); `impact` still lists every changed file (LLR-041). A change outside the scope is
+  seen by name in the impact set, not by content in the diff. At level D the reviewer has no impact set.
+- **One scope rule.** Both halves of the diff use `inFilesScope` (`core/candidate`); the untracked filter in
+  `tools/orient` (line 180) duplicates it inline today. A `Files` path never reaches git as a pattern.
+- **The T-003 round 2 line "The diff is the whole tracked diff minus …" will apply only to a task with no path in
+  `Files`** once T-035 is built.

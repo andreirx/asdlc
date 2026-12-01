@@ -1,0 +1,38 @@
+# T-035 specify baseline — 2026-12-01T16:11:12Z, HEAD 2217f6c64ecd40357c1ccde00e604879312c246d
+
+## 1. T-024's Start commit and Files
+Start commit: 1a1b4e0037b0c505bde591d55e9c9fcc46ee1cd1
+Files: src/
+
+## 2. Today's tracked diff of the selector (whole repository, its exclusions), bytes
+$ git -c core.quotePath=false diff --no-color --no-ext-diff 1a1b4e0 -- . :(exclude)process/output/sessions :(exclude)process/.local :(exclude,glob)process/output/tasks/*/status.md | wc -c
+  927409
+
+## 3. The same diff limited to T-024's Files (src/), bytes
+$ git -c core.quotePath=false diff --no-color --no-ext-diff 1a1b4e0 -- src/ | wc -c
+  238705
+
+## 4. Untracked files git does not ignore, under src/
+$ git ls-files --others --exclude-standard -- src/
+(end)
+
+## 5. Changed tracked paths since 1a1b4e0 outside src/ (count), the selector's exclusions applied
+     151
+
+## 6. Commits since 1a1b4e0 that touch src/ (tasks other than T-024 included)
+ced1df4 T-024 revise round 2: R-T-024-2 changes 1-3 (exact grant, loose identification; Files key from the level scope; one eligibility rule for rule 1)
+fc1c5cc T-024 revise round 1: R-T-024-1 changes 1-4 (CRLF, failed reads, possible decisions, named facts) and the levels.md decision
+80611f5 T-024 implement round 1: asdlc level (core/level, tools/level), the gate's level check, DDD-003 entry for D-2 as corrected by B-T-024-1
+67d9862 T-025 revise round 2 (after R-T-025-2, change 1): no reviewer launch when the impact set cannot be refreshed
+3d38f30 T-025 revise round 1 (after R-T-025-1): the seven changes — one-to-one ids and bounded ranges, unreadable never absent, contained write and reads, run records out of the hints index, scope and lock in run-role, no core import cycle, stdout is the file
+8ac7bf3 T-025 implement round 1: impact (core/impact, tools/impact, asdlc impact), the reviewer's pack, the gate's impact-set check
+
+## 7. The provider's refusal (T-024-reviewer-3)
+6:Outcome: failed
+13:The provider call ended: failed — Error: turn/start: turn/start failed: Input exceeds the maximum length of 1048576 characters. (code -32602), data: {"input_error_code":"input_too_large","max_chars":1048576,"actual_chars":1085627}.
+
+## 8. Consumers of the pack word diff in packs.md, and the one scope rule
+16:| `diff` | the output of `git diff HEAD` plus in-scope untracked files, as text |
+52:| reviewer | diff, report, task | hlrs, llrs, impact | design, failure-modes | decisions | the builder's transcript or reasoning; the build run's summary |
+23:export function inFilesScope(path: string, scope: readonly string[]): boolean {
+180:          for (const p of untracked.split('\0').filter((p) => p && !REVIEWER_EXCLUDED.test(p) && (scope.length === 0 || scope.some((s) => p === s || p.startsWith(`${s.replace(/\/$/, '')}/`))))) {

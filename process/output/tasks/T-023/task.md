@@ -23,3 +23,11 @@ Cut from T-006. HLR-000 §12: `depgraph` gives the module dependencies of a repo
 Taken: `typescript` moves from `devDependencies` to `dependencies`, because `depgraph` loads it at run time.
 `package.json` and `package-lock.json` are added to `Files` for that one change and nothing else in them. The package
 is already installed and used by the build; no new package enters the repository. Told to the owner.
+
+## 2026-12-01 — the manager: the design after challenge and rebuttal
+
+C-T-023-1 agrees with D-2, D-3, D-4 and challenges one point of D-1; B-T-023-1 concedes it and states the corrected
+option: a specifier is literal only when it is a plain string literal, in all five positions; every other form is
+reported with file and line and counts as incomplete. The builder implements DDD-001 with that correction, and
+appends it to DDD-001 as a dated entry. The human approval of the design is not asked now (DEC-012); it is in the
+list for the end of the bootstrap.

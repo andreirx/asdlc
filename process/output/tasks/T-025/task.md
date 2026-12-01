@@ -29,3 +29,10 @@ options: impact's two diff calls do not detect renames, as a stated part of the 
 unchanged; the text of each test that was read is kept and handed to `core/impact`, and an unreadable test stays
 distinct from a test that names no requirement. The builder implements DDD-002 with these corrections and appends
 them to DDD-002 as a dated entry. The human approval of the design is not asked now (DEC-012).
+
+## 2026-12-01 — the manager: disposition of F-033
+
+B-T-025-1 also proposed (CH-2) that the hints index leaves out the records `run-role` rewrites:
+`process/output/tasks/*/runs/` and `process/output/tasks/*/status.md`. The manager's earlier entry did not mention it.
+Taken: a reviewer's own run records must not move the impact set it is given. The builder corrects LLR-043 and the
+code in the next round, together with what the review asks.

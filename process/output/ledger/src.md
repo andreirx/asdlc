@@ -511,3 +511,15 @@ and what the next session must know.
 - **The tests read the change through the item's commands** (D-4). The helpers `diffOf` and `reviewerDiff` run the
   two printed lines with `sh -c`. A change to the item's line prefixes (`git -c core.quotePath=false diff ` /
   `ls-files `) needs the same change in both helpers.
+
+2026-12-01 (T-036 implement, the reviewer's `diff` item is commands). What the code does not say:
+
+- **The DDD-005 design line on two "outside" rules no longer applies.** The `diff` commands do not use `inside` from
+  `tools/depgraph`. They leave out a `Files` path by its spelling (`leftOutOfCommands`: absolute, or first component
+  `..`), because git refuses `../repo/x` even when it resolves back inside (B-T-036-1). `within` still guards file
+  reads.
+- **The change text is still read in full.** `orient` builds it as before T-036 for the empty decision and the
+  `Change digest` line, and does not deliver it. A wide `Files` still costs the git calls; it no longer costs context.
+- **A test reads the change the way a reviewer does**: `readThroughCommands` in `orientation.test.ts` and
+  `start-commit.test.ts` runs the item's two lines with `sh -c`. A reviewer context in a `run-role` test holds the
+  item, so the same helper works on `stdinOf(…)`.

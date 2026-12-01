@@ -1,0 +1,64 @@
+# T-036 implement — npm test, full suite, 2026-12-01T16:56:43Z, HEAD 530990fd698bade189e86de894db11e58c149f04 plus the uncommitted change of this run
+exit=0
+
+> asdlc@0.1.0 test
+> node --experimental-vm-modules node_modules/jest/bin/jest.js
+
+(node:74635) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:74637) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:74636) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:74634) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:74631) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:74639) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:74638) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:74633) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:74632) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS src/tools/run-role-restart.test.ts (6.026 s)
+PASS src/tools/current-candidate.test.ts (7.872 s)
+PASS src/tools/impact-pack.test.ts (8.364 s)
+PASS src/tools/orientation.test.ts (8.936 s)
+PASS src/tools/impact.test.ts (9.635 s)
+PASS src/tools/run-role-time-limit.test.ts (10.366 s)
+PASS src/tools/level.test.ts
+PASS src/tools/run-role.test.ts (11.161 s)
+PASS src/adapters/providers/stop.test.ts
+PASS src/view/server.test.ts
+PASS src/adapters/lexmap/git-working-tree.test.ts
+PASS src/adapters/providers/antigravity/adapter.test.ts
+PASS src/core/impact.test.ts
+PASS src/tools/depgraph.test.ts
+PASS src/tools/lock.test.ts
+PASS src/adapters/activity/ndjson-log.test.ts
+PASS src/core/lexmap/eval.test.ts
+PASS src/adapters/activity/capture.test.ts
+PASS src/core/assignments.test.ts
+PASS src/tools/run-role-provider-error.test.ts
+PASS src/core/level.test.ts
+PASS src/core/lexmap/lexmap.test.ts
+PASS src/core/depgraph.test.ts
+PASS src/adapters/providers/claude-code/adapter.test.ts
+PASS src/adapters/providers/codex/adapter.test.ts
+PASS src/tools/stop.test.ts
+PASS src/core/activity.test.ts
+PASS src/core/packs.test.ts
+PASS src/core/lexmap/diff-view.test.ts
+PASS src/core/task.test.ts
+PASS src/core/record.test.ts
+PASS src/core/transcript.test.ts
+PASS src/tools/start-commit.test.ts (12.981 s)
+PASS src/tools/gate.test.ts (47.841 s)
+
+Test Suites: 34 passed, 34 total
+Tests:       482 passed, 482 total
+Snapshots:   0 total
+Time:        48.247 s
+Ran all test suites.

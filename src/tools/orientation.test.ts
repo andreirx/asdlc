@@ -14,6 +14,25 @@ import { orient, renderAccounting, renderOrientation, renderPackContent } from '
 const execFile = promisify(execFileCallback);
 const git = (cwd: string, ...args: string[]): Promise<unknown> => execFile('git', ['-C', cwd, ...args]);
 
+/** The two command lines of a `diff` item (LLR-047): the item's lines that start so. */
+const TRACKED_LINE = 'git -c core.quotePath=false diff ';
+const UNTRACKED_LINE = 'git -c core.quotePath=false ls-files ';
+const commandLine = (item: string, prefix: string): string => {
+  const line = item.split('\n').find((l) => l.startsWith(prefix));
+  if (line === undefined) throw new Error(`the diff item has no line starting "${prefix}":\n${item}`);
+  return line;
+};
+/**
+ * The change read the way a reviewer reads it (DDD-005 D-4): the item's two lines run with `sh -c` at the repository
+ * root (a non-zero exit fails the test), then each listed untracked file as `--- untracked <path>` and its body.
+ */
+const readThroughCommands = async (repo: string, item: string): Promise<string> => {
+  const tracked = (await execFile('sh', ['-c', commandLine(item, TRACKED_LINE)], { cwd: repo })).stdout;
+  const names = (await execFile('sh', ['-c', commandLine(item, UNTRACKED_LINE)], { cwd: repo })).stdout.split('\n').filter((n) => n !== '');
+  const bodies = await Promise.all(names.map(async (n) => `--- untracked ${n}\n${await readFile(join(repo, n), 'utf-8')}`));
+  return tracked + bodies.join('\n');
+};
+
 describe('init, doctor, orient on a temporary repository', () => {
   let repo = '';
   beforeAll(async () => {
@@ -96,7 +115,9 @@ describe('init, doctor, orient on a temporary repository', () => {
     await writeFile(join(repo, 'process/output/sessions/S-build-T-001-1.md'), 'Task: T-001\n\nThe builder reasoned at length: SECRET-REASONING.\n');
     await writeFile(join(repo, 'process/output/sessions/S-build-T-001-2.md'), 'Task: T-001\n\nUNTRACKED-REASONING.\n');
     const review = await orient({ root: repo, role: 'reviewer', task: 'T-001' });
-    const diff = review.files.find((f) => f.selector === 'diff')?.text ?? '';
+    const item = review.files.find((f) => f.selector === 'diff')?.text ?? '';
+    expect(item).not.toContain('settleOrder'); // LLR-047: the item names the change; the commands print it
+    const diff = await readThroughCommands(repo, item);
     expect(diff).toContain('-export function settleOrder() { return 1; }');
     expect(diff).not.toContain('SECRET-REASONING');
     expect(diff).not.toContain('UNTRACKED-REASONING');
@@ -251,11 +272,24 @@ describe("T-035: the reviewer's diff holds the changes in the task's Files (LLR-
   const commitAll = async (message: string): Promise<string> => { await out('add', '-A'); await out('commit', '-q', '-m', message); return (await out('rev-parse', 'HEAD')).trim(); };
   /** `line` is the task's Files line, with its line end, or '' for none. */
   const setFiles = (line: string): Promise<void> => put(`process/output/tasks/${T}/task.md`, `# ${T}\n\nHLR: HLR-000\n${line}\nAcceptance: prose.\n`);
-  const diffOf = async (): Promise<{ path?: string; text: string; notes: string[] }> => {
+  /** LLR-047, DDD-005 D-4: `item` is what the pack holds; `text` is the change its two commands print in the fixture. */
+  const diffOf = async (): Promise<{ path?: string; item: string; text: string; sha256?: string; notes: string[] }> => {
     const o = await orient({ root: repo, role: 'reviewer', task: T });
     const f = o.files.find((x) => x.selector === 'diff');
-    return { ...(f ? { path: f.path } : {}), text: f?.text ?? '', notes: o.missing.filter((m) => m.selector === 'diff').map((m) => m.note) };
+    const notes = o.missing.filter((m) => m.selector === 'diff').map((m) => m.note);
+    if (f === undefined) return { item: '', text: '', notes };
+    return { path: f.path, item: f.text, text: await readThroughCommands(repo, f.text), sha256: f.sha256, notes };
   };
+  /** The item holds the two commands and no line of the change (LLR-047, the task's exit test). */
+  const expectCommandsOnly = (item: string, markers: readonly string[]): void => {
+    expect(item).toContain(`\n${TRACKED_LINE}`);
+    expect(item).toContain(`\n${UNTRACKED_LINE}`);
+    expect(item).toMatch(/^Change digest: [0-9a-f]{64}$/m);
+    for (const m of markers) expect(item).not.toContain(m);
+    expect(item).not.toMatch(/^diff --git /m);
+  };
+  const SCOPED_LINE = (): string => `(the commands that print the task's change since the start commit ${c0} in the task's Files; the change itself is not in this pack)`;
+  const WHOLE_LINE = (): string => `(the commands that print the whole repository's change since the start commit ${c0}; the change itself is not in this pack)`;
   const NO_FILES = (): string => `task.md gives no path in Files: the diff holds the whole repository's changes since the start commit ${c0}`;
   const EDITS = ['A-EDIT', 'B-EDIT', 'X-EDIT', 'NEW-FILE', 'BAK-FILE'] as const;
 
@@ -268,6 +302,7 @@ describe("T-035: the reviewer's diff holds the changes in the task's Files (LLR-
     await put('src/a.ts', 'a1\n'); await put('src/b.ts', 'b1\n'); await put('docs/x.md', 'x1\n'); await put('src/*.ts', 'star1\n');
     await setFiles('Files: src/a.ts\n');
     await put(`process/output/tasks/${T}/status.md`, 'State: built\nLevel: C\nOwner: none\n\nLog:\n');
+    await put('process/output/sessions/S-T-1-builder-1.md', 'Task: T-1\n\nsummary at c0\n');
     c0 = await commitAll('c0');
     await put(`process/output/tasks/${T}/status.md`, `State: built\nLevel: C\nOwner: none\nStart commit: ${c0}\n\nLog:\n`);
     await put('src/a.ts', 'A-EDIT\n'); await put('docs/x.md', 'X-EDIT\n');
@@ -280,7 +315,10 @@ describe("T-035: the reviewer's diff holds the changes in the task's Files (LLR-
     const d = await diffOf();
     expect(d.text).toContain('+A-EDIT');
     for (const absent of EDITS.filter((e) => e !== 'A-EDIT')) expect(d.text).not.toContain(absent);
-    expect(d.path).toBe(`(git diff ${c0} (the task's start commit) in the task's Files + untracked in Files; session summaries, task status files and local state excluded)`);
+    expect(d.path).toBe(SCOPED_LINE());
+    expectCommandsOnly(d.item, EDITS);
+    expect(d.item).toContain(`\nBasis: ${c0} (the task's start commit)\n`);
+    expect(d.item).toContain('\nFiles: src/a.ts\n');
     expect(d.notes).toEqual([]);
   });
 
@@ -290,14 +328,25 @@ describe("T-035: the reviewer's diff holds the changes in the task's Files (LLR-
     for (const present of ['A-EDIT', 'B-EDIT', 'NEW-FILE', 'BAK-FILE']) expect(d.text).toContain(present);
     expect(d.text).not.toContain('X-EDIT');
     expect(d.text).not.toContain('docs/x.md');
+    expectCommandsOnly(d.item, [...EDITS, 'src/new.ts', 'src/b.ts']);
   });
 
   for (const [form, line] of [['no Files line', ''], ['Files: none', 'Files: none\n']] as const) {
     it(`${form}: the diff is the whole repository's, as before T-035, and the notice says so`, async () => {
       await setFiles(line);
+      // B-T-036-1 on D-4: with no Files path to hide them, each excluded file is changed — a tracked session summary
+      // changed since c0, an untracked one, an untracked file under process/.local/, and the task's status.md (the
+      // Start commit line, changed since c0 in beforeEach).
+      await put('process/output/sessions/S-T-1-builder-1.md', 'Task: T-1\n\nTRACKED-SUMMARY\n');
+      await put('process/output/sessions/S-T-1-reviewer-1.md', 'Task: T-1\n\nUNTRACKED-SUMMARY\n');
+      await put('process/.local/notes/local.md', 'LOCAL-FILE\n');
       const d = await diffOf();
       for (const present of EDITS) expect(d.text).toContain(present);
-      expect(d.path).toBe(`(git diff ${c0} (the task's start commit) + untracked in scope; session summaries, task status files and local state excluded)`);
+      for (const excluded of ['TRACKED-SUMMARY', 'UNTRACKED-SUMMARY', 'LOCAL-FILE', 'Start commit:']) expect(d.text).not.toContain(excluded);
+      expect(d.path).toBe(WHOLE_LINE());
+      expectCommandsOnly(d.item, EDITS);
+      expect(d.item).toContain('\nFiles: none (task.md gives no path in Files: the whole repository)\n');
+      expect(d.item).toContain(" -- '.' ");
       expect(d.notes).toEqual([NO_FILES()]);
     });
   }
@@ -311,6 +360,39 @@ describe("T-035: the reviewer's diff holds the changes in the task's Files (LLR-
     const star = await diffOf();
     expect(star.text).toContain('+STAR-EDIT');
     for (const absent of EDITS) expect(star.text).not.toContain(absent);
+    expectCommandsOnly(star.item, ['STAR-EDIT']);
+    // D-5: the outside paths were left out of printed commands, so each is named once
+    expect(star.notes).toEqual(['../outside', '/abs/path'].map((p) => `Files path ${p} lies outside the repository: left out of the commands`));
+  });
+
+  it('a Files path that is absolute or starts with .. is left out of the commands, with a notice; the commands still run (D-2 as corrected by B-T-036-1)', async () => {
+    const absoluteInside = join(repo, 'src/b.ts'); // inside the repository, but not in git's form
+    await setFiles(`Files: src/a.ts ../outside /abs/path ${absoluteInside} ..shared/x\n`);
+    const d = await diffOf(); // readThroughCommands fails the test on a non-zero exit
+    expect(d.text).toContain('+A-EDIT');
+    expect(d.text).not.toContain('B-EDIT'); // the absolute path is not given to git
+    expect(d.notes).toEqual(['../outside', '/abs/path', absoluteInside].map((p) => `Files path ${p} lies outside the repository: left out of the commands`));
+    expect(d.item).toContain("':(literal)..shared/x'"); // a first component that only begins with .. stays
+    expect(d.item).not.toContain(':(literal)../outside');
+    expect(d.item).toContain(`\nFiles: src/a.ts ../outside /abs/path ${absoluteInside} ..shared/x\n`); // the Files line as task.md gives it
+  });
+
+  it("a Files path with a quote runs as printed in sh (D-3)", async () => {
+    await put("src/it's.ts", 'QUOTE-FILE\n');
+    await setFiles("Files: src/it's.ts\n");
+    const d = await diffOf();
+    expect(d.item).toContain(`':(literal)src/it'\\''s.ts'`);
+    expect(d.text).toContain("--- untracked src/it's.ts\nQUOTE-FILE");
+    expectCommandsOnly(d.item, ['QUOTE-FILE']);
+  });
+
+  it("the item's digest moves with the change and only with it (LLR-047 P-3)", async () => {
+    const first = await diffOf();
+    expect((await diffOf()).sha256).toBe(first.sha256);
+    await put('src/a.ts', 'A-EDIT again\n');
+    const moved = await diffOf();
+    expect(moved.sha256).not.toBe(first.sha256);
+    expect(moved.path).toBe(first.path);
   });
 
   it('a task status file under Files is never in the diff, tracked or untracked, scoped or not; other files there are', async () => {

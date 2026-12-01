@@ -249,7 +249,9 @@ describe('run-role with a fake provider', () => {
     expect(stdinOf(request)).toContain(`Candidate: ${candidate} (recorded by builder run T-B-builder-1)`);
     expect(stdinOf(request)).toContain('Your working directory is the repository root; the working tree is the candidate. Treat it as read-only.');
     expect(stdinOf(request)).not.toContain('The working tree has moved on');
-    expect(stdinOf(request)).toContain('+export function settleOrder() { return 2; }'); // the pack's diff is the tree's
+    // LLR-047: the pack names the change and the commands that print it; it holds no line of the change
+    expect(stdinOf(request)).toContain('\ngit -c core.quotePath=false diff --no-color --no-ext-diff ');
+    expect(stdinOf(request)).not.toContain('+export function settleOrder() { return 2; }');
     expect(stdinOf(request)).toContain('writes it, unchanged, to process/verification/reviews/R-T-B-1.md');
     expect(reviewed.candidate).toBe(candidate);
     expect(await read(reviewed.runRecord)).toContain(`Candidate: ${candidate}\n`);

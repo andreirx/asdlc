@@ -73,3 +73,49 @@ changed.
 
 The probe's temporary repository (`/tmp/T-036-design.*`) was removed. The test suite was not run: no code changed
 (NOT RUN).
+
+## Round 4, implement (run T-036-builder-4), 2026-12-01
+
+Baseline: HEAD 530990f. Already in the working tree before this run, not this run's work:
+`process/output/tasks/T-036/runs/T-036-builder-4.md` (untracked, written by run-role). Implemented: LLR-047 with its
+correction, and DDD-005 with D-2, D-4 and D-6 as B-T-036-1 corrected them (dated entry appended to DDD-005).
+
+### Results per obligation
+
+| Obligation | Check | Expected | Actual | Result | Label | Output |
+|---|---|---|---|---|---|---|
+| LLR-047 rule: the item holds the basis, `Files`, digest and two commands, and no line of the change | `orientation.test.ts`, T-035 block: `expectCommandsOnly` on every `Files` form (both command lines, a 64-hex digest, none of the edit markers, no `diff --git` line); `start-commit.test.ts` `reviewerDiff` (no `+export`/`-export` line in the item) | as stated | all pass | PASS | EXECUTED | `process/verification/outputs/T-036/test-full.txt` |
+| LLR-047 P-1 (corrected): the commands show the changes under `Files` | the T-035 block's LLR-046 assertions, read through the commands run in `sh` (D-4) | the same paths per `Files` form as LLR-046's oracle | pass | PASS | EXECUTED | `test-full.txt` |
+| Outside paths (D-2 corrected) | test "a Files path that is absolute or starts with .. …": `src/a.ts ../outside /abs/path <absolute inside> ..shared/x` | three notices; commands exit 0; `..shared/x` stays; the absolute path's file not shown | pass | PASS | EXECUTED | `test-full.txt` |
+| Quoting (D-3) | test "a Files path with a quote runs as printed in sh" | `'\''` in the item; the untracked file read | pass | PASS | EXECUTED | `test-full.txt` |
+| P-2: notices and delivered-or-not unchanged | the unchanged assertions in `start-commit.test.ts` (empty, unreadable, blank) and `orientation.test.ts` (empty note, no-`Files` notice) | unchanged notes | pass | PASS | EXECUTED | `test-full.txt` |
+| P-3: the digest moves with the change | new test "the item's digest moves with the change and only with it"; `run-role.test.ts` lines 274–288 unchanged (the reviewer is launched after an in-scope edit) | same sha256 when nothing changed; another after an edit; the reviewer launched | pass | PASS | EXECUTED | `test-full.txt` |
+| P-4: no session summary, local file or task status file | no-`Files` cases with a tracked and an untracked summary, a `.local` file and the `status.md` change (D-4 corrected); `orientation.test.ts` lines 95–102 | none of their markers printed; the in-scope edits printed | pass | PASS | EXECUTED | `test-full.txt` |
+| Tests fail before the change, for the intended reason | the three changed test files against the unchanged `orient.ts` | the new assertions fail: no command line in the item, the old pack line | 15 failed, 40 passed; failures are "the diff item has no line starting …" and the old labels | PASS | EXECUTED | `process/verification/outputs/T-036/baseline-new-tests-fail.txt` (exit status not captured, noted in the file) |
+| Full suite | `npm test` | exit 0 | 34 suites, 482 tests passed, exit 0 | PASS | EXECUTED | `test-full.txt` |
+| Typecheck and build | `npm run typecheck`; `npm run build` | exit 0 | exit 0; exit 0 | PASS | EXECUTED | `process/verification/outputs/T-036/build.txt` (build and typecheck) |
+| Prompts, both copies one text | `diff` of the two `packs.md` and the two `reviewer.md` | no output | no output, exit 0 | PASS | EXECUTED | `process/verification/outputs/T-036/doctor.txt` |
+| Live: T-024's reviewer pack before and after (the task's exit) | `npm run -s asdlc -- orient --role reviewer --task T-024` (and `--content`) | item under 2,000 bytes; the pack smaller by the difference | pack 412,353 → 160,427 bytes; item 252,884 → 831 bytes; the other 127 bytes are the longer `reviewer.md` (2,667 → 2,794); delivered text 161,483 characters; the item's commands, run as printed, exit 0 | PASS | EXECUTED | `process/verification/outputs/T-036/live-orient-T-024.txt`; before: `specify-baseline.txt` §2 |
+
+### Files changed and why
+
+- `src/tools/orient.ts`: `leftOutOfCommands` (D-2 corrected), `shellWord` (D-3), `diffCommandsText` (D-1). The `diff`
+  branch delivers the commands item, with the new pack line, the digest of the change text, and a notice per path left
+  out (D-5). The exclusion pathspecs move out of the `try` block, so the item uses the same list as the selection. The
+  selection code is unchanged.
+- `src/tools/orientation.test.ts`: the `readThroughCommands` helper, the T-035 block's `diffOf` (D-4), the new pack
+  lines, the excluded files in the no-`Files` cases (D-4 corrected), and four new tests: outside paths, quoting, digest,
+  and the commands-only assertions.
+- `src/tools/start-commit.test.ts`: the same helper for `reviewerDiff`; three expected pack lines; the exit-criterion
+  test reads the change through the commands (DDD-005, dated entry).
+- `src/tools/run-role.test.ts` line 252: the context holds the tracked command line and not the line of the change
+  (F-037).
+- `process/prompts/packs.md`, `template/process/prompts/packs.md`: the `diff` row (D-6).
+- `process/prompts/roles/reviewer.md`, `template/process/prompts/roles/reviewer.md`: two lines (D-6 corrected).
+- `process/output/design/DDD-005-diff-as-commands.md`: a dated entry with the corrections as built.
+
+### Not done here, and gaps
+
+- `process/VERSION` records the old sha256 of `packs.md` and `reviewer.md`. `doctor` now says "2 of 11 prompts differ"
+  (`doctor.txt`). VERSION is not in `Files`; the manager refreshes it after a prompt change.
+- Coverage of changed lines was not measured in this run (NOT RUN: the coverage verifier's step at level B).

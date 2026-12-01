@@ -19,6 +19,22 @@ import { renderRunRole, runRole, type RunRoleOutcome } from './run-role.js';
 
 const execFile = promisify(execFileCallback);
 
+/**
+ * The change read through a `diff` item's two command lines (LLR-047, DDD-005 D-4): each run with `sh -c` at the root
+ * (a non-zero exit fails the test), then each listed untracked file as `--- untracked <path>` and its body.
+ */
+const readThroughCommands = async (repo: string, item: string): Promise<string> => {
+  const line = (prefix: string): string => {
+    const found = item.split('\n').find((l) => l.startsWith(prefix));
+    if (found === undefined) throw new Error(`the diff item has no line starting "${prefix}":\n${item}`);
+    return found;
+  };
+  const tracked = (await execFile('sh', ['-c', line('git -c core.quotePath=false diff ')], { cwd: repo })).stdout;
+  const names = (await execFile('sh', ['-c', line('git -c core.quotePath=false ls-files ')], { cwd: repo })).stdout.split('\n').filter((n) => n !== '');
+  const bodies = await Promise.all(names.map(async (n) => `--- untracked ${n}\n${await readFile(join(repo, n), 'utf-8')}`));
+  return tracked + bodies.join('\n');
+};
+
 /** A provider behind the port: records each request, does what the test says a role would do, returns a result. */
 class FakeProvider implements ProviderRunnerPort {
   readonly sessionSupport = 'explicit-id' as const;
@@ -52,10 +68,12 @@ describe('a task\'s start commit (T-007)', () => {
   const commit = async (message: string): Promise<string> => { await git('add', '-A'); await git('commit', '-q', '-m', message); return (await git('rev-parse', 'HEAD')).trim(); };
   const setStatus = (extra = ''): Promise<void> => write(STATUS, `State: specified\nLevel: C\nOwner: none\nBuilder conversation: none\nReviewer conversation: none\n${extra}\nLog:\n- proposed\n`);
   const startLine = async (): Promise<string | undefined> => /^Start commit: (.*)$/m.exec(await read(STATUS))?.[1];
+  /** `text` is what the item's commands print (LLR-047); the item itself holds no line of the change. */
   const reviewerDiff = async (): Promise<{ path?: string; text?: string; missing?: string }> => {
     const pack = await orient({ root: repo, role: 'reviewer', task: 'T-B' });
     const f = pack.files.find((x) => x.selector === 'diff');
-    return { ...(f ? { path: f.path, text: f.text } : {}), ...(pack.missing.find((m) => m.selector === 'diff') ? { missing: pack.missing.find((m) => m.selector === 'diff')!.note } : {}) };
+    if (f !== undefined) expect(f.text).not.toMatch(/^[-+]export /m);
+    return { ...(f ? { path: f.path, text: await readThroughCommands(repo, f.text) } : {}), ...(pack.missing.find((m) => m.selector === 'diff') ? { missing: pack.missing.find((m) => m.selector === 'diff')!.note } : {}) };
   };
 
   beforeEach(async () => {
@@ -125,7 +143,7 @@ describe('a task\'s start commit (T-007)', () => {
       await write('src/orders.ts', 'export function settleOrder() { return 2; }\n');
       const before = await reviewerDiff();
       expect(before.text).toContain('+export function settleOrder() { return 2; }');
-      expect(before.path).toContain(`git diff ${c0} (the task's start commit)`);
+      expect(before.path).toContain(`since the start commit ${c0}`);
       await commit('builder: settle returns 2');
       expect((await git('status', '--porcelain')).trim()).toBe('');
       const after = await reviewerDiff();
@@ -141,7 +159,7 @@ describe('a task\'s start commit (T-007)', () => {
       await write('src/b.ts', 'export const b = 3;\n');
       await write('lib/a.ts', 'export const a = 3;\n');
       const d = await reviewerDiff();
-      expect(d.path).toContain('git diff HEAD (no start commit recorded; against HEAD)');
+      expect(d.path).toContain("change since HEAD in the task's Files");
       expect(d.text).toContain('src/b.ts');
       expect(d.text).not.toContain('lib/a.ts');
       expect(d.text).not.toContain('settleOrder');
@@ -218,12 +236,16 @@ describe('a task\'s start commit (T-007)', () => {
     const committed = ran(await runRole({ root: repo, role: 'builder', task: 'T-B', purpose: 'implement', again: true }, deps()));
     expect((await git('status', '--porcelain', '--', 'src/')).trim()).toBe('');
     expect(committed.candidate).toBe(built.candidate);
-    // The reviewer's pack holds the task's whole diff, and the candidate it is told is the one reviewed.
+    // The reviewer's pack names the task's whole diff from its start commit (LLR-047: the commands it gives print it,
+    // committed or not), and the candidate it is told is the one reviewed.
     codex.behave = async () => 'Result: approved\n\nStill approved.\n';
     ran(await runRole({ root: repo, role: 'reviewer', task: 'T-B', again: true }, deps()));
     const second = stdinOf(codex.calls[1]!);
-    expect(second).toContain('+export function settleOrder() { return 2; }');
-    expect(second).toContain('+export const extra = 1;');
+    expect(second).toContain(`\nBasis: ${c0} (the task's start commit)\n`);
+    expect(second).not.toContain('+export function settleOrder() { return 2; }');
+    const printed = await readThroughCommands(repo, second);
+    expect(printed).toContain('+export function settleOrder() { return 2; }');
+    expect(printed).toContain('+export const extra = 1;');
     expect(second).toContain(`Candidate: ${built.candidate} (recorded by builder run T-B-builder-2)`);
     expect(second).not.toContain('The working tree has moved on');
     // The gate: the review made before the commit is for the current candidate, not stale.
@@ -265,7 +287,7 @@ describe('a task\'s start commit (T-007)', () => {
         const pack = await orient({ root: repo, role: 'reviewer', task: 'T-B' });
         expect(pack.missing).toContainEqual({ selector: 'diff', note: `${WARNING}: the diff is taken against HEAD` });
         expect(renderOrientation({ root: repo, role: 'reviewer', task: 'T-B' }, pack)).toContain(`diff: ${WARNING}: the diff is taken against HEAD`);
-        expect(pack.files.find((f) => f.selector === 'diff')?.path).toContain('git diff HEAD');
+        expect(pack.files.find((f) => f.selector === 'diff')?.path).toContain('change since HEAD');
         const g = await runGate({ root: repo, task: 'T-B', enforce: false, now: () => '2026-11-30T12:00:00.000Z' });
         const gateSays = `${WARNING} (${STATUS}): the current candidate's baseline is HEAD`;
         expect(g.result?.warnings).toEqual([gateSays]);

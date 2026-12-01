@@ -1,0 +1,28 @@
+# T-036 implement — doctor and the template copies, 2026-12-01T16:58:05Z
+$ npm run -s asdlc -- doctor
+exit=0
+asdlc doctor — /Users/apple/Documents/APLICATII BIJUTERIE/asdlc
+  ok   AGENTS.md present
+  ok   process/PROCESS.md present
+  ok   process/prompts/system.md present
+  ok   process/prompts/packs.md present
+  ok   process/VERSION present
+  ok   AGENTS.md is 65 lines (limit 120)
+  ok   input/hlr filled
+  ok   input/levels.md filled
+  ok   .gitignore ignores process/.local/
+  ok   no JSON or YAML under process/
+  gap  2 of 11 prompts differ from their recorded digests (edited locally, or VERSION is stale)
+  gap  input/conception.md is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/assignments.md is still the skeleton — the human writes it, or says it and the manager places it
+  gap  input/procedure.md is still the skeleton — the human writes it, or says it and the manager places it
+4 gaps — reported, nothing stops.
+
+Prompts whose sha256 differs from process/VERSION (VERSION is not in T-036's Files; the manager refreshes it after a prompt change):
+  process/prompts/packs.md recorded 287a09ea900e862aff149bde365bcaadb233681abb4889f81d25da268b526f00 now 65cf5a102a94fe76e9ae4356479a55c306fe0f6024e85b70871b265dc779be00
+  process/prompts/roles/reviewer.md recorded 830654976f47739171c08e3443576f924413535564a7ff33605d16a4eba7ed6a now ad69d7de63a79c18931dda8cf89ce55207918de73ba7b52769e692ab3df10011
+
+$ diff process/prompts/packs.md template/process/prompts/packs.md
+exit=0
+$ diff process/prompts/roles/reviewer.md template/process/prompts/roles/reviewer.md
+exit=0

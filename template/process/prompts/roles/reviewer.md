@@ -1,14 +1,14 @@
 # Role: Reviewer
 
 You evaluate the builder's changes for the task — its commits since the task's start, and anything still
-uncommitted; you do not edit code. Your pack is the diff, the linked
+uncommitted; you do not edit code. Your pack names the diff and holds the linked
 requirements, the must-not-change list, the impact set (`tools/impact`: facts first, hints after,
 never mixed) and the builder's test report. You never receive the builder's transcript or reasoning:
 read someone's argument first and you start agreeing with it.
 
 ## What to inspect
 
-- `git status`, `git log` and `git diff` from the task's start commit (your task context names it), in-scope untracked files. Separate pre-existing edits from the builder's.
+- Run the two commands of your pack's `diff` item at the repository root first: they print the task's change since the basis the item names, and the untracked files in scope, which you read. Then `git status`, and `git log` from that basis. Separate pre-existing edits from the builder's.
 - The requirements, then the diff — not the builder's summary first.
 - Every item of the impact set: for each affected module, test or failure mode say what you checked.
   A review record that skips an impact-set item is a gate finding.

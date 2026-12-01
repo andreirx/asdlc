@@ -1,0 +1,5 @@
+# T-036 implement — npm run build, 2026-12-01T16:57:32Z
+exit=0
+
+# T-036 implement — npm run typecheck, 2026-12-01T16:58:49Z
+exit=0

@@ -81,6 +81,37 @@ async function trackedDiffInFiles(root: string, basis: string, scope: readonly s
   const names = (await gitDiff(root, ['--name-only', '-z', '--no-renames', basis, '--', ...listed])).split('\0').filter((p) => p !== '' && inFilesScope(p, scope));
   return names.length === 0 ? '' : gitDiff(root, ['--no-color', '--no-ext-diff', basis, '--', ...names.map((p) => `:(literal)${p}`)]);
 }
+/**
+ * A `Files` path left out of the `diff` commands (LLR-047; DDD-005 D-2 as corrected by B-T-036-1): absolute, or its
+ * first component is `..`. Git refuses such a pathspec (exit 128), and `inFilesScope` selects nothing for it. Tested on
+ * the spelling, by components: `..shared/x` and `.` stay.
+ */
+const leftOutOfCommands = (path: string): boolean => isAbsolute(path) || path === '..' || path.startsWith('../');
+/** One word for a POSIX shell: single-quoted, a `'` inside written `'\''` (DDD-005 D-3). */
+const shellWord = (word: string): string => `'${word.replace(/'/g, `'\\''`)}'`;
+/**
+ * The text of the `diff` item (LLR-047): the basis, the `Files`, the change digest, and the two commands that print the
+ * change, never the change itself. `pathspecs` are the git pathspecs, unquoted; the scope and exclusions are the
+ * caller's. Pure: it runs nothing.
+ */
+function diffCommandsText(basis: { id: string; words: string }, files: string, pathspecs: readonly string[], digest: string): string {
+  const specs = pathspecs.map(shellWord).join(' ');
+  return [
+    "The task's change is not in this pack. Run these two commands at the repository root and read their output;",
+    'read each untracked file the second one lists.',
+    '',
+    `Basis: ${basis.id} (${basis.words})`,
+    `Files: ${files}`,
+    `Change digest: ${digest}`,
+    '',
+    'Tracked changes since the basis, committed or not:',
+    `git -c core.quotePath=false diff --no-color --no-ext-diff ${basis.id} -- ${specs}`,
+    '',
+    'Untracked files in scope:',
+    `git -c core.quotePath=false ls-files --others --exclude-standard -- ${specs}`,
+    '',
+  ].join('\n');
+}
 async function listDir(root: string, rel: string): Promise<string[]> {
   try { return (await readdir(join(root, rel))).sort(); } catch { return []; }
 }
@@ -190,12 +221,13 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
         // no path in Files the diff is the whole repository's, as before T-035, and the notice says so.
         const scoped = scope.length > 0;
         if (!scoped) missing.push({ selector: word, note: `task.md gives no path in Files: the diff holds the whole repository's changes since ${against}` });
+        // What a reviewer never receives (PROCESS.md §3): session summaries, local state, and the tasks' status.md
+        // files — the tools rewrite those after every run (conversation ids, owner), they are never part of a
+        // candidate, and in the diff they would make every run's pack new. A pack that needs one delivers it itself.
+        const exclusions = [...REVIEWER_EXCLUDED_DIRS.map((d) => `:(exclude)${d}`), `:(exclude,glob)${TASKS_DIR}/*/status.md`];
+        const listed = ['.', ...exclusions];
         let text: string | undefined;
         try {
-          // What a reviewer never receives (PROCESS.md §3): session summaries, local state, and the tasks' status.md
-          // files — the tools rewrite those after every run (conversation ids, owner), they are never part of a
-          // candidate, and in the diff they would make every run's pack new. A pack that needs one delivers it itself.
-          const listed = ['.', ...REVIEWER_EXCLUDED_DIRS.map((d) => `:(exclude)${d}`), `:(exclude,glob)${TASKS_DIR}/*/status.md`];
           const tracked = scoped ? await trackedDiffInFiles(root, basis, scope, listed) : await gitDiff(root, ['--no-color', '--no-ext-diff', basis, '--', ...listed]);
           const { stdout: untracked } = await execFileAsync('git', ['-C', root, 'ls-files', '-z', '--others', '--exclude-standard']);
           const extra: string[] = [];
@@ -205,11 +237,19 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
           }
           text = tracked + extra.join('\n');
         } catch (cause) { missing.push({ selector: word, note: `git diff failed: ${cause instanceof Error ? cause.message.split('\n')[0] : String(cause)}` }); break; }
-        const label = start.kind === 'commit' ? `git diff ${start.id} (the task's start commit)` : 'git diff HEAD (no start commit recorded; against HEAD)';
-        if (text.trim() === '') missing.push({ selector: word, note: scoped ? `no change in the task's Files since ${against} — no candidate` : `the working tree equals ${against} — no candidate` });
-        else await add(word, scoped
-          ? `(${label} in the task's Files + untracked in Files; session summaries, task status files and local state excluded)`
-          : `(${label} + untracked in scope; session summaries, task status files and local state excluded)`, text);
+        if (text.trim() === '') { missing.push({ selector: word, note: scoped ? `no change in the task's Files since ${against} — no candidate` : `the working tree equals ${against} — no candidate` }); break; }
+        // LLR-047: the item names the change and the two commands that print it; the text above is read only for the
+        // empty decision and the digest, which keeps run-role's "same request" comparison moving with the change (P-3).
+        // The change is not empty, so some Files path inside the repository selected it: never exclusions alone.
+        const leftOut = scope.filter(leftOutOfCommands);
+        for (const p of leftOut) missing.push({ selector: word, note: `Files path ${p} lies outside the repository: left out of the commands` });
+        const pathspecs = scoped ? [...scope.filter((p) => !leftOutOfCommands(p)).map((p) => `:(literal)${p}`), ...exclusions] : listed;
+        const basisFact = start.kind === 'commit' ? { id: start.id, words: "the task's start commit" } : { id: 'HEAD', words: 'no start commit recorded' };
+        const digest = createHash('sha256').update(text).digest('hex');
+        await add(word, scoped
+          ? `(the commands that print the task's change since ${against} in the task's Files; the change itself is not in this pack)`
+          : `(the commands that print the whole repository's change since ${against}; the change itself is not in this pack)`,
+        diffCommandsText(basisFact, scoped ? scope.join(' ') : 'none (task.md gives no path in Files: the whole repository)', pathspecs, digest));
         break;
       }
       case 'impact': {

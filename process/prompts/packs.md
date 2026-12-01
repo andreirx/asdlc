@@ -13,7 +13,7 @@ Selector words, resolved by `orient` (no other words are used):
 | `design` | the newest `process/output/design/*.md` whose `Task` is `<T>` |
 | `hlrs` | the HLR files `task.md` names in `HLR` |
 | `report` | `process/output/tasks/<T>/build-progress.md` (the builder's test report) |
-| `diff` | the task's change since its `Start commit` (`HEAD` when `status.md` has none), committed or not, as text: the tracked changes and the untracked files of the paths in `task.md`'s `Files`; when `Files` gives no path, those of the whole repository, and the pack says so. Session summaries, `process/.local/` and every task's `status.md` are left out |
+| `diff` | not the change itself: the basis (the task's `Start commit`, `HEAD` when `status.md` has none), the task's `Files`, a digest of the change, and two commands the role runs at the repository root — the tracked changes since the basis, committed or not, and the untracked files, of the paths in `task.md`'s `Files`; when `Files` gives no path, of the whole repository, and the pack says so. Session summaries, `process/.local/` and every task's `status.md` are left out |
 | `impact` | `process/verification/trace/<T>-impact.md` produced by `tools/impact` |
 | `review`, `challenge` | the newest `R-<T>-n.md` / `C-<T>-n.md` under `verification/reviews/` |
 | `trace`, `coverage` | the newest `verification/trace/<T>.md` / `verification/coverage/<T>/summary.md` |

@@ -146,3 +146,31 @@ Before: 412,353 bytes, item 252,884 bytes (`specify-baseline.txt` §2). The item
 ## Not decided here
 
 Nothing waits for a human. D-1 to D-6 stay inside `Files` and change no boundary, data shape or dependency edge.
+
+## 2026-12-01 — correction (run T-036-builder-4, implement, after C-T-036-1 and B-T-036-1)
+
+The decisions below are replaced as B-T-036-1 conceded them. The manager's entry in `task.md` (2026-12-01) adopts
+them. They are implemented as written here.
+
+- **D-2, replaced.** A `Files` path is left out of the commands, with the notice "Files path <p> lies outside the
+  repository: left out of the commands", when it is absolute or its first component is `..`. The test is on the
+  spelling, by components: `isAbsolute(p) || p === '..' || p.startsWith('../')` (`leftOutOfCommands`, local to
+  `src/tools/orient.ts`). `inside(…resolve…)` is not used: it keeps `../asdlc/src/x`, and git then exits 128 on the
+  whole command. `orient`'s `within` is not used either. `..shared/x` and `.` stay in the commands. One test: an absolute
+  path inside the fixture repository is left out with a notice, and the commands still exit 0.
+- **D-4, replaced in its preservation claim.** The helpers are as D-4 says. P-4 is tested where no `Files` path hides
+  the excluded files: the no-`Files` cases of the T-035 block. They change a session summary that is tracked at `c0`,
+  add an untracked session summary and an untracked file under `process/.local/`, and change the task's `status.md`
+  (the `Start commit` line). None of their markers is in what the commands print, and every in-scope edit marker is.
+  The test at `orientation.test.ts` lines 95–102 stays as it was, now read through the commands.
+- **D-6, the reviewer bullet replaced.** "Run the two commands of your pack's `diff` item at the repository root first:
+  they print the task's change since the basis the item names, and the untracked files in scope, which you read. Then
+  `git status`, and `git log` from that basis. Separate pre-existing edits from the builder's." The first-paragraph
+  change and the `packs.md` row are as D-6 says.
+
+One expectation that the table "Expectations that change" did not list: `start-commit.test.ts`, the T-007 exit-criterion
+test (lines 239–248 after the change). It expected the reviewer's context to hold the lines of the change after a
+builder commit. It now expects the context to name the start commit (`Basis: <c0> (the task's start commit)`). It
+expects no line of the change there, and it expects the item's commands, run in `sh`, to print both edits. That
+keeps what the test checks: after a builder commit, the reviewer still gets the task's whole change from its start
+commit. Reason: LLR-047.

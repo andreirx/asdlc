@@ -13,3 +13,13 @@ Nothing else leaves the pack. Exit: a test that the item holds the commands and 
 reviewer pack before and after, stored.
 
 2026-12-01, the manager: F-037 — `src/tools/run-role.test.ts` holds a test the change affects; it is added to `Files`.
+
+## 2026-12-01 — the manager: disposition of V-req-T-036-1
+
+One finding: P-1 promises that the commands show exactly the paths the earlier selector kept, "and no others", and
+the same requirement admits three spellings (`./`, `//`, a case mismatch on a case-insensitive file system) where
+git selects differently. Disposition: the promise is removed, not the difference. What is asked is that the reviewer
+reads the change with git and not from the pack. P-1 becomes: the commands show the changes under the task's `Files`,
+with the paths given to git as written and the same exclusions as today; what git selects for an unusual spelling of
+a path is what the reviewer sees. No oracle is added for the three spellings. Requirements scope frozen: the next
+verification confirms this and gives its result.

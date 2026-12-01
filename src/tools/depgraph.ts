@@ -133,7 +133,8 @@ export async function readSourceFacts(root: string): Promise<SourceFacts> {
   }
   const candidates = listed.filter(hasSourceExtension);
   const sourceFiles = candidates.filter((p) => !isTestFile(p));
-  const testFileCount = candidates.length - sourceFiles.length;
+  const testFiles = candidates.filter(isTestFile);
+  const testFileCount = testFiles.length;
   const texts = new Map<string, string>();
   const unreadable: { path: string; reason: string }[] = [];
   for (const path of sourceFiles) {
@@ -146,7 +147,35 @@ export async function readSourceFacts(root: string): Promise<SourceFacts> {
     catch (cause) { unreadable.push({ path, reason: readReason(cause) }); }
   }
   const { imports, syntaxErrors } = texts.size > 0 ? await parseSources(texts) : { imports: new Map<string, ImportFact[]>(), syntaxErrors: [] };
-  return { kind: 'read', sourceFiles, testFileCount, imports, unreadable, syntaxErrors };
+  return { kind: 'read', sourceFiles, testFileCount, testFiles, imports, unreadable, syntaxErrors };
+}
+
+/**
+ * The test files' facts that `impact` needs (LLR-042 kind 3; DDD-002 D-4 as corrected by B-T-025-1): each file is read
+ * once through the same real-path guard as a source file, its text kept (the requirement ids are read from it in
+ * `core/impact`) and parsed with `parseSources`. A file that cannot be read is listed with its reason and has no text,
+ * so it is never taken for a readable file that names no requirement.
+ */
+export interface TestFacts {
+  readonly imports: ReadonlyMap<string, readonly ImportFact[]>;
+  readonly texts: ReadonlyMap<string, string>;
+  readonly unreadable: readonly { readonly path: string; readonly reason: string }[];
+  readonly syntaxErrors: readonly string[];
+}
+
+export async function readTestFacts(root: string, testFiles: readonly string[]): Promise<TestFacts> {
+  const realRoot = await realpath(root);
+  const texts = new Map<string, string>();
+  const unreadable: { path: string; reason: string }[] = [];
+  for (const path of testFiles) {
+    let real: string;
+    try { real = await realpath(join(root, path)); } catch (cause) { unreadable.push({ path, reason: readReason(cause) }); continue; }
+    if (!inside(realRoot, real)) { unreadable.push({ path, reason: 'it resolves outside the repository; not read' }); continue; }
+    try { texts.set(path, await readFile(real, 'utf-8')); }
+    catch (cause) { unreadable.push({ path, reason: readReason(cause) }); }
+  }
+  const { imports, syntaxErrors } = texts.size > 0 ? await parseSources(texts) : { imports: new Map<string, ImportFact[]>(), syntaxErrors: [] };
+  return { imports, texts, unreadable, syntaxErrors };
 }
 
 /** LLR-034: the text of `asdlc depgraph`. */

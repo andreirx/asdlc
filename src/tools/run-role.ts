@@ -35,12 +35,15 @@ import type { ClockPort } from '../application/ports/clock.js';
 import type { ProviderRunnerPort, RunRequest, RunResult } from '../application/ports/provider-runner.js';
 import { readActivityEvents } from '../adapters/activity/ndjson-log.js';
 import { FALLBACK_TIME_LIMIT_MINUTES, readTimeLimit, resolveAssignment, type Assignment } from '../core/assignments.js';
-import { INPUT_DIR, OUTPUT_DIR, REVIEWS_DIR, activityRelPath, fileSafe, isPlainName, notPlainName, taskDir, transcriptRelPath } from '../core/layout.js';
+import { impactFileOf } from '../core/impact.js';
+import { parsePacks, packWords } from '../core/packs.js';
+import { INPUT_DIR, OUTPUT_DIR, PROMPTS_DIR, REVIEWS_DIR, activityRelPath, fileSafe, isPlainName, notPlainName, taskDir, transcriptRelPath } from '../core/layout.js';
 import { headerList, headerValue, readHeader } from '../core/record.js';
 import { accountingInputs, accountingOf, accountingPurpose, builderSliceRows, newestRunNumber, pastLimitEndLine, pastLimitNotice, renderRunRecord, runId as makeRunId, runRecordRelPath, RunStatus, timeLimitLine, type RecentActivity, type RunEnd, type RunLaunch, type TimeLimitSource } from '../core/run-record.js';
 import { parseStatus, START_COMMIT_KEY, withStatusLine, type Purpose, type Role } from '../core/task.js';
 import { sourceName } from '../core/candidate.js';
 import { BLANK_START_COMMIT, candidateOfTask, currentCandidateOfTask, headCommit } from './candidate.js';
+import { writeImpact } from './impact.js';
 import { releaseLock, renewLock, takeLock, type TakeResult } from './lock.js';
 import { newest, orient, renderAccounting, renderNotResolved, renderPackContent } from './orient.js';
 
@@ -202,6 +205,17 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
     if (c.tree?.blankStartCommit) blankStart = `${BLANK_START_COMMIT}: the ${c.source.kind === 'builder run' ? "working tree's candidate's" : "candidate's"} baseline is HEAD (${c.tree.baseline}). A builder run of this task fills the line.`;
   }
 
+  // LLR-044 (correction), DDD-002 D-5: a reviewer whose pack holds the impact set gets it recomputed at every launch,
+  // after the candidate and before the pack. A dry run writes no file (it is decided after the pack, so it is checked here).
+  let impactLine: string | undefined;
+  if (role === 'reviewer' && packWords(parsePacks((await readOpt(join(root, PROMPTS_DIR, 'packs.md'))) ?? ''), role, status.level ?? 'C', args.purpose).includes('impact')) {
+    if (args.dryRun) impactLine = `Impact set: not written (dry run); a launch writes ${impactFileOf(task)}.`;
+    else {
+      const w = await writeImpact(root, task);
+      impactLine = w === undefined ? `Impact set: not written (no task record).` : `Impact set written: ${w.path} (${w.items === undefined ? 'items unknown' : `${w.items} items`}).`;
+    }
+  }
+
   const orientArgs = { root, role, task, ...(args.purpose ? { purpose: args.purpose } : {}), ...(args.run ? { run: args.run } : {}) };
   const pack = await orient(orientArgs);
   const accounting = renderAccounting(orientArgs, pack);
@@ -282,6 +296,7 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
       `Provider ${assignment.provider}, model ${assignment.model}${assignment.effort ? `, effort ${assignment.effort}` : ''} ("${assignment.column}" column of assignments.md).`,
       `Run id: ${id}${repeated ? ' (an unfinished run; it would be repeated)' : ''}. Conversation: ${session?.kind === 'resume' ? `continue ${session.sessionId}` : 'fresh'}.`,
       limitLine,
+      ...(impactLine !== undefined ? [impactLine] : []),
       ...(judged !== undefined ? [`Candidate: ${judged} (${recordedBy !== undefined ? `recorded by ${recordedBy}` : 'the working tree now'}).`] : []),
       ...(treeLine !== undefined ? [treeLine] : []),
       ...(blankStart !== undefined ? [blankStart] : []),
@@ -315,7 +330,7 @@ export async function runRole(args: RunRoleArgs, deps: RunRoleDeps): Promise<Run
       if (read?.startCommitBlank) blankStart = `${BLANK_START_COMMIT}: run-role wrote ${head} (HEAD at launch) into it.`;
     }
   }
-  const launch: RunLaunch = { runId: id, task, role, provider: assignment.provider, model: assignment.model, effort: assignment.effort, purpose: args.purpose, assignmentColumn: assignment.column, started: deps.clock.now(), accounting, timeLimit: limitLine };
+  const launch: RunLaunch = { runId: id, task, role, provider: assignment.provider, model: assignment.model, effort: assignment.effort, purpose: args.purpose, assignmentColumn: assignment.column, started: deps.clock.now(), accounting, timeLimit: limitLine, ...(impactLine !== undefined ? { impactLine } : {}) };
   const recordPath = runRecordRelPath(task, id);
 
   // Past the limit (LLR-023): the launch form is written again with the notice, at the limit and at each renewal after

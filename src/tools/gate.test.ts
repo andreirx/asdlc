@@ -5,6 +5,7 @@
  */
 import { execFile as execFileCallback } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, stat, unlink, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -19,6 +20,10 @@ const T = 'T-9';
 const REVIEW = 'process/verification/reviews/R-T-9-1.md';
 const TRACE_V = 'process/verification/reviews/V-trace-T-9-1.md';
 const TASK = `process/output/tasks/${T}`;
+const IMPACT = `process/verification/trace/${T}-impact.md`;
+/** An impact file as `asdlc impact` writes it (LLR-043): two keys, then one bold-id list line per item. */
+const impactFile = (candidate: string, items: readonly string[], itemsKey = String(items.length)): string =>
+  `Candidate: ${candidate}\nItems: ${itemsKey}\n\n# Impact set — ${T}\n\n## Facts\n\n### Items\n\n${items.map((it, i) => `- **I-${i + 1}** — ${it}`).join('\n')}\n`;
 
 const TASK_MD = `# T-9 — a fixture task\n\nHLR: HLR-000\nFiles: src/\nTests: src/a.test.ts\nMust not change: process/input/\n\nThe function a returns 2.\n`;
 const REPORT = [
@@ -76,7 +81,9 @@ describe('gate (T-004)', () => {
     if (opts.decision !== false) await write('process/input/decisions/DEC-001-merge.md', 'Rules: gate T-9 merge approved\n\nThe owner approves the merge of T-9.\n');
     await write(`${TASK}/runs/T-9-builder-1.md`, builderRun());
     await write(`${TASK}/runs/T-9-reviewer-1.md`, reviewerRun());
-    await write(REVIEW, `Result: approved\nReviewer: codex/m\nCandidate: ${candidate}\n\nApproved.\n`);
+    await write(REVIEW, `Result: approved\nReviewer: codex/m\nCandidate: ${candidate}\n\nApproved. I-1: the module src, checked against LLR-901.\n`);
+    // LLR-045: the passing fixture's review names every item of the impact set for its candidate.
+    await write(IMPACT, impactFile(candidate, ['touched module src: changed: src/a.ts']));
     await write(TRACE_V, `Result: verified\nVerifier: codex/m\nCandidate: ${candidate}\n\nThe task's links are present.\n`);
   }
 
@@ -101,9 +108,9 @@ describe('gate (T-004)', () => {
       expect(second).not.toBe(first);
     });
 
-    it('LLR-009: the impact-set check is listed as not evaluated; at level B the B/A checks are too, never as findings', async () => {
+    it('LLR-009, LLR-045: the impact-set check passes for the passing task (it was "not evaluated" before T-025); at level B the B/A checks are not evaluated, never findings', async () => {
       await passingTask();
-      expect((await gate()).result?.checks.find((c) => c.name === 'impact set')?.result).toBe('not evaluated');
+      expect((await gate()).result?.checks.find((c) => c.name === 'impact set')?.result).toBe('pass');
       await setStatus('accepted', 'B');
       const o = await gate();
       expect(o.code).toBe(0);
@@ -382,8 +389,8 @@ describe('gate (T-004)', () => {
 
   describe('LLR-014: the four format cases fail nothing', () => {
     const reviewCases: [string, (c: string) => string, boolean][] = [
-      ['(a) keys in another order and case', (c) => `candidate: ${c}\nREVIEWER: codex/m\nresult: Approved\n\nApproved.\n`, true],
-      ['(b) extra keys', (c) => `Result: approved\nMood: calm\nCandidate: ${c}\nReviewed on: Monday\n\nApproved.\n`, true],
+      ['(a) keys in another order and case', (c) => `candidate: ${c}\nREVIEWER: codex/m\nresult: Approved\n\nApproved. I-1 checked.\n`, true],
+      ['(b) extra keys', (c) => `Result: approved\nMood: calm\nCandidate: ${c}\nReviewed on: Monday\n\nApproved. I-1 checked.\n`, true],
       ['(c) a damaged header', (c) => `Result approved\nCandidate: ${c}\n\nApproved.\n`, false],
       ['(d) no header', (c) => `# Review\n\nApproved for ${c}.\n`, false],
     ];
@@ -485,7 +492,7 @@ describe('gate (T-004)', () => {
       expect(r.code).toBe(1);
       // the reverse order; 10 is newer than 2 although it sorts first as text
       const r10 = 'process/verification/reviews/R-T-9-10.md';
-      await write(r10, `Result: approved\nCandidate: ${candidate}\n\nCorrections made.\n`);
+      await write(r10, `Result: approved\nCandidate: ${candidate}\n\nCorrections made. I-1 checked.\n`);
       await write(`${TASK}/runs/T-9-reviewer-10.md`, placing(10, r10, 'fresh r-10'));
       r = await ids();
       expect(r).toEqual({ code: 0, ids: [], blocking: [] });
@@ -696,6 +703,111 @@ describe('gate (T-004)', () => {
       const o = await gate();
       expect(acceptance(o)?.result).toBe('pass');
       expect(o.result?.unknown).toEqual([]);
+    });
+  });
+
+  describe('LLR-045: the impact-set check (T-025)', () => {
+    const THREE = ['touched module src: changed: src/a.ts', 'test src/a.test.ts: imports src/a.ts; requirements: LLR-901', 'lexical hints (lexmap; not facts): the section below'];
+    const review = (body: string): Promise<void> => write(REVIEW, `Result: approved\nReviewer: codex/m\nCandidate: ${candidate}\n\n${body}\n`);
+    const impactCheck = async () => (await gate()).result?.checks.find((c) => c.name === 'impact set');
+    /** The placing reviewer run with an accounting block; `impactSha` undefined: no `impact` row. */
+    const placingWithAccounting = (impactSha: string | undefined): string => `${reviewerRun()}\nContext accounting (what the role was given):\n\n\`\`\`csv\nrole,task,purpose,selector,path,bytes,sha256\nreviewer,T-9,,task,${TASK}/task.md,10,${'0'.repeat(64)}\n${impactSha !== undefined ? `reviewer,T-9,,impact,${IMPACT},10,${impactSha}\n` : ''}reviewer,T-9,,total,2 files,20,\n\`\`\`\n`;
+    const sha = (text: string): string => createHash('sha256').update(text).digest('hex');
+
+    it('planted defect: a review that skips I-2 → T-9:impact set:I-2, blocking at accepted, open at built; --enforce exit 1', async () => {
+      await passingTask();
+      await write(IMPACT, impactFile(candidate, THREE));
+      await review('I-1 checked. I-3 opened two rows.');
+      let o = await gate();
+      const f = o.result?.findings.find((x) => x.id === `${T}:impact set:I-2`);
+      expect(f).toMatchObject({ severity: 'blocking', text: expect.stringContaining(`${REVIEW} does not name impact-set item I-2 (test src/a.test.ts`) });
+      expect(o.result?.findings.map((x) => x.id)).toEqual([`${T}:impact set:I-2`]);
+      expect(o.code).toBe(1);
+      await setStatus('built');
+      o = await gate();
+      expect(o.result?.findings.find((x) => x.id === `${T}:impact set:I-2`)?.severity).toBe('open');
+    });
+
+    it('counterexamples: every id, a range, a waiver pass or clear it; I-10 and I-23 do not name I-1 … I-3; Items: 0 passes', async () => {
+      await passingTask();
+      await write(IMPACT, impactFile(candidate, THREE));
+      await review('I-1, I-2, I-3: checked.');
+      expect(await impactCheck()).toMatchObject({ result: 'pass' });
+      await review('I-1 to I-3: checked by the whole suite.');
+      expect(await impactCheck()).toMatchObject({ result: 'pass' });
+      await review('I-1–I-3 checked.');
+      expect(await impactCheck()).toMatchObject({ result: 'pass' });
+      await review('I-10 and I-23 checked.');
+      expect((await ids()).ids).toEqual([`${T}:impact set:I-1`, `${T}:impact set:I-2`, `${T}:impact set:I-3`]);
+      await review('I-1 and I-3 checked.');
+      await write('process/input/waivers/W-001.md', `Finding: ${T}:impact set:I-2\n\nThe owner waives it.\n`);
+      const o = await gate();
+      expect(o.result?.findings.find((x) => x.id === `${T}:impact set:I-2`)?.waivedBy).toBe('W-001');
+      expect(o.code).toBe(0);
+      await write(IMPACT, impactFile(candidate, []));
+      await review('Nothing to name.');
+      expect(await impactCheck()).toMatchObject({ result: 'pass', detail: 'the impact set has no item' });
+    });
+
+    it('absence and staleness: no impact file or one naming another candidate → T-9:impact set; no approved review and level D → not evaluated', async () => {
+      await passingTask();
+      await rm(join(repo, IMPACT));
+      expect((await ids()).blocking).toEqual([`${T}:impact set`]);
+      await write(IMPACT, impactFile('0123+4567', THREE));
+      const o = await gate();
+      expect(o.result?.findings.map((x) => x.id)).toEqual([`${T}:impact set`]);
+      expect(o.result?.stale).toContain(`${IMPACT} (names 0123+4567)`);
+      await write(REVIEW, `Result: revise\nCandidate: ${candidate}\n\nOne correction.\n`);
+      expect(await impactCheck()).toMatchObject({ result: 'not evaluated', detail: 'no approved review for the current candidate' });
+      await passingTask();
+      await setStatus('accepted', 'D');
+      expect(await impactCheck()).toMatchObject({ result: 'not evaluated' });
+    });
+
+    it('format cases: a damaged header, an Items count that does not match, Items: unknown → unknown, no finding; a damaged review → not evaluated', async () => {
+      await passingTask();
+      await write(IMPACT, impactFile(candidate, THREE).replace(/^Candidate: /, 'Candidate '));
+      let o = await gate();
+      expect(o.result?.checks.find((c) => c.name === 'impact set')?.result).toBe('unknown');
+      expect(o.result?.unknown).toEqual(expect.arrayContaining([{ record: IMPACT, key: 'Candidate' }]));
+      expect(o.result?.findings).toEqual([]);
+      await write(IMPACT, impactFile(candidate, THREE.slice(0, 2), '3'));
+      o = await gate();
+      expect(o.result?.checks.find((c) => c.name === 'impact set')?.result).toBe('unknown');
+      expect(o.result?.unknown).toEqual(expect.arrayContaining([{ record: IMPACT, key: 'Items' }]));
+      await write(IMPACT, `Candidate: ${candidate}\nItems: unknown\n\n# Impact set — T-9\n\n## Facts\n\nThe impact set is unknown: git could not list the changes: boom. No item is given.\n`);
+      o = await gate();
+      expect(o.result?.checks.find((c) => c.name === 'impact set')).toMatchObject({ result: 'unknown', detail: 'the impact set is unknown: git could not list the changes: boom. No item is given.' });
+      expect(o.result?.unknown.filter((u) => u.record === IMPACT)).toEqual([]);
+      await write(IMPACT, impactFile(candidate, THREE));
+      await write(REVIEW, `Result approved\nCandidate: ${candidate}\n\nI-1.\n`);
+      expect(await impactCheck()).toMatchObject({ result: 'not evaluated' });
+      expect((await gate()).result?.checks.some((c) => /does not exist yet/.test(c.detail))).toBe(false);
+    });
+
+    it('REQ-4: the run that placed the review read the same impact file → decided on it; another one, or none → unknown, never pass, no per-item finding', async () => {
+      await passingTask();
+      const text = impactFile(candidate, THREE);
+      await write(IMPACT, text);
+      await review('I-1, I-2, I-3 checked.');
+      await write(`${TASK}/runs/T-9-reviewer-1.md`, placingWithAccounting(sha(text)));
+      expect(await impactCheck()).toMatchObject({ result: 'pass' });
+      // I-3 replaced by another item, same number, same Candidate: the review never received it
+      const changed = impactFile(candidate, [...THREE.slice(0, 2), 'finding F-100: a new finding — names T-9']);
+      await write(IMPACT, changed);
+      let o = await gate();
+      expect(o.result?.checks.find((c) => c.name === 'impact set')).toMatchObject({ result: 'unknown', detail: expect.stringContaining(`read another impact file (sha256 ${sha(text)}; now ${sha(changed)})`) });
+      expect(o.result?.findings).toEqual([]);
+      // no impact row in the placing run's accounting, and a review that skips I-2: unknown, no finding
+      await write(`${TASK}/runs/T-9-reviewer-1.md`, placingWithAccounting(undefined));
+      await review('I-1 and I-3 checked.');
+      o = await gate();
+      expect(o.result?.checks.find((c) => c.name === 'impact set')).toMatchObject({ result: 'unknown', detail: "the deciding review's run T-9-reviewer-1 was given no impact set" });
+      expect(o.result?.findings.map((x) => x.id)).not.toContain(`${T}:impact set:I-2`);
+      // no run placed the review: decided on the current file, and independence reports it
+      await rm(join(repo, `${TASK}/runs/T-9-reviewer-1.md`));
+      const r = await ids();
+      expect(r.ids).toEqual(expect.arrayContaining([`${T}:impact set:I-2`, `${T}:independence:R-T-9-1`]));
     });
   });
 });

@@ -31,6 +31,8 @@ export type SourceFacts =
       /** Repository paths with `/`, of the source files (LLR-031: extensions kept, test files out). */
       readonly sourceFiles: readonly string[];
       readonly testFileCount: number;
+      /** The test files of git's list (LLR-031), not read here; `impact` reads them (DDD-002 D-4). */
+      readonly testFiles: readonly string[];
       /** Per source file read, the import forms found in it: its keys are exactly the files read. */
       readonly imports: ReadonlyMap<string, readonly ImportFact[]>;
       readonly unreadable: readonly { readonly path: string; readonly reason: string }[];

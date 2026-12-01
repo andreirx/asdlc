@@ -153,15 +153,31 @@ export async function readWorkingTreeFiles(targetDir: string, params: WorkingTre
 }
 
 /**
+ * How `readCandidateChanges` reads the change (DDD-002 D-3 as corrected by B-T-025-1). Absent, both git calls are the
+ * ones every caller had before: git's rename detection on, nothing excluded.
+ * - `renames: false` adds `--no-renames` to both diff calls: a moved file is its old path deleted and its new path
+ *   added, with its lines as added text (LLR-041). `true` or absent keeps git's rename detection.
+ * - `excludeDirs`: repository folders left out of both diff calls (`:(exclude)<dir>` pathspecs) and of the untracked list.
+ */
+export interface CandidateChangeOptions {
+  readonly excludeDirs?: readonly string[];
+  readonly renames?: boolean;
+}
+
+/**
  * The candidate's changes against `basis`: the unified diff (with
  * `core.quotePath=false` so non-ASCII paths print raw), every changed tracked
  * path, and the untracked text files (whole content counts as added).
  */
-export async function readCandidateChanges(targetDir: string, basis = 'HEAD', params: WorkingTreeReadParams = DEFAULT_WORKING_TREE_PARAMS, contextLines = 0): Promise<CandidateChanges> {
+export async function readCandidateChanges(targetDir: string, basis = 'HEAD', params: WorkingTreeReadParams = DEFAULT_WORKING_TREE_PARAMS, contextLines = 0, options: CandidateChangeOptions = {}): Promise<CandidateChanges> {
   // `contextLines` 0 for tokenizing (the default; only changed lines matter), 3 for display (VIEW-1).
-  const diffText = await git(targetDir, ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', `-U${contextLines}`, basis, '--']);
-  const changedPaths = await gitPaths(targetDir, ['diff', '--name-only', '-z', basis, '--']);
-  const untrackedPaths = await gitPaths(targetDir, ['ls-files', '-z', '--others', '--exclude-standard']);
+  const renames = options.renames === false ? ['--no-renames'] : [];
+  const excluded = options.excludeDirs ?? [];
+  const pathspec = ['--', ...(excluded.length > 0 ? ['.', ...excluded.map((d) => `:(exclude)${d}`)] : [])];
+  const diffText = await git(targetDir, ['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', ...renames, `-U${contextLines}`, basis, ...pathspec]);
+  const changedPaths = await gitPaths(targetDir, ['diff', '--name-only', ...renames, '-z', basis, ...pathspec]);
+  const untrackedPaths = (await gitPaths(targetDir, ['ls-files', '-z', '--others', '--exclude-standard']))
+    .filter((p) => !excluded.some((d) => p === d || p.startsWith(`${d.replace(/\/$/, '')}/`)));
   const untracked = await readTextFiles(targetDir, untrackedPaths, params);
   return { diffText, changedPaths, untracked: untracked.files };
 }

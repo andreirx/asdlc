@@ -93,6 +93,8 @@ export interface RunLaunch {
   readonly accounting: string;
   /** The prose line that states the run's time limit and its source (LLR-022); `timeLimitLine` makes it. */
   readonly timeLimit?: string;
+  /** The line saying the impact set was written for this run (LLR-044); reviewer launches whose pack holds it. */
+  readonly impactLine?: string;
 }
 
 export interface RunEnd {
@@ -124,6 +126,7 @@ export function renderRunRecord(launch: RunLaunch, end?: RunEnd, pastLimit?: str
       ? `The provider call ended: ${end.outcome}${end.error ? ` — ${end.error.split('\n')[0]}` : ''}.`
       : 'The provider call has not ended: this is the launch form of the record. If no run is in progress, the run was interrupted; the same run-role command repeats it.',
     ...(launch.timeLimit !== undefined ? [launch.timeLimit] : []),
+    ...(launch.impactLine !== undefined ? [launch.impactLine] : []),
     ...(!end && pastLimit !== undefined ? ['', pastLimit.trimEnd()] : []),
     ...(end ? end.notes : []),
     '',

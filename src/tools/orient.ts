@@ -19,7 +19,8 @@ import { packWords, neverSees, parsePacks } from '../core/packs.js';
 import { textNamesId } from '../core/gate.js';
 import { headerList, headerValue, readHeader, UNKNOWN } from '../core/record.js';
 import { legalTransitions, parseStatus, type Level, type Purpose, type Role } from '../core/task.js';
-import { BLANK_START_COMMIT, resolveStartCommit, startCommitNotACommit } from './candidate.js';
+import { impactFileOf, readImpactFile } from '../core/impact.js';
+import { BLANK_START_COMMIT, currentCandidateOfTask, resolveStartCommit, startCommitNotACommit } from './candidate.js';
 import { depgraphAround } from './depgraph.js';
 
 const execFileAsync = promisify(execFile);
@@ -186,7 +187,23 @@ export async function orient(args: OrientArgs): Promise<Orientation> {
         if (text.trim() === '') missing.push({ selector: word, note: `the working tree equals ${against} — no candidate` }); else await add(word, `(${label} + untracked in scope; session summaries, task status files and local state excluded)`, text);
         break;
       }
-      case 'impact': await addAll(word, [`${VERIFICATION_DIR}/trace/${task}-impact.md`], 'no impact set yet (tools/impact, T-006)'); break;
+      case 'impact': {
+        // LLR-044: delivered only when it names the current candidate; a matching Candidate is necessary, not proof
+        // that the file is current, so a delivered file carries a note saying when it is recomputed.
+        const rel = impactFileOf(task);
+        const r = await readContained(root, rel);
+        if (r.kind === 'outside') { missing.push({ selector: word, note: `${rel} resolves outside the repository — not delivered` }); break; }
+        if (r.kind === 'missing') { missing.push({ selector: word, note: `${rel} not found — \`asdlc impact --task ${task}\` writes it (run-role writes it when it launches a reviewer)` }); break; }
+        const filesKnown = headerValue(taskHeader, 'Files') !== undefined;
+        const current = await currentCandidateOfTask(root, task, filesKnown ? scope : undefined).catch((cause: unknown) => ({ kind: 'failed' as const, reason: cause instanceof Error ? cause.message.split('\n')[0] ?? '' : String(cause) }));
+        if (current.kind !== 'known') { missing.push({ selector: word, note: `the current candidate is unknown (${current.reason}) — whether ${rel} is current cannot be told; not delivered` }); break; }
+        const named = readImpactFile(r.text).candidate;
+        if (named === undefined) { missing.push({ selector: word, note: `${rel} gives no readable Candidate — not delivered (→ \`asdlc impact --task ${task}\`)` }); break; }
+        if (named !== current.candidate) { missing.push({ selector: word, note: `${rel} names candidate ${named}; the current candidate is ${current.candidate} — not delivered (stale); \`asdlc impact --task ${task}\` rewrites it` }); break; }
+        await add(word, rel, r.text);
+        missing.push({ selector: word, note: `${rel} is delivered as last written; it is recomputed at each reviewer launch by run-role, or by \`asdlc impact --task ${task}\`` });
+        break;
+      }
       case 'review': { const n = newest(await listDir(root, REVIEWS_DIR), `R-${task}-`); await addAll(word, n ? [`${REVIEWS_DIR}/${n}`] : [], 'no review record yet'); break; }
       case 'challenge': { const n = newest(await listDir(root, REVIEWS_DIR), `C-${task}-`); await addAll(word, n ? [`${REVIEWS_DIR}/${n}`] : [], 'no challenge record yet'); break; }
       case 'trace': await addAll(word, [`${VERIFICATION_DIR}/trace/${task}.md`], 'no trace output yet (tools/trace, T-004)'); break;

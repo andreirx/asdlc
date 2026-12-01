@@ -12,6 +12,7 @@ import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { counts, enforcedExit, evaluateGate, renderGate, renderTrace, reportEvidencePaths, traceLinks, type GateFacts, type GateResult, type InputChange, type RecordText } from '../core/gate.js';
+import { impactFileOf } from '../core/impact.js';
 import { INPUT_DIR, isPlainName, notPlainName, OUTPUT_DIR, REVIEWS_DIR, taskDir, VERIFICATION_DIR } from '../core/layout.js';
 import { headerList, headerValue, readHeader } from '../core/record.js';
 import { currentCandidateOfTask } from './candidate.js';
@@ -128,6 +129,7 @@ export async function gatherFacts(root: string, task: string, now: string): Prom
     inputChanges: await inputChanges(root, runs, now),
     decisions: await records(root, `${INPUT_DIR}/decisions`, (n) => n.endsWith('.md') && n !== 'README.md'),
     waivers: await records(root, `${INPUT_DIR}/waivers`, (n) => /^W-.*\.md$/.test(n)),
+    impact: await readIn(root, impactFileOf(task)).then((text) => (text !== undefined ? { path: impactFileOf(task), text } : undefined)),
   };
 }
 

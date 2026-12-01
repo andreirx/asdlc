@@ -858,13 +858,17 @@ export function renderUninspectedSection(rows: readonly NeighborRow[], seenCount
  * and is not, so the reviewer can use it to choose what to open without
  * treating a row as a finding.
  */
-export function renderHunkNeighborsSection(report: HunkNeighborsReport, map: Lexmap, buildMs: number, treeIdentity?: string): string {
+/**
+ * `buildMs` `undefined`: the index line leaves out the build time, so that the same facts give the same bytes
+ * (`impact`, LLR-043; DDD-002 D-3). Every other caller passes the time, and its text is unchanged.
+ */
+export function renderHunkNeighborsSection(report: HunkNeighborsReport, map: Lexmap, buildMs: number | undefined, treeIdentity?: string): string {
   const head = [
     '# Lexical neighbors of the candidate (hints, not facts)',
     '',
     'Agent Manager tokenized the identifiers on the changed lines of the candidate (`git diff` plus untracked files) and lists UNCHANGED files that share rare identifiers with them. A shared identifier is a lexical match, not a resolved reference: use the list to decide what else to open; a row is not a finding by itself.',
     '',
-    `Index: ${map.stats.files} files${treeIdentity ? ` (${treeIdentity})` : ''}, ${map.stats.distinctTokens - map.stats.noiseTokens} identifiers kept, ${map.stats.noiseTokens} dropped as common (present in more than ${Math.max(map.params.noiseFloor, Math.ceil(map.stats.files * map.params.noiseShare))} files), built in ${(buildMs / 1000).toFixed(1)} s.`,
+    `Index: ${map.stats.files} files${treeIdentity ? ` (${treeIdentity})` : ''}, ${map.stats.distinctTokens - map.stats.noiseTokens} identifiers kept, ${map.stats.noiseTokens} dropped as common (present in more than ${Math.max(map.params.noiseFloor, Math.ceil(map.stats.files * map.params.noiseShare))} files)${buildMs === undefined ? '' : `, built in ${(buildMs / 1000).toFixed(1)} s`}.`,
     `Candidate: ${report.changedFiles.length} changed file${report.changedFiles.length === 1 ? '' : 's'}, ${report.changedTokens} rare identifier${report.changedTokens === 1 ? '' : 's'} on changed lines (${report.commonTokens} common ones ignored).`,
     '',
   ];

@@ -7,7 +7,7 @@ type Read = Extract<SourceFacts, { kind: 'read' }>;
 /** Facts from `{ file: [specifier | null, …] }`; every import on its own line, numbered from 1. */
 function facts(files: Record<string, (string | null)[]>, extra: Partial<Read> = {}): Read {
   const imports = new Map<string, ImportFact[]>(Object.entries(files).map(([f, specs]) => [f, specs.map((specifier, i) => ({ specifier, line: i + 1 }))]));
-  return { kind: 'read', sourceFiles: Object.keys(files), testFileCount: 0, imports, unreadable: [], syntaxErrors: [], ...extra };
+  return { kind: 'read', sourceFiles: Object.keys(files), testFileCount: 0, testFiles: [], imports, unreadable: [], syntaxErrors: [], ...extra };
 }
 const block = (text: string, module: string): string => {
   const lines = text.split('\n');

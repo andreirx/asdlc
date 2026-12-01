@@ -22,6 +22,7 @@ import { stopRun } from '../tools/stop.js';
 import { renderRunRole, runRole } from '../tools/run-role.js';
 import { runGate, runTrace } from '../tools/gate.js';
 import { depgraph, depgraphAround } from '../tools/depgraph.js';
+import { runImpact } from '../tools/impact.js';
 import { doctor, init, renderDoctor, renderInit } from '../tools/init.js';
 import { orient, renderAccounting, renderOrientation, renderPackContent } from '../tools/orient.js';
 import { parsePurpose, parseRole, PURPOSES, ROLES } from '../core/task.js';
@@ -45,6 +46,8 @@ const USAGE = `Usage:
         evaluates the task against its level; prints and writes process/verification/gate/<T>.md; never moves the task.
         Exit 0; with --enforce, 1 when a finding is not waived. A format problem is "unknown", never a failure.
   asdlc trace --task <T-###> [--root <dir>]          task → test links (level C); writes process/verification/trace/<T>.md
+  asdlc impact --task <T-###> [--root <dir>]         the reviewer's impact set (facts, then lexmap hints); writes
+        process/verification/trace/<T>-impact.md and prints it. Exit 0; 2 for a bad task id or no task record.
   asdlc depgraph [--around <path>…] [--root <dir>]  module dependencies and reach of the TypeScript/JavaScript sources, as facts;
         --around: the modules of the given paths and their direct dependents. Writes nothing; exit 0.
         roles: ${ROLES.join(' ')}
@@ -140,6 +143,13 @@ async function main(argv: string[]): Promise<number> {
       const task = flag(rest, '--task');
       if (!task) { process.stderr.write(USAGE); return 2; }
       const o = cmd === 'gate' ? await runGate({ root, task, enforce: rest.includes('--enforce') }) : await runTrace({ root, task });
+      (o.code === 2 ? process.stderr : process.stdout).write(o.text);
+      return o.code;
+    }
+    case 'impact': {
+      const task = flag(rest, '--task');
+      if (!task) { process.stderr.write(USAGE); return 2; }
+      const o = await runImpact({ root, task });
       (o.code === 2 ? process.stderr : process.stdout).write(o.text);
       return o.code;
     }

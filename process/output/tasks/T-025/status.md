@@ -1,4 +1,4 @@
-State: specified
+State: designed
 Level: B
 Owner: none
 Builder conversation: 711fd941-dd36-4120-9c83-ec573b536ced
@@ -15,3 +15,4 @@ Log:
 - 2026-12-01 stays specified, requirements verified (run T-025-req-verifier-3 through run-role, codex/gpt-6.1-sol: V-req-T-025-3, Result verified; bookkeeper, then the builder with purpose design; before that, T-024's correction round)
 - 2026-12-01 stays specified (run T-025-builder-4 through run-role, claude/claude-opus-5-5, purpose design: DDD-002 with decisions D-1 to D-7, builder commit 599e72b; D-2 adds the edge src/tools → src/adapters/lexmap — no cycle, and tools already imports an adapter; it goes to the challenger with the rest; bookkeeper, then the challenger and the rebutter)
 - 2026-12-01 stays specified (run T-025-challenger-1 through run-role, codex/gpt-6.1-sol: C-T-025-1 — five decisions agreed, D-2's new edge among them; two challenged: the diff calls of impact must not detect renames (D-3), and the text of each read test is kept so that the requirement ids are found in core (D-4); bookkeeper, then the rebutter)
+- 2026-12-01 specified → designed (run T-025-rebutter-1 through run-role, claude/claude-opus-5-5: B-T-025-1 concedes both challenges of C-T-025-1 with the corrected options; DDD-002 stands with them; design approval not asked now, DEC-012; bookkeeper, then the builder with purpose implement)

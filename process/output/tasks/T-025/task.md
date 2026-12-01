@@ -21,3 +21,11 @@ touched-module item, and the other item rules apply unchanged (LLR-041); REQ-4, 
 file the review saw is not the current one, the check reads `unknown`, never `pass` (LLR-045, the verifier's
 recommended option). Scope frozen for the requirements: the next verification confirms these two and gives its
 result; a further point becomes a finding with its own task.
+
+## 2026-12-01 — the manager: the design after challenge and rebuttal
+
+C-T-025-1 agrees with D-1, D-2, D-5, D-6, D-7 and challenges D-3 and D-4; B-T-025-1 concedes both with the corrected
+options: impact's two diff calls do not detect renames, as a stated part of the call, with the other callers
+unchanged; the text of each test that was read is kept and handed to `core/impact`, and an unreadable test stays
+distinct from a test that names no requirement. The builder implements DDD-002 with these corrections and appends
+them to DDD-002 as a dated entry. The human approval of the design is not asked now (DEC-012).

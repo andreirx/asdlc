@@ -67,7 +67,7 @@ kind is the one with the highest number. (Prevents: correct work rejected becaus
 | `tasks/T-###/runs/<runId>.md` | `Role`, `Provider`, `Model` | independence, clean | who ran |
 | | `Candidate` | gate | the candidate identity the run saw or produced |
 | | `Conversation` | independence, run-role | `fresh <id>` (the id the provider returned; `fresh unknown` when it returned none), or `continued <id>`: the provider conversation this run used |
-| | `Outcome` | run-role | `completed`, `failed`, `timeout` or `cancelled`: how the provider call ended; a record with no `Ended` line is a run that did not finish |
+| | `Outcome` | run-role | `completed`, `failed`, `timeout` (the Claude adapter's stall watchdog: no output for 15 min) or `cancelled` (stopped by `asdlc stop`): how the provider call ended; a record with no `Ended` line is a run that did not finish |
 | | `Started`, `Ended` | clean | retention clock |
 | `llr/LLR-###.md` | `Parent` | trace | the HLR this LLR refines |
 | | `Task` | trace, orient | the task that derived it |
@@ -250,5 +250,7 @@ same analysis: each planted defect of the gate suite corresponds to a failure mo
 
 ## 11. Parameters (provisional; override in `input/levels.md`)
 
-Retention 24 h after task close · lock length 3 h · role timeout 20 min, 120 min for long proofs ·
+Retention 24 h after task close · lock length 3 h · role time limit: the `Timeouts`
+sentence of `input/assignments.md` (20 min when it cannot be read); a run past it is not stopped — the run record and
+`asdlc lock status` say so, and `asdlc stop <runId>` stops it ·
 `AGENTS.md` ≤ 120 lines.

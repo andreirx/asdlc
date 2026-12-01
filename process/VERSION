@@ -1,5 +1,5 @@
 0.1.0
-# Template version, then the sha256 of every installed prompt (asdlc init, 2026-11-30). doctor compares.
+# Template version, then the sha256 of every installed prompt (asdlc init, 2026-12-01). doctor compares.
 b8525d9c3151cb613498f7bc2fb16e4466739f2936e34489701b0b582b728a20  process/prompts/packs.md
 629f8bab831d1e16a869cd99e01bedf94dc9e967d7298d25576500d095052cff  process/prompts/roles/bookkeeper.md
 871d100f7c0d4cdd0488456404c0f497262424a377ec9b2180046c16bcbe1957  process/prompts/roles/builder.md

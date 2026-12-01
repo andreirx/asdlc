@@ -611,3 +611,16 @@ cell, or removed the file.
 - **`typescript` stays loaded only by `tools/depgraph`** (D-4): `tools/trace` uses its exported parse helper.
 - **A shell probe in this repository runs under bash**: zsh does not split an unquoted `$files` into words, and a loop
   over it reads one name (design-probe.txt, run note).
+
+2026-12-01 (T-027 implement, the trace at B and A). What the code does not say:
+
+- **Policy in `core/trace`, reading in `tools/trace`**; `core/gate` calls `depthTraceOf` for the check and `traceFileOf`
+  for `asdlc trace`. The level-C code (`traceLinks`, `renderTrace`, the C block of the check) is unchanged; at B and A
+  the LLR → test step is `traceLinks`' `\b` link, every other step `textNamesId` (two rules on purpose, task.md).
+- **`textNamesId` does not take `LLR-nnn:`** (F-040). A comment or a `describe` title that names an id only with a colon
+  after it links nothing at B: T-035's LLR-046 reads `no code`, and test cases under `describe('LLR-nnn: …')` are listed
+  as tests with no requirement. A session that sees `trace:nocode` on an accepted task reads F-040 first.
+- **`passingTask` in `src/tools/gate.test.ts` takes `committed` and `change`**: files written before the fixture's commit,
+  and changes (a `null` deletes) made after it and before the candidate is computed. A test that edits `src/` after the
+  candidate makes the review stale; use `change` instead.
+- **The flag is the word anywhere in a code item.** `src/core/trace.ts` itself reads "flagged derived" (F-040 point 3).

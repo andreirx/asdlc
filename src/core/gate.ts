@@ -30,6 +30,7 @@ import { INPUT_DIR } from './layout.js';
 import { accountingOf } from './run-record.js';
 import { headerList, headerValue, readHeader, textNamesId } from './record.js';
 import { BLANK_START_COMMIT, legalTransitions, TRANSITIONS, type Level, type State } from './task.js';
+import { depthFindings, depthPassDetail, renderDepthTrace, traceAtDepth, type DepthTrace, type TestLinks, type TraceDepthFacts } from './trace.js';
 
 export type CheckResult = 'pass' | 'finding' | 'unknown' | 'pending' | 'not evaluated';
 export type Severity = 'blocking' | 'open';
@@ -108,6 +109,8 @@ export interface GateFacts {
   readonly level: LevelInput;
   /** The text of `process/input/assignments.md`; `undefined` when it cannot be read for any reason (LLR-050, DDD-006 D-1). */
   readonly assignments: string | undefined;
+  /** What the trace at B and A needs beyond the fields above (LLR-051, DDD-007 D-2): always gathered; a failed read is a fact in it. */
+  readonly traceDepth: TraceDepthFacts;
 }
 
 export interface InputChange { readonly path: string; readonly how: string }
@@ -368,6 +371,26 @@ export function evaluateGate(f: GateFacts): GateResult {
   // ---- task → test trace (C+), from built on
   const tl = traceLinks(f);
   if (!C_PLUS) check('trace', 'verified', 'not evaluated', 'not required at level D');
+  else if ((level === 'B' || level === 'A') && !has('built')) check('trace', 'verified', 'pending', 'evaluated from built on');
+  else if (level === 'B' || level === 'A') {
+    // LLR-051 … LLR-053 (DDD-007 D-5): LLR-011's findings, then the depth's; the C block below stays as it was.
+    const before = raw.length;
+    const why: string[] = [];
+    if (tl.tests === undefined) { if (f.taskRecord) unknown.push({ record: taskPath, key: 'Tests' }); why.push('Tests could not be read'); }
+    else {
+      for (const p of tl.missingTests) find(`trace:missing:${p}`, 'verified', `${p} is listed in Tests and does not exist`);
+      if (tl.tests.length - tl.missingTests.length === 0) find('trace:task', 'verified', 'Tests names no test file that exists: the task has no test');
+      for (const l of tl.llrs) if (l.tests.length === 0) find(`trace:${l.id}`, 'verified', `${l.id} is named by no test file listed in Tests`);
+    }
+    const dt = depthTraceOf(f, level);
+    unknown.push(...dt.unknownKeys);
+    const df = depthFindings(dt);
+    for (const x of df.findings) find(x.id, 'verified', x.text);
+    why.push(...df.unknown);
+    if (raw.length > before) check('trace', 'verified', 'finding', depthPassDetail(dt));
+    else if (why.length > 0) check('trace', 'verified', 'unknown', why.join('; '));
+    else check('trace', 'verified', 'pass', depthPassDetail(dt));
+  }
   else if (!has('built')) check('trace', 'verified', 'pending', 'evaluated from built on');
   else if (tl.tests === undefined) { if (f.taskRecord) unknown.push({ record: taskPath, key: 'Tests' }); check('trace', 'verified', 'unknown', 'Tests could not be read'); }
   else {
@@ -669,6 +692,33 @@ export function traceLinks(f: Pick<GateFacts, 'taskRecord' | 'llrs' | 'unassigne
     return { id, path: r.path, tests: present.filter((p) => re.test(f.tests.get(p) ?? '')) };
   }).sort((a, b) => a.id.localeCompare(b.id));
   return { tests, missingTests, llrs: link(f.llrs), unassigned: link(f.unassignedLlrs) };
+}
+
+/** LLR-011's links as the depth reads them: at B and A the step from LLR to test is this link (DDD-007 D-5). */
+function testLinksOf(tl: TraceLinks): TestLinks {
+  return {
+    tests: tl.tests === undefined ? undefined : tl.tests.filter((p) => !tl.missingTests.includes(p)),
+    missingTests: tl.missingTests,
+    byLlr: new Map([...tl.llrs, ...tl.unassigned].map((l) => [l.id, l.tests])),
+  };
+}
+
+/** The trace at B and A of the task's facts (LLR-051, LLR-052): the one computation the gate and `asdlc trace` share. */
+export function depthTraceOf(f: Pick<GateFacts, 'task' | 'taskRecord' | 'llrs' | 'unassignedLlrs' | 'tests' | 'traceDepth'>, level: 'B' | 'A'): DepthTrace {
+  return traceAtDepth({ task: f.task, level, taskRecord: f.taskRecord, llrs: f.llrs, unassignedLlrs: f.unassignedLlrs, testLinks: testLinksOf(traceLinks(f)), depth: f.traceDepth });
+}
+
+/**
+ * The file `asdlc trace` writes (LLR-051, DDD-007 D-5): at B and A the depth's; at C and D LLR-011's, unchanged; when
+ * `Level` cannot be read, LLR-011's with one line saying so. The level is read as `evaluateGate` reads it.
+ */
+export function traceFileOf(f: Pick<GateFacts, 'task' | 'status' | 'taskRecord' | 'llrs' | 'unassignedLlrs' | 'tests' | 'traceDepth'>): string {
+  const level = (headerValue(readHeader(f.status.text), 'Level') ?? '').toUpperCase();
+  if (level === 'B' || level === 'A') return renderDepthTrace(depthTraceOf(f, level));
+  const c = renderTrace(f.task, traceLinks(f));
+  if (level === 'C' || level === 'D') return c;
+  const cut = c.indexOf('\n\n');
+  return `${c.slice(0, cut)}\n\nLevel could not be read: the level-C links only${c.slice(cut)}`;
 }
 
 // ---------------------------------------------------------------- rendering

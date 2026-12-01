@@ -1,0 +1,9 @@
+PASS src/tools/start-commit.test.ts (12.558 s)
+PASS src/tools/gate.test.ts (59.192 s)
+
+Test Suites: 34 passed, 34 total
+Tests:       512 passed, 512 total
+Snapshots:   0 total
+Time:        59.57 s, estimated 63 s
+Ran all test suites.
+exit 

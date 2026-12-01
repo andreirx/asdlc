@@ -1,0 +1,33 @@
+# T-027 live gate on the accepted level-B tasks, same clone; the trace check row and the trace findings of each
+
+## T-023
+$ npx tsx src/cli/asdlc.ts gate --task T-023 | grep -E '^\| trace \||:trace'
+exit 0
+| trace | verified | pass | LLR-031 → src/core/depgraph.ts, src/tools/depgraph.ts → src/core/depgraph.test.ts, src/tools/depgraph.test.ts; LLR-032 → src/core/depgraph.ts, src/tools/depgraph.ts → src/core/depgraph.test.ts, src/tools/depgraph.test.ts; LLR-033 → src/core/depgraph.ts → src/core/depgraph.test.ts; LLR-034 → src/cli/asdlc.ts, src/core/depgraph.ts, src/core/impact.ts, src/core/level.ts → src/core/depgraph.test.ts, src/tools/depgraph.test.ts; LLR-035 → src/core/depgraph.ts → src/core/depgraph.test.ts, src/tools/depgraph.test.ts, src/tools/orientation.test.ts; 110 derived items listed by `asdlc trace` in process/verification/trace/T-023.md |
+
+## T-024
+$ npx tsx src/cli/asdlc.ts gate --task T-024 | grep -E '^\| trace \||:trace'
+exit 0
+| trace | verified | pass | LLR-036 → src/core/level.ts, src/tools/level.ts → src/core/level.test.ts, src/tools/level.test.ts; LLR-037 → src/core/impact.ts, src/core/level.ts, src/tools/impact.ts → src/core/level.test.ts, src/tools/level.test.ts; LLR-038 → src/core/level.ts → src/core/level.test.ts; LLR-039 → src/core/level.ts, src/tools/level.ts → src/core/level.test.ts, src/tools/level.test.ts; LLR-040 → src/core/gate.ts, src/core/level.ts, src/tools/level.ts → src/tools/gate.test.ts; 98 derived items listed by `asdlc trace` in process/verification/trace/T-024.md |
+- `T-024:verified:trace-verification` — blocking — waived by W-030 — state accepted without a trace-verification record with Result verified for the current candidate (the newest for the current candidate, process/verification/reviews/V-trace-T-024-1.md, reads findings)
+
+## T-025
+$ npx tsx src/cli/asdlc.ts gate --task T-025 | grep -E '^\| trace \||:trace'
+exit 0
+| trace | verified | pass | LLR-041 → src/adapters/lexmap/git-working-tree.ts, src/core/impact.ts, src/core/trace.ts, src/tools/impact.ts, src/tools/trace.ts → src/core/impact.test.ts, src/tools/impact.test.ts; LLR-042 → src/core/impact.ts, src/tools/depgraph.ts → src/core/impact.test.ts; LLR-043 → src/core/gate.ts, src/core/impact.ts, src/core/lexmap/lexmap.ts, src/tools/impact.ts → src/core/impact.test.ts, src/tools/gate.test.ts, src/tools/impact.test.ts; LLR-044 → src/core/run-record.ts, src/tools/impact.ts, src/tools/run-role.ts → src/tools/impact-pack.test.ts; LLR-045 → src/core/gate.ts → src/tools/gate.test.ts; 92 derived items listed by `asdlc trace` in process/verification/trace/T-025.md |
+
+## T-026
+$ npx tsx src/cli/asdlc.ts gate --task T-026 | grep -E '^\| trace \||:trace'
+exit 0
+| trace | verified | pass | LLR-048 → src/core/gate.ts → src/tools/gate.test.ts; LLR-049 → src/core/gate.ts → src/tools/gate.test.ts; LLR-050 → src/core/gate.ts → src/tools/gate.test.ts; 6 derived items listed by `asdlc trace` in process/verification/trace/T-026.md |
+
+## T-035
+$ npx tsx src/cli/asdlc.ts gate --task T-035 | grep -E '^\| trace \||:trace'
+exit 0
+| trace | verified | finding | LLR-046 → none → src/tools/orientation.test.ts, src/tools/start-commit.test.ts; 12 derived items listed by `asdlc trace` in process/verification/trace/T-035.md |
+- `T-035:trace:nocode:LLR-046` — blocking — LLR-046 is named by no changed source file of T-035
+
+## T-036
+$ npx tsx src/cli/asdlc.ts gate --task T-036 | grep -E '^\| trace \||:trace'
+exit 0
+| trace | verified | pass | LLR-047 → src/tools/orient.ts → src/tools/orientation.test.ts, src/tools/start-commit.test.ts, src/tools/run-role.test.ts; 12 derived items listed by `asdlc trace` in process/verification/trace/T-036.md |

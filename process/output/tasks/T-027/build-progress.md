@@ -105,3 +105,62 @@ One wording point for the reviewer and the manager (D-5): the gate's `pass` deta
 The first run of the §1 script under zsh printed NONE for every LLR (zsh does not split an unquoted variable into
 words); it was rerun under bash and the file holds the bash run only. `npm test` and `npm run typecheck`: NOT RUN — no
 source changed.
+
+## Round 4, implement (run T-027-builder-4), 2026-12-01
+
+Baseline: HEAD 3373951 (state `designed`; DDD-007 with the manager's decision after C-T-027-1 and B-T-027-1 in
+task.md). Already in the working tree before this run, not this run's work: `process/output/tasks/T-027/runs/T-027-builder-4.md`
+(untracked, written by run-role).
+
+### What was built
+
+- `src/core/trace.ts` (new): the B/A policy (LLR-051, LLR-052, LLR-053 with their corrections). `traceAtDepth` gives the
+  rows (HLR → LLR, LLR → code, LLR → test), the rule of absence, the derived items and the `DERIVED` flag;
+  `depthFindings` the findings by level; `depthPassDetail` the `pass` detail; `renderDepthTrace` the B/A trace file.
+  Ids are tested with `textNamesId` over the existing id set (D-3 as conceded in B-T-027-1); the LLR → test step is
+  LLR-011's link, passed in (D-5, the manager's decision).
+- `src/tools/trace.ts` (new): `gatherTraceDepth` reads the change (`changedFiles`), the changed source files through
+  `readInside`, the test files of `Tests` ∪ the changed test files, and the three requirement folders; `testCasesOf`
+  finds the test cases in the syntax tree (D-4).
+- `src/core/gate.ts`: `GateFacts.traceDepth` (required, D-2); a B/A branch of the `trace` check before the C block, whose
+  text is unchanged (D-5); `depthTraceOf` and `traceFileOf` (the file `asdlc trace` writes, by level).
+- `src/tools/gate.ts`: `traceFacts` uses `readRecords` and also returns the LLR files that could not be read
+  (B-T-027-1 on D-2; the C fields are the same); `gatherFacts` gathers `traceDepth`; `runTrace` writes `traceFileOf`.
+- `src/tools/depgraph.ts`: `parseTypeScript`, the one parse configuration; `parseSources` is built on it, same results (D-4).
+- `src/tools/impact.ts`: `changedFiles` exported, unchanged (D-8).
+- `src/cli/asdlc.ts`: the usage line of `trace` (D-8).
+- Tests: `src/core/trace.test.ts` (26 cases, pure), `src/tools/trace.test.ts` (5 cases, extraction),
+  `src/tools/gate.test.ts` (D-6 fixture change; 9 new end-to-end cases; `passingTask` takes files to commit and a change
+  made before the candidate is computed). No existing expectation was changed.
+
+### Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Baseline suite before any change | `npm test` | pass | 34 suites, 512 tests passed | EXECUTED | `process/verification/outputs/T-027/baseline-test.txt` |
+| Baseline typecheck | `npm run typecheck` | exit 0 | exit 0 | EXECUTED | `process/verification/outputs/T-027/baseline-typecheck.txt` |
+| Suite after the change | `npm test` (through bash, exit kept) | pass | 36 suites, 552 tests passed, exit 0 | EXECUTED | `process/verification/outputs/T-027/test.txt` |
+| Typecheck after the change | `npm run typecheck` | exit 0 | exit 0 | EXECUTED | `process/verification/outputs/T-027/typecheck.txt` |
+| The task's exit: `asdlc trace` at B on T-026 | `npx tsx src/cli/asdlc.ts trace --task T-026` in a temporary clone of HEAD with this run's `src/` change applied (removed) | level B title, LLR-048…050 linked to `src/core/gate.ts` and `src/tools/gate.test.ts`, `src/tools/gate.ts` derived | as expected; six code items under "Derived", `src/tools/gate.ts` among them | EXECUTED | `process/verification/outputs/T-027/live-trace-T-026.txt` |
+| The gate's `trace` check on the accepted B tasks | `npx tsx src/cli/asdlc.ts gate --task <T>` for T-023, T-024, T-025, T-026, T-035, T-036, same clone | T-026 `pass` naming `src/core/gate.ts` (LLR-053 P-2) | T-026 `pass`; T-023, T-024, T-025, T-036 `pass`; T-035 `finding` `T-035:trace:nocode:LLR-046` (F-040) | EXECUTED | `process/verification/outputs/T-027/live-gate.txt` |
+| The B trace of the other accepted B tasks | `npx tsx src/cli/asdlc.ts trace --task <T>`, same clone | — | every LLR row `linked` except T-035's LLR-046 `no code`; 319 entries "not flagged derived" | EXECUTED | `process/verification/outputs/T-027/live-trace-b-tasks.txt` |
+
+The first baseline record has an empty `exit` line: zsh has no `PIPESTATUS`. The later runs went through bash.
+
+### Requirements and evidence
+
+- LLR-051 (links, the B file, unknowns, the rule of absence): PASS — `src/core/trace.test.ts` "LLR-051 …" and "LLR-051
+  correction …" cases; `src/tools/gate.test.ts` T-027 block (B file, `nocode`, `Start commit: zzz`, unreadable LLR file,
+  C byte-for-byte, unreadable `Level`); live T-026.
+- LLR-052 (derived items, flag, test cases, correction): PASS — `src/core/trace.test.ts` "LLR-052 …", `src/tools/trace.test.ts`,
+  the gate test "a changed test file not in Tests is read; a deleted one is not"; live T-026.
+- LLR-053 (findings by level, severity, waiver, unknown, correction): PASS — `src/core/trace.test.ts` "LLR-053 …";
+  `src/tools/gate.test.ts` planted defect at A (blocking, `--enforce` 1, open at built), DERIVED counterexample, B
+  listing only, waiver. P-1 (C unchanged): the existing trace tests and the C byte-for-byte test pass. P-2: live T-026 `pass`.
+
+### Open
+
+- F-040: `textNamesId` does not take `LLR-nnn:`; accepted T-035 gets a new blocking `trace:nocode:LLR-046`; many test
+  cases are listed at B; `src/core/trace.ts` is self-flagged. DECISION_REQUIRED in the finding.
+- task.md has no `Tests` line yet: `src/core/trace.test.ts src/tools/trace.test.ts src/tools/gate.test.ts` (DDD-007 D-7),
+  the manager's line.

@@ -59,7 +59,7 @@ describe('gate (T-004)', () => {
     `Role: ${role}\nProvider: codex\nModel: ${model}\nStarted: 2026-11-30T11:10:00.000Z\nEnded: 2026-11-30T11:20:00.000Z\nOutcome: completed\nConversation: ${conversation}\n\n# Run T-9-reviewer-1\n\nThe provider call ended: completed.\nThe role's final message was written, unchanged, to ${REVIEW}.\n`;
 
   /** A level-C task at `accepted` that passes every C criterion. The fixture's own commit is dated before any run window. */
-  async function passingTask(opts: { decision?: boolean; levels?: string } = {}): Promise<void> {
+  async function passingTask(opts: { decision?: boolean; levels?: string; committed?: Record<string, string>; change?: Record<string, string | null> } = {}): Promise<void> {
     await execFile('git', ['init', '-q', repo]);
     await execFile('git', ['-C', repo, 'config', 'user.email', 't@example.com']);
     await execFile('git', ['-C', repo, 'config', 'user.name', 't']);
@@ -72,12 +72,17 @@ describe('gate (T-004)', () => {
     await write('process/output/llr/LLR-901.md', `Parent: HLR-000\nTask: ${T}\n\n# LLR-901 — a returns 2\n`);
     await write('process/output/llr/LLR-777.md', 'Parent: HLR-000\nTask: T-8\n\n# LLR-777 — another task\n');
     await write('src/a.ts', 'export const a = (): number => 2;\n');
-    await write('src/a.test.ts', "// LLR-901\nit('a returns 2', () => {});\n");
+    await write('src/a.test.ts', "// LLR-901\nit('a returns 2 (LLR-901)', () => {});\n");
     await write('process/verification/outputs/T-9/test.txt', 'Tests: 1 passed\n');
     await write('process/verification/outputs/T-9/typecheck.txt', '0 errors\n');
     await write(`${TASK}/build-progress.md`, REPORT);
+    for (const [rel, text] of Object.entries(opts.committed ?? {})) await write(rel, text);
     await git('2026-11-30T09:00:00Z', 'add', '-A');
     await git('2026-11-30T09:00:00Z', 'commit', '-q', '-m', 'fixture');
+    // DDD-007 D-6: the task's change names its LLR, so the passing task links HLR → LLR → code → test at B and A.
+    await write('src/a.ts', '// LLR-901\nexport const a = (): number => 2;\n');
+    // T-027: a test's own change to the task, made before the candidate is computed so that the records stay current.
+    for (const [rel, text] of Object.entries(opts.change ?? {})) { if (text === null) await unlink(join(repo, rel)); else await write(rel, text); }
     candidate = (known(await candidateOfTask(repo, 'T-9', ['src/']))).candidate;
     // the human's decision, written after the fixture's commit: an untracked file under input/ (an addition, never a finding)
     if (opts.decision !== false) await write('process/input/decisions/DEC-001-merge.md', 'Rules: gate T-9 merge approved\n\nThe owner approves the merge of T-9.\n');
@@ -1393,6 +1398,128 @@ describe('gate (T-004)', () => {
         expect(o.result?.unknown).not.toContainEqual({ record: ASSIGNMENTS, key: 'reviewer (Default column)' });
         expect(o.result?.warnings).toEqual([]);
       });
+    });
+  });
+  describe('T-027: the trace at B and A (LLR-051, LLR-052, LLR-053; DDD-007)', () => {
+    const TRACE_FILE = `process/verification/trace/${T}.md`;
+    const traceCheck = async (): Promise<{ result: string | undefined; detail: string | undefined; ids: string[]; blocking: string[]; code: number; unknown: readonly { record: string; key: string }[] }> => {
+      const o = await gate();
+      const c = o.result?.checks.find((x) => x.name === 'trace');
+      const f = (o.result?.findings ?? []).filter((x) => x.id.startsWith(`${T}:trace`));
+      return { result: c?.result, detail: c?.detail, ids: f.map((x) => x.id), blocking: f.filter((x) => x.severity === 'blocking').map((x) => x.id), code: o.code, unknown: o.result?.unknown ?? [] };
+    };
+    const owner = (): Promise<void> => write('process/input/decisions/DEC-002-owner.md', 'Rules: gate T-9 human review approved\n\nThe owner reviewed T-9.\n');
+    const PLANTED = "// LLR-901\nit('a returns 2 (LLR-901)', () => {});\ndescribe('parser', () => {\n  it('reads a name', () => {});\n});\n";
+
+    it('LLR-051, LLR-053 P-2: the passing task at B links HLR-000 → LLR-901 → src/a.ts → src/a.test.ts; another task\'s readable LLR makes nothing unknown; the B file is written', async () => {
+      await passingTask();
+      await setStatus('accepted', 'B');
+      const t = await traceCheck();
+      expect(t).toMatchObject({ result: 'pass', detail: 'LLR-901 → src/a.ts → src/a.test.ts', ids: [], code: 0, unknown: [] });
+      expect((await runTrace({ root: repo, task: T })).code).toBe(0);
+      const file = await read(TRACE_FILE);
+      expect(file).toContain('# Trace — T-9 (level B: HLR → LLR → code → test)');
+      expect(file).toContain('The change: since HEAD (no start commit recorded).');
+      expect(file).toContain('| LLR-901 | HLR-000 | src/a.ts | src/a.test.ts | linked |');
+      expect(file).not.toContain('LLR-777');
+      expect(file).toContain('## Derived (reported upward)\n\nNone.\n');
+    });
+
+    it('LLR-051, LLR-053: an LLR of the task named by no changed source file → "no code", T-9:trace:nocode:<LLR>, blocking after verified', async () => {
+      await passingTask({ committed: { 'process/output/llr/LLR-902.md': `Parent: HLR-000\nTask: ${T}\n\n# LLR-902\n`, 'src/a.test.ts': "// LLR-901 LLR-902\nit('a returns 2 (LLR-901, LLR-902)', () => {});\n" } });
+      await setStatus('accepted', 'B');
+      expect(await traceCheck()).toMatchObject({ result: 'finding', ids: [`${T}:trace:nocode:LLR-902`], blocking: [`${T}:trace:nocode:LLR-902`] });
+      await runTrace({ root: repo, task: T });
+      expect(await read(TRACE_FILE)).toContain('| LLR-902 | HLR-000 | none | src/a.test.ts | no code |');
+    });
+
+    it('LLR-053 planted defect at A: a test case with no requirement, not flagged → T-9:trace:test:src/a.test.ts, blocking, its line and title; --enforce 1; open at built', async () => {
+      await passingTask({ change: { 'src/a.test.ts': PLANTED } });
+      await owner();
+      await setStatus('accepted', 'A');
+      const t = await traceCheck();
+      expect(t).toMatchObject({ result: 'finding', ids: [`${T}:trace:test:src/a.test.ts`], blocking: [`${T}:trace:test:src/a.test.ts`], code: 1 });
+      expect((await gate()).result?.findings.map((x) => x.id)).toEqual([`${T}:trace:test:src/a.test.ts`]);
+      expect((await gate()).result?.findings[0]?.text).toContain("line 4 'reads a name'");
+      await setStatus('built', 'A');
+      expect((await gate()).result?.findings.filter((x) => x.id.startsWith(`${T}:trace`)).map((x) => x.severity)).toEqual(['open']);
+    });
+
+    it('LLR-053 counterexamples: the same case flagged DERIVED at A → no finding, exit 0, one derived item counted; the planted case at B → no finding, listed', async () => {
+      await passingTask({ change: { 'src/a.test.ts': PLANTED.replace("'reads a name'", "'DERIVED: reads a name'") } });
+      await owner();
+      await setStatus('accepted', 'A');
+      expect(await traceCheck()).toMatchObject({ result: 'pass', ids: [], code: 0, detail: `LLR-901 → src/a.ts → src/a.test.ts; 1 derived items listed by \`asdlc trace\` in ${TRACE_FILE}` });
+      await write('src/a.test.ts', PLANTED);
+      await setStatus('accepted', 'B');
+      const b = await gate();
+      expect(b.result?.findings.filter((x) => x.id.startsWith(`${T}:trace`))).toEqual([]);
+      await runTrace({ root: repo, task: T });
+      expect(await read(TRACE_FILE)).toContain("- Test with no requirement: src/a.test.ts:4 'reads a name' — not flagged derived");
+    });
+
+    it('LLR-053 waiver: a waiver naming T-9:trace:test:src/a.test.ts clears it; --enforce 0', async () => {
+      await passingTask({ change: { 'src/a.test.ts': PLANTED } });
+      await owner();
+      await setStatus('accepted', 'A');
+      await write('process/input/waivers/W-001.md', `Finding: ${T}:trace:test:src/a.test.ts\n\nThe owner accepts the parser test.\n`);
+      const o = await gate();
+      expect(o.result?.findings.find((x) => x.id === `${T}:trace:test:src/a.test.ts`)?.waivedBy).toBe('W-001');
+      expect(o.code).toBe(0);
+    });
+
+    it('LLR-052: a changed test file not in Tests is read; a deleted one is not', async () => {
+      await passingTask({ committed: { 'src/d.test.ts': "it('old', () => {});\n" }, change: { 'src/c.test.ts': "it('new helper', () => {});\n", 'src/d.test.ts': null } });
+      await setStatus('accepted', 'B');
+      await runTrace({ root: repo, task: T });
+      const file = await read(TRACE_FILE);
+      expect(file).toContain("- Test with no requirement: src/c.test.ts:1 'new helper' — not flagged derived");
+      expect(file).not.toContain('src/d.test.ts');
+    });
+
+    it('LLR-053 format cases at B: Start commit zzz → the check unknown, no nocode finding; with a readable untested LLR added, trace:<LLR> is still given and the check reads finding', async () => {
+      await passingTask();
+      await write(`${TASK}/status.md`, 'State: accepted\nLevel: B\nOwner: none\nStart commit: zzz\n\nLog:\n- proposed\n');
+      const t = await traceCheck();
+      expect(t).toMatchObject({ result: 'unknown', ids: [] });
+      expect(t.detail).toContain('start commit zzz is not a commit in this repository');
+      await runTrace({ root: repo, task: T });
+      const file = await read(TRACE_FILE);
+      expect(file).toContain('start commit zzz is not a commit in this repository');
+      expect(file).not.toContain('no code');
+      await write('process/output/llr/LLR-902.md', `Parent: HLR-000\nTask: ${T}\n\n# LLR-902\n`);
+      expect(await traceCheck()).toMatchObject({ result: 'finding', ids: [`${T}:trace:LLR-902`] });
+    });
+
+    it('LLR-051 correction (B-T-027-1 on D-2): an LLR file that cannot be read makes HLR-001 unknown, no trace:hlr; readable again → trace:hlr:HLR-001', async () => {
+      await passingTask();
+      await write(`${TASK}/task.md`, TASK_MD.replace('HLR: HLR-000', 'HLR: HLR-000 HLR-001'));
+      await setStatus('accepted', 'B');
+      await chmod(join(repo, 'process/output/llr/LLR-777.md'), 0o000);
+      try {
+        const t = await traceCheck();
+        expect(t.ids).toEqual([]);
+        expect(t.result).toBe('unknown');
+        expect(t.unknown).toContainEqual({ record: 'process/output/llr/LLR-777.md', key: '(file could not be read)' });
+      } finally { await chmod(join(repo, 'process/output/llr/LLR-777.md'), 0o644); }
+      expect((await traceCheck()).ids).toEqual([`${T}:trace:hlr:HLR-001`]);
+    });
+
+    it('LLR-051 P-1: at C the trace file is LLR-011\'s, byte for byte; an unreadable Level adds one line', async () => {
+      await passingTask();
+      const C_FILE = [
+        '# Trace — T-9 (level C: task → test)', '',
+        'Written by `asdlc trace`; rewritten at each run. A link is a fact: the test file names the requirement. It is not',
+        'proof that the test\'s assertions check it; the trace verifier judges that.', '',
+        '| Requirement | Test files naming it | Link |', '|---|---|---|',
+        '| T-9 (the task) | src/a.test.ts | linked |',
+        '| LLR-901 | src/a.test.ts | linked |', '',
+      ].join('\n');
+      await runTrace({ root: repo, task: T });
+      expect(await read(TRACE_FILE)).toBe(C_FILE);
+      await write(`${TASK}/status.md`, 'State: accepted\nLevel: Z\n');
+      await runTrace({ root: repo, task: T });
+      expect(await read(TRACE_FILE)).toBe(C_FILE.replace('(level C: task → test)\n\n', '(level C: task → test)\n\nLevel could not be read: the level-C links only\n\n'));
     });
   });
 });

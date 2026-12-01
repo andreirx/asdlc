@@ -61,13 +61,15 @@ export function importFactsOf(ts: typeof TS, sf: TS.SourceFile): ImportFact[] {
   return out;
 }
 
-/** Parses each text and returns its import facts, and the files whose parse reported syntax errors (D-3). */
-export async function parseSources(texts: ReadonlyMap<string, string>): Promise<{ imports: Map<string, ImportFact[]>; syntaxErrors: string[] }> {
+/**
+ * Parses each text with the TypeScript parser and names the files whose parse reported syntax errors (DDD-007 D-4):
+ * the one parse configuration `depgraph`, `impact` and `trace` share. `ts` is the loaded compiler module, for walking
+ * the trees; nothing is resolved and nothing is type-checked.
+ */
+export async function parseTypeScript(texts: ReadonlyMap<string, string>): Promise<{ ts: typeof TS; files: Map<string, TS.SourceFile>; syntaxErrors: string[] }> {
   const ts = await typescript();
   const files = new Map<string, TS.SourceFile>();
   for (const [path, text] of texts) files.set(path, ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, scriptKind(ts, path)));
-  const imports = new Map<string, ImportFact[]>();
-  for (const [path, sf] of files) imports.set(path, importFactsOf(ts, sf));
   // The public way to the parser's diagnostics: a program over the parsed files, no lib, no resolution, no type check.
   const host: TS.CompilerHost = {
     ...ts.createCompilerHost({}),
@@ -78,6 +80,14 @@ export async function parseSources(texts: ReadonlyMap<string, string>): Promise<
   };
   const program = ts.createProgram([...files.keys()], { noLib: true, noResolve: true, allowJs: true, jsx: ts.JsxEmit.Preserve, types: [] }, host);
   const syntaxErrors = [...files].filter(([, sf]) => program.getSyntacticDiagnostics(sf).length > 0).map(([path]) => path);
+  return { ts, files, syntaxErrors };
+}
+
+/** Parses each text and returns its import facts, and the files whose parse reported syntax errors (D-3). */
+export async function parseSources(texts: ReadonlyMap<string, string>): Promise<{ imports: Map<string, ImportFact[]>; syntaxErrors: string[] }> {
+  const { ts, files, syntaxErrors } = await parseTypeScript(texts);
+  const imports = new Map<string, ImportFact[]>();
+  for (const [path, sf] of files) imports.set(path, importFactsOf(ts, sf));
   return { imports, syntaxErrors };
 }
 

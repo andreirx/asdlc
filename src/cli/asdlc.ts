@@ -46,7 +46,8 @@ const USAGE = `Usage:
   asdlc gate --task <T-###> [--enforce] [--root <dir>]
         evaluates the task against its level; prints and writes process/verification/gate/<T>.md; never moves the task.
         Exit 0; with --enforce, 1 when a finding is not waived. A format problem is "unknown", never a failure.
-  asdlc trace --task <T-###> [--root <dir>]          task → test links (level C); writes process/verification/trace/<T>.md
+  asdlc trace --task <T-###> [--root <dir>]          task → test at C; HLR → LLR → code → test and derived items at B and A;
+        writes process/verification/trace/<T>.md
   asdlc impact --task <T-###> [--root <dir>]         the reviewer's impact set (facts, then lexmap hints); writes
         process/verification/trace/<T>-impact.md and prints it. Exit 0; 2 for a bad task id or no task record.
   asdlc level --task <T-###> [--root <dir>]          proposes the task's level from levels.md, failure modes and dependency reach,

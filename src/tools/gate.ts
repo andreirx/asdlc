@@ -11,12 +11,13 @@ import { execFile } from 'node:child_process';
 import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
-import { counts, enforcedExit, evaluateGate, renderGate, renderTrace, reportEvidencePaths, traceLinks, type GateFacts, type GateResult, type InputChange, type RecordText } from '../core/gate.js';
+import { counts, enforcedExit, evaluateGate, renderGate, reportEvidencePaths, traceFileOf, type GateFacts, type GateResult, type InputChange, type RecordText } from '../core/gate.js';
 import { impactFileOf } from '../core/impact.js';
 import { INPUT_DIR, isPlainName, notPlainName, OUTPUT_DIR, REVIEWS_DIR, taskDir, VERIFICATION_DIR } from '../core/layout.js';
 import { headerList, headerValue, readHeader } from '../core/record.js';
 import { currentCandidateOfTask } from './candidate.js';
 import { gatherLevelInput } from './level.js';
+import { gatherTraceDepth } from './trace.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -89,17 +90,20 @@ async function inputChanges(root: string, runs: readonly RecordText[], now: stri
   }
 }
 
-/** What the trace needs: task.md, the task's LLRs, the text of each file `Tests` lists (`undefined`: absent). */
-async function traceFacts(root: string, task: string): Promise<Pick<GateFacts, 'taskRecord' | 'llrs' | 'unassignedLlrs' | 'tests'>> {
+/**
+ * What the trace needs: task.md, the task's LLRs, the text of each file `Tests` lists (`undefined`: absent), and the LLR
+ * files that are listed and could not be read (`unreadableLlrs`, read only at B and A: B-T-027-1 on DDD-007 D-2).
+ */
+async function traceFacts(root: string, task: string): Promise<Pick<GateFacts, 'taskRecord' | 'llrs' | 'unassignedLlrs' | 'tests'> & { unreadableLlrs: string[] }> {
   const path = `${taskDir(task)}/task.md`;
   const taskText = await readIn(root, path);
   const taskHeader = taskText !== undefined ? readHeader(taskText) : undefined;
-  const all = await records(root, `${OUTPUT_DIR}/llr`, (n) => n.endsWith('.md') && n !== 'README.md');
+  const { read: all, unreadable: unreadableLlrs } = await readRecords(root, `${OUTPUT_DIR}/llr`, (n) => n.endsWith('.md') && n !== 'README.md');
   const llrs = all.filter((r) => headerList(readHeader(r.text), 'Task').includes(task));
   const unassignedLlrs = all.filter((r) => headerValue(readHeader(r.text), 'Task') === undefined);
   const tests = new Map<string, string | undefined>();
   for (const p of taskHeader ? headerList(taskHeader, 'Tests') : []) tests.set(p, await readIn(root, p));
-  return { taskRecord: taskText !== undefined ? { path, text: taskText } : undefined, llrs, unassignedLlrs, tests };
+  return { taskRecord: taskText !== undefined ? { path, text: taskText } : undefined, llrs, unassignedLlrs, tests, unreadableLlrs };
 }
 
 /** The facts of one task, read from the repository at `root`. The task id must be a plain name. */
@@ -107,7 +111,7 @@ export async function gatherFacts(root: string, task: string, now: string): Prom
   const dir = taskDir(task);
   const statusText = await readIn(root, `${dir}/status.md`);
   if (statusText === undefined) return undefined;
-  const { taskRecord, llrs, unassignedLlrs, tests } = await traceFacts(root, task);
+  const { taskRecord, llrs, unassignedLlrs, tests, unreadableLlrs } = await traceFacts(root, task);
   const taskHeader = taskRecord ? readHeader(taskRecord.text) : undefined;
 
   const filesKnown = taskHeader !== undefined && headerValue(taskHeader, 'Files') !== undefined;
@@ -140,6 +144,7 @@ export async function gatherFacts(root: string, task: string, now: string): Prom
     waivers: await records(root, `${INPUT_DIR}/waivers`, (n) => /^W-.*\.md$/.test(n)),
     level: await gatherLevelInput(root, task),
     assignments: await readIn(root, `${INPUT_DIR}/assignments.md`),
+    traceDepth: await gatherTraceDepth(root, statusText, [...tests.keys()], unreadableLlrs),
     impact: await readFile(join(root, impactFileOf(task)), 'utf-8').then(
       (text) => ({ path: impactFileOf(task), text }),
       (cause: { code?: unknown; message?: unknown }) => (['ENOENT', 'ENOTDIR'].includes(String(cause.code)) ? undefined : { path: impactFileOf(task), unreadable: String(cause.message ?? cause).split('\n')[0] ?? 'unknown error' })),
@@ -164,12 +169,15 @@ export async function runGate(args: { root: string; task: string; enforce: boole
   return { code: args.enforce ? enforcedExit(result) : 0, text: text + tail, result };
 }
 
-/** `asdlc trace --task <T>`: the level-C links (task → test), written to `process/verification/trace/<T>.md`. */
+/** `asdlc trace --task <T>`: the links at the task's level (LLR-011 at C; LLR-051 at B and A), written to `process/verification/trace/<T>.md`. */
 export async function runTrace(args: { root: string; task: string }): Promise<ToolOutcome> {
   if (!isPlainName(args.task)) return { code: 2, text: `trace: ${notPlainName('task id', args.task)}\n` };
   const dir = taskDir(args.task);
-  if ((await readIn(args.root, `${dir}/status.md`)) === undefined) return { code: 2, text: `trace: no task record at ${dir}/status.md\n` };
-  const text = renderTrace(args.task, traceLinks(await traceFacts(args.root, args.task)));
+  const statusText = await readIn(args.root, `${dir}/status.md`);
+  if (statusText === undefined) return { code: 2, text: `trace: no task record at ${dir}/status.md\n` };
+  const { unreadableLlrs, ...facts } = await traceFacts(args.root, args.task);
+  const traceDepth = await gatherTraceDepth(args.root, statusText, [...facts.tests.keys()], unreadableLlrs);
+  const text = traceFileOf({ task: args.task, status: { path: `${dir}/status.md`, text: statusText }, ...facts, traceDepth });
   const out = `${VERIFICATION_DIR}/trace/${args.task}.md`;
   await mkdir(join(args.root, VERIFICATION_DIR, 'trace'), { recursive: true });
   await writeFile(join(args.root, out), text, 'utf-8');

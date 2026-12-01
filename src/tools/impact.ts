@@ -57,8 +57,8 @@ export async function readInside(realRoot: string, root: string, rel: string, wi
   try { return { kind: 'text', text: await readFile(real, 'utf-8') }; } catch (cause) { return { kind: 'unreadable', reason: firstLine(cause) }; }
 }
 
-/** LLR-041: the changed files since `basis`, renames as a deletion and an addition, without the excluded folders. */
-async function changedFiles(root: string, basis: string): Promise<{ kind: 'known'; files: ChangedFile[] } | { kind: 'unknown'; reason: string }> {
+/** LLR-041: the changed files since `basis`, renames as a deletion and an addition, without the excluded folders. Also the trace's change (LLR-051, DDD-007 D-8). */
+export async function changedFiles(root: string, basis: string): Promise<{ kind: 'known'; files: ChangedFile[] } | { kind: 'unknown'; reason: string }> {
   let paths: string[];
   try {
     const tracked = await gitList(root, ['diff', '--name-only', '--no-renames', '-z', basis, '--', '.', ...IMPACT_EXCLUDED_DIRS.map((d) => `:(exclude)${d}`)]);

@@ -1,4 +1,4 @@
-State: reviewed
+State: accepted
 Level: C
 Owner: none
 Builder conversation: 19dd6113-6b14-4b6b-9006-297b6a98a76b
@@ -12,3 +12,4 @@ Log:
 - 2026-12-01 built → revise (run T-014-reviewer-1 through run-role, codex/gpt-6.1-sol: R-T-014-1, Result revise, two corrections, both inside LLR-026 and both taken whole by the manager: paths with spaces in the install commands; the T-006 limit names the missing level-B and level-A trace and coverage; first cycle)
 - 2026-12-01 revise → built (run T-014-builder-3 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-014-1; builder commit 3ba40f6; bookkeeper, then the re-review)
 - 2026-12-01 built → reviewed (run T-014-reviewer-2 through run-role, codex/gpt-6.1-sol, continued: R-T-014-2, Result approved for the candidate of builder run T-014-builder-3; bookkeeper, trace)
+- 2026-12-01 reviewed → accepted (DEC-014-merge-T-014.md, transcribed under DEC-012; no trace verification: no test file for a README, waiver W-025; three evidence findings stay counted until T-021, F-026)

@@ -8,3 +8,4 @@ Start commit: 7758593412c3908440663e9350732dc5d748ed8a
 Log:
 - 2026-12-01 proposed (manager session; cut from T-006; level B under DEC-002)
 - 2026-12-01 proposed → specified (run T-025-builder-1 through run-role, claude/claude-opus-5-5, purpose specify: LLR-041 to LLR-045, finding F-032, builder commit 0144f67; the manager's disposition of F-032 is in task.md; bookkeeper, then the req-verifier)
+- 2026-12-01 stays specified (run T-025-req-verifier-1 through run-role, codex/gpt-6.1-sol: V-req-T-025-1, Result findings — REQ-1 a test that cannot be read or resolved can drop out of the linked tests in silence (LLR-042); REQ-2 an impact file that names the candidate can still be stale, so it is recomputed at each reviewer launch (LLR-044); both taken whole; the builder corrects the LLRs, then the req-verifier again)

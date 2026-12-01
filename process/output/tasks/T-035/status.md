@@ -1,4 +1,4 @@
-State: verified
+State: accepted
 Level: B
 Owner: none
 Builder conversation: e835db4a-2294-445d-b021-9febdc613d2f
@@ -15,3 +15,4 @@ Log:
 - 2026-12-01 designed → built (run T-035-builder-3 through run-role, claude/claude-opus-5-5, purpose implement; builder commit 4a73de3; bookkeeper, then the reviewer)
 - 2026-12-01 built → reviewed (run T-035-reviewer-1 through run-role, codex/gpt-6.1-sol: R-T-035-1, Result approved for the candidate of builder run T-035-builder-3; Tests line added by the manager; bookkeeper, trace, then the trace-verifier)
 - 2026-12-01 reviewed → verified (run T-035-trace-verifier-1 through run-role: V-trace-T-035-1, Result verified for the current candidate)
+- 2026-12-01 verified → accepted (DEC-023-merge-T-035.md, transcribed under DEC-012; F-035 closed)

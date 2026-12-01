@@ -4,6 +4,7 @@ HLR: HLR-000
 Depends on: T-008
 Files: src/
 Must not change: process/input/
+Tests: src/tools/gate.test.ts
 
 Finding F-024. The gate's evidence reader takes a full path under `process/verification/outputs/` or a backticked
 bare `name.txt`. A report that names a stored output as `…/name.txt` (or `.../name.txt`) is reported as having no

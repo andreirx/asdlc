@@ -432,3 +432,9 @@ and what the next session must know.
 - **Rule 1 matches both ways.** A `Files` path and an `irreversible:` item match when either lies at or below the other
   (LLR-038, round 4): `Files: src/` is A when an item lies under `src/`. The template's `- (paths)` placeholder is not
   a path; without that, `Files: .` would be A in every fresh repository.
+
+2026-12-01 (T-024 design, DDD-003). What the next session must know before it builds:
+
+- **`level` reuses three private helpers by exporting them:** `normalize` of `core/depgraph` as `foldPath` (D-3),
+  a line-preserving fence reader in `core/record` under `withoutFences` (D-5), and `readInside` of `tools/impact` with an
+  optional `within` folder (D-6). Each keeps its old behavior; the tests named in DDD-003 "Preservation" are the check.

@@ -1,0 +1,85 @@
+# T-024 design probe — facts read on 2026-12-01T15:24Z, HEAD a48ec31
+
+## 1. Helpers the design reuses (grep -n)
+85:export function hasSourceExtension(path: string): boolean {
+90:export function isTestFile(path: string): boolean {
+99:export function graphModuleOf(file: string): string {
+104:function normalize(path: string): string | undefined {
+124:export function resolveRelative(fromFile: string, specifier: string, sourceFiles: ReadonlySet<string>): string | undefined {
+208:export function modulesNamedBy(path: AroundPath, modules: readonly string[]): string[] {
+31:export function failureModesFileOf(module: string): string | undefined {
+25:const firstLine = (cause: unknown): string => {
+37:const isAbsent = (cause: unknown): boolean => ['ENOENT', 'ENOTDIR'].includes(String((cause as { code?: unknown }).code));
+46:async function readInside(realRoot: string, root: string, rel: string): Promise<Read> {
+72:export const REVIEWER_EXCLUDED_DIRS = [`${OUTPUT_DIR}/sessions`, LOCAL_DIR] as const;
+73:export const REVIEWER_EXCLUDED = new RegExp(`^(${REVIEWER_EXCLUDED_DIRS.map((d) => d.replace(/[.\\]/g, '\\$&')).join('|')})/`);
+43:  for (const m of withoutFences(text).matchAll(filled)) {
+56:function withoutFences(text: string): string {
+92:export const textNamesId = (text: string, id: string): boolean => new RegExp(`(?<![\\w:/.-])${escRe(id)}(?![\\w:/-]|\\.\\w)`).test(text);
+235:export function approvesMerge(rules: string | undefined, task: string): boolean {
+244:const NOT_YET_BA = ['req-verifier record', 'coverage of changed lines', 'design note', 'challenge and rebuttal', 'config parity', 'failure modes', 'level against dependency reach'];
+484:  if (level === 'B' || level === 'A') for (const n of NOT_YET_BA) check(n, 'any', 'not evaluated', `level ${level} check, T-006`);
+
+## 2. Who imports core/impact and core/record (grep -rln, non-test)
+(eval):4: no matches found: --include=*.ts
+--
+(eval):4: no matches found: --include=*.ts
+
+## 3. Does core/impact import core/gate or anything that could import core/level? (grep -n import src/core/impact.ts)
+14:import { buildGraph, byString, graphModuleOf, hasSourceExtension, incompleteItemCount, isRelativeSpecifier, isTestFile, reachOf, resolveRelative, SCOPE, type DepGraph, type ImportFact, type SourceFacts } from './depgraph.js';
+15:import { INPUT_DIR, LOCAL_DIR, OUTPUT_DIR, VERIFICATION_DIR } from './layout.js';
+16:import { headerValue, readHeader, textNamesId } from './record.js';
+
+## 4. The gate's facts and the CLI cases (grep -n)
+62:  readonly status: RecordText;
+95:  readonly decisions: readonly RecordText[];
+101:  readonly impact?: RecordText | { readonly path: string; readonly unreadable: string } | undefined;
+78:    case 'init': {
+85:    case 'doctor': {
+90:    case 'orient': {
+100:    case 'run-role': {
+120:    case 'lock': {
+133:    case 'stop': {
+141:    case 'gate':
+142:    case 'trace': {
+149:    case 'impact': {
+158:    case 'depgraph': {
+
+## 5. depgraph module edges today (npm run -s asdlc -- depgraph | sed -n '/^src\/core$/,/reaches/p;/^src\/tools$/,/reaches/p')
+src/core
+  depends on: none
+  used by: src/adapters/activity, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+  reaches 13 of 14: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+src/tools
+  depends on: src/adapters/activity, src/adapters/lexmap, src/application/ports, src/core, src/core/lexmap
+  used by: src/cli
+  reaches 1 of 14: src/cli
+
+## 6. Gate tests that list check names (grep -n 'not evaluated' src/tools/gate.test.ts)
+101:      expect(o.result?.checks.filter((c) => c.result !== 'pass' && c.result !== 'not evaluated')).toEqual([]);
+111:    it('LLR-009, LLR-045: the impact-set check passes for the passing task (it was "not evaluated" before T-025); at level B the B/A checks are not evaluated, never findings', async () => {
+117:      expect(o.result?.checks.filter((c) => c.result === 'not evaluated').map((c) => c.name)).toEqual(expect.arrayContaining(['req-verifier record', 'config parity', 'failure modes']));
+752:    it('absence and staleness: no impact file or one naming another candidate → T-9:impact set; no approved review and level D → not evaluated', async () => {
+761:      expect(await impactCheck()).toMatchObject({ result: 'not evaluated', detail: 'no approved review for the current candidate' });
+764:      expect(await impactCheck()).toMatchObject({ result: 'not evaluated' });
+767:    it('format cases: a damaged header, an Items count that does not match, Items: unknown → unknown, no finding; a damaged review → not evaluated', async () => {
+784:      expect(await impactCheck()).toMatchObject({ result: 'not evaluated' });
+
+## 2 (again, the zsh glob of the first run quoted). Who imports core/impact and core/record (grep -rln, non-test)
+src/tools/impact.ts
+src/tools/orient.ts
+src/tools/run-role.ts
+src/tools/gate.ts
+src/core/gate.ts
+--
+src/tools/orient.ts
+src/tools/impact.ts
+src/tools/run-role.ts
+src/tools/lock.ts
+src/tools/gate.ts
+src/tools/stop.ts
+src/core/candidate.ts
+src/core/impact.ts
+src/core/gate.ts
+src/core/task.ts
+src/view/server.ts

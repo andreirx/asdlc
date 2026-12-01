@@ -83,3 +83,17 @@ that contains an irreversible item did not propose A. Corrections appended, date
 |---|---|---|---|---|---|
 | Facts the corrected rule's live line relies on | the commands named in each section of the file | facts recorded | both `levels.md` copies hold only `- (paths)` under `irreversible:`; no task's `Files` is `.`; so no live task matches rule 1 | EXECUTED | `process/verification/outputs/T-024/specify-r4-facts.txt` |
 | Suite, type check | `npm test`, `npm run typecheck` | — | not run: no code changed in this round | NOT RUN | — |
+
+## 2026-12-01 — design round (run T-024-builder-5, after V-req-T-024-3: requirements verified)
+
+Deliverable: `process/output/design/DDD-003-level.md`, seven decisions (D-1 placement in `core/level` + `tools/level`;
+D-2 the gate gets the input as `GateFacts.level` and decides through `core/level`; D-3 a new scope-path reader on the
+exported folding of `core/depgraph`, `modulesNamedBy` unchanged; D-4 file-level importers computed in `core/level`,
+`DepGraph` unchanged; D-5 one line-preserving fence reader in `core/record`; D-6 `readInside` of `tools/impact`
+exported with an optional `within` folder; D-7 the `level <T> = <L>` rule read in `core/level`). No code changed; the
+challenge and rebuttal come next.
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Call sites and helpers the decisions rely on | the commands named in each section of the file | facts recorded | `normalize` is private to `core/depgraph` (3 uses, all there); `failureModesFileOf` exists in `core/impact`, which imports no file that could import `core/level`; `withoutFences` is private to `core/record`; `readInside` is private to `tools/impact`; `src/core` and `src/tools` edges as listed; the gate's not-evaluated test names three B/A checks, not the placeholder | EXECUTED | `process/verification/outputs/T-024/design-probe.txt` |
+| Suite, type check | `npm test`, `npm run typecheck` | — | not run: no code changed in this round | NOT RUN | — |

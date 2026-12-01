@@ -1,5 +1,5 @@
 Task: T-009
-Status: open — proposed fix: T-020
+Status: closed 2026-12-01 — T-020 (LLR-025) accepted, DEC-011
 
 # The gate does not read an output named as `…/name.txt`, and reports the claim as unevidenced
 

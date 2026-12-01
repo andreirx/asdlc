@@ -1,0 +1,3 @@
+Rules: gate T-020 merge approved
+
+2026-12-01. Question: is T-020 (the gate reads an output named as `…/name.txt`; LLR-025) accepted on main? Considered: accept with one waiver; hold. Ruling: accepted (the owner, human-2026-12-01-11-29.txt: "Accept", in answer to the manager's question about T-020). Reason: review R-T-020-1 approved the candidate of builder run T-020-builder-2; trace verification V-trace-T-020-1 is verified; T-009's gate now counts no finding. The one gate finding of T-020 is a path quoted in the report from a test's expected text, not a claim about a stored file; waiver W-019. Level C under DEC-002, T-006 re-verifies at level B; maturity stays PROTOTYPE. Transcribed by the manager in the form of DEC-001.

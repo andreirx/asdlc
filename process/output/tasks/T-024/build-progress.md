@@ -69,3 +69,17 @@ The owner ruled both open points: failure modes open with headings (DEC-020), an
 |---|---|---|---|---|---|
 | Facts the corrections rely on | the commands named in each section of the file | facts recorded | rule 3 reads "(it touches two modules or more, or another module uses a touched module)"; the README and PROCESS.md §2 state the heading form; DEC-020 "headings", DEC-021 "dependents"; no failure-modes file but the README | EXECUTED | `process/verification/outputs/T-024/specify-r3-facts.txt` |
 | Suite, type check | `npm test`, `npm run typecheck` | — | not run: no code changed in this round | NOT RUN | — |
+
+## 2026-12-01 — specify round 4 (run T-024-builder-4, after V-req-T-024-2)
+
+V-req-T-024-2 passed LLR-036, LLR-037, LLR-039 and LLR-040 and gave one finding, REQ-6, on LLR-038: a directory scope
+that contains an irreversible item did not propose A. Corrections appended, dated; no code changed.
+
+| Finding | Correction | Rule that closes the class |
+|---|---|---|
+| REQ-6 | LLR-038: rule 1 matches when the scope path and the item overlap either way (equal, below, or containing), by path components; a directory with no source file still matches; a parenthesised list item (the template's `- (paths)`) is not read as a path. LLR-039 and LLR-040: acceptance lines for the command and the gate on the corrected proposal | rule 1 is a path rule over what the task may change: a path and an item match when either lies at or below the other |
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| Facts the corrected rule's live line relies on | the commands named in each section of the file | facts recorded | both `levels.md` copies hold only `- (paths)` under `irreversible:`; no task's `Files` is `.`; so no live task matches rule 1 | EXECUTED | `process/verification/outputs/T-024/specify-r4-facts.txt` |
+| Suite, type check | `npm test`, `npm run typecheck` | — | not run: no code changed in this round | NOT RUN | — |

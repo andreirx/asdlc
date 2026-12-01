@@ -1,0 +1,23 @@
+# T-024 specify round 4 — facts read on 2026-12-01T15:20Z, HEAD 5f3e0c6
+
+## 1. The irreversible list of process/input/levels.md (sed -n '/^irreversible:/,/^$/p')
+irreversible:
+  - (paths)
+
+## 2. The same in template/process/input/levels.md
+irreversible:
+  - (paths)
+
+## 3. Every task's Files (grep -h '^Files:' process/output/tasks/T-*/task.md | sort | uniq -c)
+   1 Files: process/output/sessions/
+   1 Files: process/output/tasks/T-012/drafts/
+   1 Files: process/prompts/roles/manager.md template/process/prompts/roles/manager.md
+   1 Files: README.md
+  22 Files: src/
+   1 Files: src/ package.json package-lock.json
+   2 Files: src/, process/, template/
+   1 Files: src/, process/PROCESS.md, template/process/PROCESS.md, template/process/prompts/roles/manager.md
+   2 Files: src/, template/
+   1 Files: src/, template/, process/prompts/
+   1 Files: template/, process/, AGENTS.md, docs/VISION.md, README.md
+   1 Files: template/AGENTS.md template/process/tools/README.md process/tools/README.md

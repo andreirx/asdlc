@@ -426,3 +426,9 @@ and what the next session must know.
   owner approves an entry form (F-031)" no longer applies: DEC-020 gives the form (a failure mode opens with `##` or
   deeper). A nested heading opens a section of its own; one without a `Severity` line makes the result "at least" and
   is named in the output.
+
+2026-12-01 (T-024 specify round 4, after V-req-T-024-2). What the next session must know before it builds:
+
+- **Rule 1 matches both ways.** A `Files` path and an `irreversible:` item match when either lies at or below the other
+  (LLR-038, round 4): `Files: src/` is A when an item lies under `src/`. The template's `- (paths)` placeholder is not
+  a path; without that, `Files: .` would be A in every fresh repository.

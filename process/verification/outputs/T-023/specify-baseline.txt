@@ -1,0 +1,107 @@
+# T-023 specify baseline — taken 2026-12-01T12:56Z at af0b6ad (working tree; src/ unchanged from HEAD)
+# Independent of any depgraph code: shell + grep. Single-line import/export specifiers only.
+
+## 1. Directories under src/ holding a non-test .ts file (git ls-files --cached --others --exclude-standard)
+   1 .
+   2 src/adapters/activity
+   1 src/adapters/clock
+   2 src/adapters/filesystem
+   1 src/adapters/lexmap
+   2 src/adapters/providers/antigravity
+   2 src/adapters/providers/claude-code
+   2 src/adapters/providers/codex
+   2 src/adapters/providers/copilot
+   4 src/application/ports
+   5 src/cli
+  11 src/core
+   4 src/core/lexmap
+   8 src/tools
+   1 src/view
+
+## 2. @module tags in src (the code's own module names, relative to src/)
+   2 @module adapters/activity
+   1 @module adapters/clock
+   2 @module adapters/filesystem
+   1 @module adapters/lexmap
+   2 @module adapters/providers/antigravity
+   2 @module adapters/providers/claude-code
+   2 @module adapters/providers/codex
+   2 @module adapters/providers/copilot
+   4 @module application/ports
+   5 @module cli
+  11 @module core
+   4 @module core/lexmap
+   8 @module tools
+   1 @module view
+
+## 3. Relative-import edges between those directories (non-test files; self edges dropped)
+src/adapters/activity -> src/application/ports
+src/adapters/activity -> src/core
+src/adapters/clock -> src/application/ports
+src/adapters/filesystem -> src/application/ports
+src/adapters/lexmap -> src/adapters/activity
+src/adapters/lexmap -> src/core
+src/adapters/lexmap -> src/core/lexmap
+src/adapters/providers/antigravity -> src/adapters/activity
+src/adapters/providers/antigravity -> src/application/ports
+src/adapters/providers/antigravity -> src/core
+src/adapters/providers/claude-code -> src/adapters/activity
+src/adapters/providers/claude-code -> src/application/ports
+src/adapters/providers/claude-code -> src/core
+src/adapters/providers/codex -> src/adapters/activity
+src/adapters/providers/codex -> src/application/ports
+src/adapters/providers/codex -> src/core
+src/adapters/providers/copilot -> src/adapters/activity
+src/adapters/providers/copilot -> src/application/ports
+src/adapters/providers/copilot -> src/core
+src/application/ports -> src/core
+src/cli -> src/adapters/clock
+src/cli -> src/adapters/filesystem
+src/cli -> src/adapters/lexmap
+src/cli -> src/adapters/providers/antigravity
+src/cli -> src/adapters/providers/claude-code
+src/cli -> src/adapters/providers/codex
+src/cli -> src/adapters/providers/copilot
+src/cli -> src/application/ports
+src/cli -> src/core
+src/cli -> src/core/lexmap
+src/cli -> src/tools
+src/cli -> src/view
+src/core/lexmap -> src/core
+src/tools -> src/adapters/activity
+src/tools -> src/application/ports
+src/tools -> src/core
+src/view -> src/adapters/lexmap
+src/view -> src/core
+src/view -> src/core/lexmap
+
+## 4. Non-relative specifiers other than node: built-ins (non-test files)
+   3 from '${sessionId}'
+
+## 5. Dynamic import( / require( in non-test files
+src/tools/test-fixtures.ts:56:const fs = require('node:fs');
+src/tools/test-fixtures.ts:57:const path = require('node:path');
+
+## 6. orient's module rule today (src/tools/orient.ts)
+103:export function moduleOf(path: string): string {
+104-  const i = path.indexOf('/');
+105-  return i < 0 ? path.replace(/\.[^.]+$/, '') : path.slice(0, i);
+106-}
+201:      case 'depslice': missing.push({ selector: word, note: 'tools/depgraph not built yet (T-006)' }); break;
+
+## 7. Reach computed from §3 (transitive dependents; python3 closure over the 39 edges above; module '.' from §1)
+.: used by 0; reaches 0 of 14: 
+src/adapters/activity: used by 6; reaches 8 of 14: src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/cli, src/tools, src/view
+src/adapters/clock: used by 1; reaches 1 of 14: src/cli
+src/adapters/filesystem: used by 1; reaches 1 of 14: src/cli
+src/adapters/lexmap: used by 2; reaches 2 of 14: src/cli, src/view
+src/adapters/providers/antigravity: used by 1; reaches 1 of 14: src/cli
+src/adapters/providers/claude-code: used by 1; reaches 1 of 14: src/cli
+src/adapters/providers/codex: used by 1; reaches 1 of 14: src/cli
+src/adapters/providers/copilot: used by 1; reaches 1 of 14: src/cli
+src/application/ports: used by 9; reaches 11 of 14: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/cli, src/tools, src/view
+src/cli: used by 0; reaches 0 of 14: 
+src/core: used by 11; reaches 13 of 14: src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core/lexmap, src/tools, src/view
+src/core/lexmap: used by 3; reaches 3 of 14: src/adapters/lexmap, src/cli, src/view
+src/tools: used by 1; reaches 1 of 14: src/cli
+src/view: used by 1; reaches 1 of 14: src/cli

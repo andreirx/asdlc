@@ -45,3 +45,9 @@ req-verifier runs again.
 Four requirements pass. One finding, taken: REQ-6, a directory scope that contains an irreversible path proposes A
 (LLR-038 matched only a scope equal to or below the item). Requirements scope frozen: the next verification confirms
 this one and gives its result.
+
+## 2026-12-01 — the manager: the design after challenge and rebuttal
+
+C-T-024-1 agrees with six decisions and challenges one point of D-2; B-T-024-1 concedes it: the level input in the
+gate's facts is required, and a failed read is an explicit fact. The builder implements DDD-003 with that correction
+and appends it to DDD-003 as a dated entry. The human approval of the design is not asked now (DEC-012).

@@ -502,3 +502,12 @@ and what the next session must know.
   exclusions. The item is printed only when the change is not empty, so at least one `Files` path is in the list.
 - **`:(literal)` is `inFilesScope` except for case.** On macOS (`core.ignorecase=true`), `ls-files --others` lists a
   wrongly cased `Files` path; `git diff` does not (`process/verification/outputs/T-036/specify-baseline.txt` §4).
+
+2026-12-01 (T-036 design, DDD-005). What the next session must know before it builds:
+
+- **Two "outside the repository" rules are in `tools/orient`.** `within` (text prefix, refuses the root itself) guards
+  file reads. `inside` from `tools/depgraph` (by components) decides which `Files` paths go into the `diff` commands
+  (D-2). Do not swap them: `within` would call `Files: .` outside.
+- **The tests read the change through the item's commands** (D-4). The helpers `diffOf` and `reviewerDiff` run the
+  two printed lines with `sh -c`. A change to the item's line prefixes (`git -c core.quotePath=false diff ` /
+  `ls-files `) needs the same change in both helpers.

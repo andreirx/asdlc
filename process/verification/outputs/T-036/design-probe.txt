@@ -1,0 +1,50 @@
+# T-036 design probe — 2026-12-01T16:47:06Z, HEAD 1fef75902da3b3a91b76af5f11ead6c49b30826e; temporary repository removed after
+
+## Files: src/a.ts
+$ git -c core.quotePath=false diff --no-color --no-ext-diff 52026de30124466aa1236603c1a4c15b2996ec40 -- ':(literal)src/a.ts' ':(exclude)process/output/sessions' ':(exclude)process/.local' ':(exclude,glob)process/output/tasks/*/status.md'
+  exit=0
+  tracked: src/a.ts
+$ git -c core.quotePath=false ls-files --others --exclude-standard -- ':(literal)src/a.ts' ':(exclude)process/output/sessions' ':(exclude)process/.local' ':(exclude,glob)process/output/tasks/*/status.md'
+  exit=0
+
+## Files: src/
+$ git -c core.quotePath=false diff --no-color --no-ext-diff 52026de30124466aa1236603c1a4c15b2996ec40 -- ':(literal)src/' ':(exclude)process/output/sessions' ':(exclude)process/.local' ':(exclude,glob)process/output/tasks/*/status.md'
+  exit=0
+  tracked: src/a.ts
+  tracked: src/b.ts
+  tracked: src/it's.ts
+$ git -c core.quotePath=false ls-files --others --exclude-standard -- ':(literal)src/' ':(exclude)process/output/sessions' ':(exclude)process/.local' ':(exclude,glob)process/output/tasks/*/status.md'
+  exit=0
+  untracked: src/a.ts.bak
+  untracked: src/new.ts
+
+## no Files (whole repository)
+$ git -c core.quotePath=false diff --no-color --no-ext-diff 52026de30124466aa1236603c1a4c15b2996ec40 -- '.' ':(exclude)process/output/sessions' ':(exclude)process/.local' ':(exclude,glob)process/output/tasks/*/status.md'
+  exit=0
+  tracked: docs/x.md
+  tracked: src/a.ts
+  tracked: src/b.ts
+  tracked: src/it's.ts
+$ git -c core.quotePath=false ls-files --others --exclude-standard -- '.' ':(exclude)process/output/sessions' ':(exclude)process/.local' ':(exclude,glob)process/output/tasks/*/status.md'
+  exit=0
+  untracked: src/a.ts.bak
+  untracked: src/new.ts
+
+## Files: src/*.ts (literal: the file of that name only)
+$ git -c core.quotePath=false diff --no-color --no-ext-diff 52026de30124466aa1236603c1a4c15b2996ec40 -- ':(literal)src/*.ts' ':(exclude)process/output/sessions' ':(exclude)process/.local' ':(exclude,glob)process/output/tasks/*/status.md'
+  exit=0
+$ git -c core.quotePath=false ls-files --others --exclude-standard -- ':(literal)src/*.ts' ':(exclude)process/output/sessions' ':(exclude)process/.local' ':(exclude,glob)process/output/tasks/*/status.md'
+  exit=0
+
+## Files: src/it's.ts (quoting)
+$ git -c core.quotePath=false diff --no-color --no-ext-diff 52026de30124466aa1236603c1a4c15b2996ec40 -- ':(literal)src/it'\''s.ts' ':(exclude)process/output/sessions' ':(exclude)process/.local' ':(exclude,glob)process/output/tasks/*/status.md'
+  exit=0
+  tracked: src/it's.ts
+$ git -c core.quotePath=false ls-files --others --exclude-standard -- ':(literal)src/it'\''s.ts' ':(exclude)process/output/sessions' ':(exclude)process/.local' ':(exclude,glob)process/output/tasks/*/status.md'
+  exit=0
+
+## Files: process/output/tasks/ (status.md excluded)
+$ git -c core.quotePath=false diff --no-color --no-ext-diff 52026de30124466aa1236603c1a4c15b2996ec40 -- ':(literal)process/output/tasks/' ':(exclude)process/output/sessions' ':(exclude)process/.local' ':(exclude,glob)process/output/tasks/*/status.md'
+  exit=0
+$ git -c core.quotePath=false ls-files --others --exclude-standard -- ':(literal)process/output/tasks/' ':(exclude)process/output/sessions' ':(exclude)process/.local' ':(exclude,glob)process/output/tasks/*/status.md'
+  exit=0

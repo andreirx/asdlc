@@ -49,3 +49,27 @@ for it. The text above the correction is unchanged (append-only).
 
 No source, test or prompt was changed. No check was run: the correction changes no measured fact (NOT RUN, nothing
 to measure). The evidence cited is unchanged: `process/verification/outputs/T-036/specify-baseline.txt` §4.
+
+## Round 3, design (run T-036-builder-3), 2026-12-01, after V-req-T-036-2 (verified)
+
+Baseline: HEAD 1fef759. Already in the working tree before this run, not this run's work:
+`process/output/tasks/T-036/runs/T-036-builder-3.md` (untracked, written by run-role).
+
+Deliverable: `process/output/design/DDD-005-diff-as-commands.md`, with decisions D-1 to D-6:
+- D-1: the item text is built by a local function in `orient.ts`.
+- D-2: outside the repository is decided by `inside` from `tools/depgraph`.
+- D-3: every pathspec is single-quoted.
+- D-4: the tests' helpers read the change through the commands, so LLR-046's assertions run unchanged.
+- D-5: the outside-path notice is given only with the item.
+- D-6: the exact words of `packs.md` and `reviewer.md`.
+
+The note also has the table of every test expectation that changes, with its reason. No source, test or prompt was
+changed.
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| The planned command lines give LLR-046's paths | the lines of LLR-047, built for six `Files` forms on LLR-046's fixture, run with `sh -c` in a temporary repository | `src/a.ts`; under `src/`; the whole repository without the session summary; nothing for `src/*.ts` (literal); `src/it's.ts` (quoting); no `status.md` | as expected; every command exit 0 | EXECUTED | `process/verification/outputs/T-036/design-probe.txt` |
+| Cited test lines | `sed -n` on the two test files | the lines DDD-005 names | as named | EXECUTED | (inspection; the lines are quoted in DDD-005) |
+
+The probe's temporary repository (`/tmp/T-036-design.*`) was removed. The test suite was not run: no code changed
+(NOT RUN).

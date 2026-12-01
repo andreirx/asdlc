@@ -64,6 +64,6 @@ input they could not read is listed as an unknown entry, whatever the result of 
 
 | Check | Command | Expected | Actual | Label | Output |
 |---|---|---|---|---|---|
-| The code already selects the deciding review first | `grep -n "const judged" -A22 src/core/gate.ts` | `judged` returns the newest record for the current candidate only when its result is the success word | as expected (lines 369–389 at HEAD 850b318): an older approval is skipped once a newer record decides | OBSERVED | inspection of source, quoted here; no stored output |
+| The code already selects the deciding review first | `grep -n "const judged" -A22 src/core/gate.ts` | `judged` returns the newest record for the current candidate only when its result is the success word | as expected (lines 369–389 at HEAD 850b318): an older approval is skipped once a newer record decides | EXECUTED | `process/verification/outputs/T-026/specify-r2-judged.txt` |
 
 No source, test or prompt was changed. The test suite was not run: no code changed (NOT RUN, nothing to test).

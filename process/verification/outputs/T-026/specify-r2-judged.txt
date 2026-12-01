@@ -1,0 +1,28 @@
+# T-026 specify round 2 — HEAD 2a6d7d59cf5f4ada7315006ef6f91bdcae48056e
+
+Command: grep -n "const judged" -A22 src/core/gate.ts; grep -n "else if (!approved)" src/core/gate.ts
+
+369:  const judged = (records: readonly RecordText[], success: string, known: readonly string[], name: string, target: State): RecordText | undefined => {
+370-    if (f.currentCandidate === undefined) { check(name, target, 'unknown', `the current candidate is unknown: ${candidateUnknownWhy}`); return undefined; }
+371-    let decider: { r: RecordText; word: string | undefined } | undefined;
+372-    for (const r of [...records].sort((a, b) => recordNumber(b.path) - recordNumber(a.path))) {
+373-      const h = head(r);
+374-      const cand = headerValue(h, 'Candidate');
+375-      if (cand !== undefined && cand !== f.currentCandidate) { stale.push(`${r.path} (names ${cand})`); continue; }
+376-      if (decider !== undefined) continue; // an older record: superseded by the newest
+377-      const word = resultWord(headerValue(h, 'Result'));
+378-      if (cand === undefined) unknown.push({ record: r.path, key: 'Candidate' });
+379-      if (word === undefined || !known.includes(word)) unknown.push({ record: r.path, key: 'Result' });
+380-      decider = { r, word: cand === undefined || word === undefined || !known.includes(word) ? undefined : word };
+381-    }
+382-    if (decider && decider.word === success) { check(name, target, 'pass', `${decider.r.path}: Result ${success}, current candidate, newest`); return decider.r; }
+383-    if (decider && decider.word === undefined) { check(name, target, 'unknown', `${decider.r.path}, the newest, has no readable Result or Candidate`); return undefined; }
+384-    const why = decider ? `the newest for the current candidate, ${decider.r.path}, reads ${decider.word}` : 'none for the current candidate';
+385-    if (has(target)) { find(`${target}:${name}`, target, `state ${state} without a ${name} record with Result ${success} for the current candidate (${why})`); check(name, target, 'finding', why); }
+386-    else check(name, target, 'pending', why);
+387-    return undefined;
+388-  };
+389-  const approved = judged(f.reviews, 'approved', ['approved', 'revise', 'escalate'], 'review', 'reviewed');
+390-
+391-  /**
+444:  else if (!approved) check('independence', 'reviewed', 'not evaluated', 'no approved review for the current candidate');

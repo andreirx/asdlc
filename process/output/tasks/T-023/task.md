@@ -31,3 +31,12 @@ option: a specifier is literal only when it is a plain string literal, in all fi
 reported with file and line and counts as incomplete. The builder implements DDD-001 with that correction, and
 appends it to DDD-001 as a dated entry. The human approval of the design is not asked now (DEC-012); it is in the
 list for the end of the bootstrap.
+
+## 2026-12-01 — the manager: disposition of R-T-023-1
+
+Six required changes, each reproduced or shown in the source by the reviewer, each inside LLR-031 to LLR-035 or the
+existing restart rule (LLR-008). All six are taken whole: (1) no read of a file whose target is outside the
+repository; (2) a root that is not the repository root is reported, not graphed; (3) `../pkg/` resolves to the
+directory, and `--around` normalizes its paths; (4) the count labeled "read" is the files read; (5) the restart
+exception for the dependency slice is for the builder only and the notice says what was compared; (6) the scope text
+and the path messages are also on the early returns. First cycle. Nothing beyond these six.

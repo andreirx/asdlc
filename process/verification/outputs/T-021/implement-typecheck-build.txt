@@ -1,0 +1,12 @@
+$ npm run typecheck
+
+> asdlc@0.1.0 typecheck
+> tsc --noEmit
+
+exit 0
+$ npm run build
+
+> asdlc@0.1.0 build
+> tsc
+
+exit 0

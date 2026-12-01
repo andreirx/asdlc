@@ -236,6 +236,150 @@ describe('gate (T-004)', () => {
     });
   });
 
+  describe('LLR-028, LLR-029: a claim is read in its whole list item or paragraph; `outputs/<T>/name.txt` is read', () => {
+    // T-014's report, lines 35-50 (item 1), copied unchanged.
+    const T014_ITEM_1 = [
+      "1. Install, end to end. EXECUTED. `bash <script> <repo>` (script in a temporary `T-014-script-*` folder, deleted),",
+      "   which clones the repository at the implementing commit into a temporary `T-014-install-*` root, runs `npm ci`,",
+      "   `npm run build`, the README's alias line, `asdlc` with no arguments, `asdlc init <target>` and",
+      "   `asdlc doctor <target>` on a fresh `git init` target, then `init` again after changing the target's `AGENTS.md`.",
+      "   Expected: each step exit 0; `init` reports the installed tree; `doctor` reports, gaps for the unfilled inputs,",
+      "   exit 0; the second `init` keeps the owner's files. Actual: clone, `npm ci`, `npm run build` exit 0; `init`",
+      "   installed 38 files, exit 0; `doctor` 10 ok, 4 gaps (hlr, conception.md, assignments.md, procedure.md still the",
+      "   skeleton), \"4 gaps — reported, nothing stops.\", exit 0; second `init`: refreshed 26, kept 11 (AGENTS.md,",
+      "   docs/VISION.md, process/input/…), the added line still in AGENTS.md. PASS. One substitution, stated in the output:",
+      "   the clone source is the local repository, not github.com (the commit is not pushed).",
+      "   Also in the same output, the mode parts' commands in the target: `orient` exit 0, `lock status` exit 0",
+      "   (\"free\"), `run-role --dry-run` exit 0 (\"Not launched … no task record\"), `gate` and `trace` exit 2 with",
+      "   \"no task record\" — expected, the fresh target has no task. Temporary root deleted (last line of the output).",
+      "   Evidence: `process/verification/outputs/T-014/install-end-to-end.txt`.",
+      "   A first run of the same steps under zsh did not capture the exit codes of piped steps (`PIPESTATUS` is bash);",
+      "   it was replaced by this bash run, not kept as evidence.",
+    ];
+    // T-014's report, lines 51-54 (item 2), copied unchanged.
+    const T014_ITEM_2 = [
+      "2. Commands. EXECUTED (grep of README.md against the usage text). Every `asdlc <command>` in the README (init,",
+      "   doctor, orient, run-role, gate, trace, stop, lock take, lock status) and every flag (--force, --fresh, --owner,",
+      "   --purpose, --role, --run, --task) is in the usage text. One match, \"asdlc gives a repository\", is the opening",
+      "   sentence, not a command. PASS. Evidence: `outputs/T-014/usage.txt`, `outputs/T-014/commands-in-usage.txt`.",
+    ];
+    // T-014's report, line 60, copied unchanged.
+    const T014_LINE_60 = [
+      "4. Limits. EXECUTED (task states) + INSPECTION. `outputs/T-014/limits-task-states.txt` lists every task with its",
+    ];
+    // T-005's report, lines 58-60, copied unchanged.
+    const T005_PARAGRAPH = [
+      "Correction, 2026-12-01 (same run): the line above is wrong about the baseline. The baseline file's widest line is 239",
+      "characters (a table row); its prose lines reach 118. The new section's lines reach 121 (lines 33 and 34). EXECUTED,",
+      "`process/verification/outputs/T-005/implement-line-width.txt`.",
+    ];
+    const OUT_014 = (name: string): string => `process/verification/outputs/T-014/${name}`;
+    /** The fixture report, then a blank line, then `lines`; returns the report's line number of `lines[at]`. */
+    const withBlock = async (lines: string[], at = 0): Promise<number> => {
+      await write(`${TASK}/build-progress.md`, `${REPORT}\n${lines.join('\n')}\n`);
+      return REPORT.split('\n').length + 1 + at;
+    };
+    const evidenceOf = async (): Promise<{ check: string | undefined; lineFindings: { id: string; text: string }[] }> => {
+      const o = await gate();
+      return { check: o.result?.checks.find((c) => c.name === 'evidence')?.result, lineFindings: (o.result?.findings ?? []).filter((f) => f.id.startsWith(`${T}:evidence:line-`)) };
+    };
+
+    it('LLR-028: T-014 item 1, the output on the item\'s 14th line, stored: the evidence check passes', async () => {
+      await passingTask();
+      await write(OUT_014('install-end-to-end.txt'), 'exit 0\n');
+      await withBlock(T014_ITEM_1);
+      expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+    });
+
+    it('LLR-028: T-005 lines 58-60, the output on the paragraph\'s next line, stored: the evidence check passes', async () => {
+      await passingTask();
+      await write('process/verification/outputs/T-005/implement-line-width.txt', '121\n');
+      await withBlock(T005_PARAGRAPH);
+      expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+    });
+
+    it('LLR-028: T-014 item 1 with its output not stored: one finding, on the line of the word, naming the path', async () => {
+      await passingTask();
+      const n = await withBlock(T014_ITEM_1);
+      const e = await evidenceOf();
+      expect(e.check).toBe('finding');
+      expect(e.lineFindings.map((f) => f.id)).toEqual([`${T}:evidence:line-${n}`]);
+      expect(e.lineFindings[0]!.text).toContain(`(named: ${OUT_014('install-end-to-end.txt')})`);
+      expect(e.lineFindings[0]!.text).toContain('1. Install, end to end. EXECUTED.');
+    });
+
+    it.each([
+      ['two list items at the same indentation', ['1. Alpha. EXECUTED, no output named here.', '   Still alpha.', '2. Beta. INSPECTION, `test.txt`.']],
+      ['two paragraphs', ['Alpha. EXECUTED, no output named here.', 'Still alpha.', '', 'Beta. INSPECTION, `test.txt`.']],
+      ['two table rows', ['| Alpha | x | ok | ok | EXECUTED | none |', '| Beta | x | ok | ok | INSPECTION | `test.txt` |']],
+      ['an item, then a heading', ['- Alpha. EXECUTED, no output named here.', '## Beta `test.txt`']],
+      ['a paragraph, then a table row', ['Alpha. EXECUTED, no output named here.', '| Beta | `test.txt` |']],
+      ['a sub-item, then its parent\'s next item', ['1. Parent.', '   - Alpha. EXECUTED, no output named here.', '2. Beta. INSPECTION, `test.txt`.']],
+    ])('LLR-028 counterexample, %s: the next block\'s stored output does not evidence the first', async (_name, lines) => {
+      await passingTask();
+      const at = lines.findIndex((l) => l.includes('EXECUTED'));
+      const n = await withBlock(lines, at);
+      const e = await evidenceOf();
+      expect(e.lineFindings.map((f) => f.id)).toEqual([`${T}:evidence:line-${n}`]);
+      expect(e.lineFindings[0]!.text).not.toContain('named:');
+    });
+
+    it.each([
+      ['in a sub-item (greater indentation)', ['1. Gamma. EXECUTED.', '   - detail: `test.txt`', '   more of the item.']],
+      ['on the item\'s first line, before the word', ['1. Gamma, `test.txt`:', '   the run was EXECUTED.']],
+      ['on a paragraph\'s first line, before the word', ['Gamma, `test.txt`:', 'the run was EXECUTED.']],
+      ['in an indented paragraph', ['  Gamma. EXECUTED.', '  Output: `test.txt`.']],
+    ])('LLR-028: the stored output %s evidences the claim', async (_name, lines) => {
+      await passingTask();
+      await withBlock(lines);
+      expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+    });
+
+    it('LLR-029: T-014 line 60, `outputs/T-014/limits-task-states.txt` stored: the evidence check passes', async () => {
+      await passingTask();
+      await write(OUT_014('limits-task-states.txt'), 'T-001 accepted\n');
+      await withBlock(T014_LINE_60);
+      expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+    });
+
+    it('LLR-028 and LLR-029: T-014 item 2, `outputs/T-014/usage.txt` stored, named three lines below the word: passes', async () => {
+      await passingTask();
+      await write(OUT_014('usage.txt'), 'usage\n');
+      await withBlock(T014_ITEM_2);
+      expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+    });
+
+    it('LLR-029: T-014 line 60 with the file not stored: one finding that names the path', async () => {
+      await passingTask();
+      const n = await withBlock(T014_LINE_60);
+      const e = await evidenceOf();
+      expect(e.check).toBe('finding');
+      expect(e.lineFindings.map((f) => f.id)).toEqual([`${T}:evidence:line-${n}`]);
+      expect(e.lineFindings[0]!.text).toContain(`(named: ${OUT_014('limits-task-states.txt')})`);
+    });
+
+    it('LLR-029: the folder is read as written: `outputs/T-9/test.txt` names this task\'s stored output', async () => {
+      await passingTask();
+      await withBlock([`Delta. EXECUTED, \`outputs/${T}/test.txt\`.`]);
+      expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+    });
+
+    it.each([
+      ['a folder below the task\'s', '`outputs/T-014/sub/limits-task-states.txt`'],
+      ['another extension', '`outputs/T-014/limits-task-states.sh`'],
+      ['no backticks', 'outputs/T-014/limits-task-states.txt'],
+    ])('LLR-029: a form that is not read (%s) names nothing, though the file is stored', async (_name, span) => {
+      await passingTask();
+      await write(OUT_014('limits-task-states.txt'), 'x\n');
+      await write(OUT_014('sub/limits-task-states.txt'), 'x\n');
+      await write(OUT_014('limits-task-states.sh'), 'x\n');
+      const n = await withBlock([`Epsilon. EXECUTED, ${span}.`]);
+      const e = await evidenceOf();
+      expect(e.lineFindings.map((f) => f.id)).toEqual([`${T}:evidence:line-${n}`]);
+      expect(e.lineFindings[0]!.text).not.toContain('named:');
+    });
+  });
+
   describe('LLR-014: the four format cases fail nothing', () => {
     const reviewCases: [string, (c: string) => string, boolean][] = [
       ['(a) keys in another order and case', (c) => `candidate: ${c}\nREVIEWER: codex/m\nresult: Approved\n\nApproved.\n`, true],

@@ -288,3 +288,14 @@ and what the next session must know.
   `name.txt`, bare or after exactly `…/` or `.../`, as `outputs/<T>/name.txt` (LLR-025). A new short form goes into that
   pattern, so the tool's existence lookup (`reportEvidencePaths`) and the line check (`lineEvidence`) stay one reader.
   A folder after the prefix (`…/sub/name.txt`) and other extensions are not read.
+
+2026-12-01 (T-021, a claim's block, `outputs/<T>/name.txt`). What the code does not say:
+
+- **A claim is read in its block, not its line (LLR-028).** `claimBlock` (`core/gate`, not exported) gives the block
+  of the line with the word: a table row or a heading alone, else its list item or paragraph (sub-items included).
+  A table row never borrows a neighbour's output. Two claims in one block share its outputs; that is accepted.
+- **`outputs/<folder>/name.txt` is the third short form, in `BARE_TXT`.** Its folder is read as written (it may be
+  another task's); the other two short forms read under the gated task's folder. The T-020 line above still holds:
+  one pattern for every short form.
+- **The gate matches the word, not a claim.** A report that writes the word in prose (not as a claim) gets a line
+  finding; T-021's own report has two. Writing the label only on real claims avoids it.

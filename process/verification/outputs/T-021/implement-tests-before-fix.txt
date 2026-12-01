@@ -1,0 +1,425 @@
+
+> asdlc@0.1.0 test
+> node --experimental-vm-modules node_modules/jest/bin/jest.js src/tools/gate.test.ts -t LLR-028|LLR-029
+
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:76612) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+FAIL src/tools/gate.test.ts
+  gate (T-004)
+    the passing task
+      ○ skipped LLR-009: no finding, --enforce exit 0, status.md unchanged, the result written and the same at a second run apart from its date
+      ○ skipped LLR-009: the impact-set check is listed as not evaluated; at level B the B/A checks are too, never as findings
+      ○ skipped LLR-009: level D follows its own path: no LLR, no trace, no human decision needed
+      ○ skipped LLR-009: a usage error is exit 2 and writes nothing; State unknown evaluates nothing and exits 0
+    LLR-014: planted level-C defects are reported (--enforce exit 1)
+      ○ skipped 1. a requirement with no test (LLR-011)
+      ○ skipped 2. a self-review: the reviewer run continued the builder's conversation; or a builder placed it; or no run placed it (LLR-010)
+      ○ skipped 3. an agent edit under input/: a commit inside a run window modifies an input file (LLR-012)
+      ○ skipped 4. a claim with no evidence file: an EXECUTED line whose stored output is absent, or that names only a .local path (LLR-012)
+      ○ skipped 5. a transition taken without its exit criterion: reviewed with no approved review for the current candidate; accepted with no merge decision
+    LLR-025: a backticked …/name.txt names name.txt under outputs/<T>/
+      ○ skipped …/ with the file stored: the evidence check passes, no finding
+      ○ skipped .../ with the file stored: the evidence check passes, no finding
+      ○ skipped …/ with the file not stored: one line finding that names the path
+      ○ skipped forms that do not change: a command span with …/ names nothing; …/sub/name.txt and …/name.sh name nothing
+    LLR-028, LLR-029: a claim is read in its whole list item or paragraph; `outputs/<T>/name.txt` is read
+      ✕ LLR-028: T-014 item 1, the output on the item's 14th line, stored: the evidence check passes (259 ms)
+      ✕ LLR-028: T-005 lines 58-60, the output on the paragraph's next line, stored: the evidence check passes (250 ms)
+      ✕ LLR-028: T-014 item 1 with its output not stored: one finding, on the line of the word, naming the path (234 ms)
+      ✓ LLR-028 counterexample, two list items at the same indentation: the next block's stored output does not evidence the first (237 ms)
+      ✓ LLR-028 counterexample, two paragraphs: the next block's stored output does not evidence the first (229 ms)
+      ✓ LLR-028 counterexample, two table rows: the next block's stored output does not evidence the first (237 ms)
+      ✓ LLR-028 counterexample, an item, then a heading: the next block's stored output does not evidence the first (238 ms)
+      ✓ LLR-028 counterexample, a paragraph, then a table row: the next block's stored output does not evidence the first (232 ms)
+      ✓ LLR-028 counterexample, a sub-item, then its parent's next item: the next block's stored output does not evidence the first (236 ms)
+      ✕ LLR-028: the stored output in a sub-item (greater indentation) evidences the claim (246 ms)
+      ✕ LLR-028: the stored output on the item's first line, before the word evidences the claim (238 ms)
+      ✕ LLR-028: the stored output on a paragraph's first line, before the word evidences the claim (237 ms)
+      ✕ LLR-028: the stored output in an indented paragraph evidences the claim (231 ms)
+      ✕ LLR-029: T-014 line 60, `outputs/T-014/limits-task-states.txt` stored: the evidence check passes (230 ms)
+      ✕ LLR-028 and LLR-029: T-014 item 2, `outputs/T-014/usage.txt` stored, named three lines below the word: passes (237 ms)
+      ✕ LLR-029: T-014 line 60 with the file not stored: one finding that names the path (235 ms)
+      ✕ LLR-029: the folder is read as written: `outputs/T-9/test.txt` names this task's stored output (233 ms)
+      ✓ LLR-029: a form that is not read (a folder below the task's) names nothing, though the file is stored (229 ms)
+      ✓ LLR-029: a form that is not read (another extension) names nothing, though the file is stored (237 ms)
+      ✓ LLR-029: a form that is not read (no backticks) names nothing, though the file is stored (239 ms)
+    LLR-014: the four format cases fail nothing
+      ○ skipped the review record: (a) keys in another order and case
+      ○ skipped the review record: (b) extra keys
+      ○ skipped the review record: (c) a damaged header
+      ○ skipped the review record: (d) no header
+      ○ skipped task.md: (a) keys in another order and case
+      ○ skipped task.md: (b) extra keys
+      ○ skipped task.md: (c) a damaged header
+      ○ skipped task.md: (d) no header
+    the other oracles
+      ○ skipped LLR-010: an approved review naming an older candidate is listed stale and gives one blocking finding
+      ○ skipped LLR-011: a listed test that does not exist is a finding; a task in specified with no Tests is pending
+      ○ skipped LLR-012: a new human-*.txt committed inside a run window is not a finding; an uncommitted edit is
+      ○ skipped LLR-013: a waiver clears the finding it names; it is still printed, marked waived
+      ○ skipped LLR-013: the merge rule is read among several rules, with "human", in any case
+    R-T-004-1 correction 1: the newest judging record for the current candidate decides (LLR-010)
+      ○ skipped review: approved then revise → the revise decides; revise (2) then approved (10) → the approval decides
+      ○ skipped trace verification: verified then findings → the findings decide; and the reverse
+      ○ skipped a newest record with a verdict word the gate does not know reads unknown, not a pass and not a finding
+    R-T-004-1 correction 2: an unreadable prerequisite is unknown, never a finding and never a pass (LLR-009)
+      ○ skipped the report is the only record of the candidate and writes the key in lower case → read
+      ○ skipped a merge decision in prose with no readable Rules → acceptance unknown and Rules listed; one that does not name the task stays absent
+      ○ skipped task.md gives no readable Files and no review exists → the candidate-bound checks are unknown, Files is listed
+      ○ skipped the run that placed the review gives no readable Role → independence unknown, not pass
+      ○ skipped other instances of the class: an unfinished reviewer run, an LLR with no readable Task, a run with no readable Started, a waiver with no readable Finding
+    LLR-014: the four format cases on every record the gate reads
+      ○ skipped status — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped status — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped status — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped status — (d) no header: no finding, --enforce exit 0
+      ○ skipped task — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped task — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped task — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped task — (d) no header: no finding, --enforce exit 0
+      ○ skipped LLR — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped LLR — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped LLR — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped LLR — (d) no header: no finding, --enforce exit 0
+      ○ skipped builder run — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped builder run — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped builder run — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped builder run — (d) no header: no finding, --enforce exit 0
+      ○ skipped reviewer run — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped reviewer run — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped reviewer run — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped reviewer run — (d) no header: no finding, --enforce exit 0
+      ○ skipped review — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped review — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped review — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped review — (d) no header: no finding, --enforce exit 0
+      ○ skipped trace verification — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped trace verification — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped trace verification — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped trace verification — (d) no header: no finding, --enforce exit 0
+      ○ skipped decision — (a) keys in another order and case: no finding, --enforce exit 0
+      ○ skipped decision — (b) extra keys: no finding, --enforce exit 0
+      ○ skipped decision — (c) a damaged header: no finding, --enforce exit 0
+      ○ skipped decision — (d) no header: no finding, --enforce exit 0
+    R-T-004-2: a set gathered by a key, with a member whose key cannot be read (LLR-011)
+      ○ skipped one linked LLR and one with no readable Task → trace unknown (not pass), the Task listed, no finding; spec still passes on the readable one
+      ○ skipped the same uncertainty beside a readable untested LLR: that finding stays
+      ○ skipped the trace output keeps the known links and carries the unreadable association
+    T-008: an unreadable decision that names the task is listed also beside a readable approval (LLR-020)
+      ○ skipped readable approval and DEC-000-prose.md (no readable Rules, names T-9) → pass naming the approval, DEC-000-prose.md listed
+      ○ skipped readable approval and DEC-002-prose.md (no readable Rules, names T-9) → pass naming the approval, DEC-002-prose.md listed
+      ○ skipped readable approval and a decision with no readable Rules that does not name the task → pass, nothing listed
+      ○ skipped the readable approval alone → pass, nothing listed (unchanged)
+
+  ● gate (T-004) › LLR-028, LLR-029: a claim is read in its whole list item or paragraph; `outputs/<T>/name.txt` is read › LLR-028: T-014 item 1, the output on the item's 14th line, stored: the evidence check passes
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 8
+
+      Object {
+    -   "check": "pass",
+    -   "lineFindings": Array [],
+    +   "check": "finding",
+    +   "lineFindings": Array [
+    +     Object {
+    +       "id": "T-9:evidence:line-9",
+    +       "severity": "blocking",
+    +       "text": "report line 9 claims EXECUTED with no stored output that exists: 1. Install, end to end. EXECUTED. `bash <script> <repo>` (script in a temporary `T-014-script-*` folder, deleted),",
+    +     },
+    +   ],
+      }
+
+      289 |       await write(OUT_014('install-end-to-end.txt'), 'exit 0\n');
+      290 |       await withBlock(T014_ITEM_1);
+    > 291 |       expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+          |                                  ^
+      292 |     });
+      293 |
+      294 |     it('LLR-028: T-005 lines 58-60, the output on the paragraph\'s next line, stored: the evidence check passes', async () => {
+
+      at Object.<anonymous> (src/tools/gate.test.ts:291:34)
+
+  ● gate (T-004) › LLR-028, LLR-029: a claim is read in its whole list item or paragraph; `outputs/<T>/name.txt` is read › LLR-028: T-005 lines 58-60, the output on the paragraph's next line, stored: the evidence check passes
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 8
+
+      Object {
+    -   "check": "pass",
+    -   "lineFindings": Array [],
+    +   "check": "finding",
+    +   "lineFindings": Array [
+    +     Object {
+    +       "id": "T-9:evidence:line-10",
+    +       "severity": "blocking",
+    +       "text": "report line 10 claims EXECUTED with no stored output that exists: characters (a table row); its prose lines reach 118. The new section's lines reach 121 (lines 33 and 34). EXECUTED,",
+    +     },
+    +   ],
+      }
+
+      296 |       await write('process/verification/outputs/T-005/implement-line-width.txt', '121\n');
+      297 |       await withBlock(T005_PARAGRAPH);
+    > 298 |       expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+          |                                  ^
+      299 |     });
+      300 |
+      301 |     it('LLR-028: T-014 item 1 with its output not stored: one finding, on the line of the word, naming the path', async () => {
+
+      at Object.<anonymous> (src/tools/gate.test.ts:298:34)
+
+  ● gate (T-004) › LLR-028, LLR-029: a claim is read in its whole list item or paragraph; `outputs/<T>/name.txt` is read › LLR-028: T-014 item 1 with its output not stored: one finding, on the line of the word, naming the path
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "(named: process/verification/outputs/T-014/install-end-to-end.txt)"
+    Received string:    "report line 9 claims EXECUTED with no stored output that exists: 1. Install, end to end. EXECUTED. `bash <script> <repo>` (script in a temporary `T-014-script-*` folder, deleted),"
+
+      305 |       expect(e.check).toBe('finding');
+      306 |       expect(e.lineFindings.map((f) => f.id)).toEqual([`${T}:evidence:line-${n}`]);
+    > 307 |       expect(e.lineFindings[0]!.text).toContain(`(named: ${OUT_014('install-end-to-end.txt')})`);
+          |                                       ^
+      308 |       expect(e.lineFindings[0]!.text).toContain('1. Install, end to end. EXECUTED.');
+      309 |     });
+      310 |
+
+      at Object.<anonymous> (src/tools/gate.test.ts:307:39)
+
+  ● gate (T-004) › LLR-028, LLR-029: a claim is read in its whole list item or paragraph; `outputs/<T>/name.txt` is read › LLR-028: the stored output in a sub-item (greater indentation) evidences the claim
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 8
+
+      Object {
+    -   "check": "pass",
+    -   "lineFindings": Array [],
+    +   "check": "finding",
+    +   "lineFindings": Array [
+    +     Object {
+    +       "id": "T-9:evidence:line-9",
+    +       "severity": "blocking",
+    +       "text": "report line 9 claims EXECUTED with no stored output that exists: 1. Gamma. EXECUTED.",
+    +     },
+    +   ],
+      }
+
+      333 |       await passingTask();
+      334 |       await withBlock(lines);
+    > 335 |       expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+          |                                  ^
+      336 |     });
+      337 |
+      338 |     it('LLR-029: T-014 line 60, `outputs/T-014/limits-task-states.txt` stored: the evidence check passes', async () => {
+
+      at src/tools/gate.test.ts:335:34
+
+  ● gate (T-004) › LLR-028, LLR-029: a claim is read in its whole list item or paragraph; `outputs/<T>/name.txt` is read › LLR-028: the stored output on the item's first line, before the word evidences the claim
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 8
+
+      Object {
+    -   "check": "pass",
+    -   "lineFindings": Array [],
+    +   "check": "finding",
+    +   "lineFindings": Array [
+    +     Object {
+    +       "id": "T-9:evidence:line-10",
+    +       "severity": "blocking",
+    +       "text": "report line 10 claims EXECUTED with no stored output that exists: the run was EXECUTED.",
+    +     },
+    +   ],
+      }
+
+      333 |       await passingTask();
+      334 |       await withBlock(lines);
+    > 335 |       expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+          |                                  ^
+      336 |     });
+      337 |
+      338 |     it('LLR-029: T-014 line 60, `outputs/T-014/limits-task-states.txt` stored: the evidence check passes', async () => {
+
+      at src/tools/gate.test.ts:335:34
+
+  ● gate (T-004) › LLR-028, LLR-029: a claim is read in its whole list item or paragraph; `outputs/<T>/name.txt` is read › LLR-028: the stored output on a paragraph's first line, before the word evidences the claim
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 8
+
+      Object {
+    -   "check": "pass",
+    -   "lineFindings": Array [],
+    +   "check": "finding",
+    +   "lineFindings": Array [
+    +     Object {
+    +       "id": "T-9:evidence:line-10",
+    +       "severity": "blocking",
+    +       "text": "report line 10 claims EXECUTED with no stored output that exists: the run was EXECUTED.",
+    +     },
+    +   ],
+      }
+
+      333 |       await passingTask();
+      334 |       await withBlock(lines);
+    > 335 |       expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+          |                                  ^
+      336 |     });
+      337 |
+      338 |     it('LLR-029: T-014 line 60, `outputs/T-014/limits-task-states.txt` stored: the evidence check passes', async () => {
+
+      at src/tools/gate.test.ts:335:34
+
+  ● gate (T-004) › LLR-028, LLR-029: a claim is read in its whole list item or paragraph; `outputs/<T>/name.txt` is read › LLR-028: the stored output in an indented paragraph evidences the claim
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 8
+
+      Object {
+    -   "check": "pass",
+    -   "lineFindings": Array [],
+    +   "check": "finding",
+    +   "lineFindings": Array [
+    +     Object {
+    +       "id": "T-9:evidence:line-9",
+    +       "severity": "blocking",
+    +       "text": "report line 9 claims EXECUTED with no stored output that exists: Gamma. EXECUTED.",
+    +     },
+    +   ],
+      }
+
+      333 |       await passingTask();
+      334 |       await withBlock(lines);
+    > 335 |       expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+          |                                  ^
+      336 |     });
+      337 |
+      338 |     it('LLR-029: T-014 line 60, `outputs/T-014/limits-task-states.txt` stored: the evidence check passes', async () => {
+
+      at src/tools/gate.test.ts:335:34
+
+  ● gate (T-004) › LLR-028, LLR-029: a claim is read in its whole list item or paragraph; `outputs/<T>/name.txt` is read › LLR-029: T-014 line 60, `outputs/T-014/limits-task-states.txt` stored: the evidence check passes
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 8
+
+      Object {
+    -   "check": "pass",
+    -   "lineFindings": Array [],
+    +   "check": "finding",
+    +   "lineFindings": Array [
+    +     Object {
+    +       "id": "T-9:evidence:line-9",
+    +       "severity": "blocking",
+    +       "text": "report line 9 claims EXECUTED with no stored output that exists: 4. Limits. EXECUTED (task states) + INSPECTION. `outputs/T-014/limits-task-states.txt` lists every task with its",
+    +     },
+    +   ],
+      }
+
+      340 |       await write(OUT_014('limits-task-states.txt'), 'T-001 accepted\n');
+      341 |       await withBlock(T014_LINE_60);
+    > 342 |       expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+          |                                  ^
+      343 |     });
+      344 |
+      345 |     it('LLR-028 and LLR-029: T-014 item 2, `outputs/T-014/usage.txt` stored, named three lines below the word: passes', async () => {
+
+      at Object.<anonymous> (src/tools/gate.test.ts:342:34)
+
+  ● gate (T-004) › LLR-028, LLR-029: a claim is read in its whole list item or paragraph; `outputs/<T>/name.txt` is read › LLR-028 and LLR-029: T-014 item 2, `outputs/T-014/usage.txt` stored, named three lines below the word: passes
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 8
+
+      Object {
+    -   "check": "pass",
+    -   "lineFindings": Array [],
+    +   "check": "finding",
+    +   "lineFindings": Array [
+    +     Object {
+    +       "id": "T-9:evidence:line-9",
+    +       "severity": "blocking",
+    +       "text": "report line 9 claims EXECUTED with no stored output that exists: 2. Commands. EXECUTED (grep of README.md against the usage text). Every `asdlc <command>` in the README (init,",
+    +     },
+    +   ],
+      }
+
+      347 |       await write(OUT_014('usage.txt'), 'usage\n');
+      348 |       await withBlock(T014_ITEM_2);
+    > 349 |       expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+          |                                  ^
+      350 |     });
+      351 |
+      352 |     it('LLR-029: T-014 line 60 with the file not stored: one finding that names the path', async () => {
+
+      at Object.<anonymous> (src/tools/gate.test.ts:349:34)
+
+  ● gate (T-004) › LLR-028, LLR-029: a claim is read in its whole list item or paragraph; `outputs/<T>/name.txt` is read › LLR-029: T-014 line 60 with the file not stored: one finding that names the path
+
+    expect(received).toContain(expected) // indexOf
+
+    Expected substring: "(named: process/verification/outputs/T-014/limits-task-states.txt)"
+    Received string:    "report line 9 claims EXECUTED with no stored output that exists: 4. Limits. EXECUTED (task states) + INSPECTION. `outputs/T-014/limits-task-states.txt` lists every task with its"
+
+      356 |       expect(e.check).toBe('finding');
+      357 |       expect(e.lineFindings.map((f) => f.id)).toEqual([`${T}:evidence:line-${n}`]);
+    > 358 |       expect(e.lineFindings[0]!.text).toContain(`(named: ${OUT_014('limits-task-states.txt')})`);
+          |                                       ^
+      359 |     });
+      360 |
+      361 |     it('LLR-029: the folder is read as written: `outputs/T-9/test.txt` names this task\'s stored output', async () => {
+
+      at Object.<anonymous> (src/tools/gate.test.ts:358:39)
+
+  ● gate (T-004) › LLR-028, LLR-029: a claim is read in its whole list item or paragraph; `outputs/<T>/name.txt` is read › LLR-029: the folder is read as written: `outputs/T-9/test.txt` names this task's stored output
+
+    expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 2
+    + Received  + 8
+
+      Object {
+    -   "check": "pass",
+    -   "lineFindings": Array [],
+    +   "check": "finding",
+    +   "lineFindings": Array [
+    +     Object {
+    +       "id": "T-9:evidence:line-9",
+    +       "severity": "blocking",
+    +       "text": "report line 9 claims EXECUTED with no stored output that exists: Delta. EXECUTED, `outputs/T-9/test.txt`.",
+    +     },
+    +   ],
+      }
+
+      362 |       await passingTask();
+      363 |       await withBlock([`Delta. EXECUTED, \`outputs/${T}/test.txt\`.`]);
+    > 364 |       expect(await evidenceOf()).toEqual({ check: 'pass', lineFindings: [] });
+          |                                  ^
+      365 |     });
+      366 |
+      367 |     it.each([
+
+      at Object.<anonymous> (src/tools/gate.test.ts:364:34)
+
+Test Suites: 1 failed, 1 total
+Tests:       11 failed, 73 skipped, 9 passed, 93 total
+Snapshots:   0 total
+Time:        5.1 s, estimated 24 s
+Ran all test suites matching /src\/tools\/gate.test.ts/i with tests matching "LLR-028|LLR-029".

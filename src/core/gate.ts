@@ -174,17 +174,49 @@ function hasAcceptanceProse(text: string): boolean {
 
 const OUTPUTS = 'process/verification/outputs/';
 const FULL_PATH = /process\/verification\/outputs\/[^\s`'"|()<>\]\[]+/g;
-/** A backticked `name.txt`, bare or after exactly `…/` or `.../` (LLR-025); the name has no `/`, backtick or space. */
-const BARE_TXT = /`(?:…\/|\.\.\.\/)?([^`/\s]+\.txt)`/g;
+/**
+ * A backticked `name.txt`: bare or after exactly `…/` or `.../` (LLR-025), read under this task's folder; or after
+ * `outputs/<folder>/` (LLR-029), read under that folder. The folder and the name have no `/`, backtick or space.
+ */
+const BARE_TXT = /`(?:…\/|\.\.\.\/|outputs\/([^`/\s]+)\/)?([^`/\s]+\.txt)`/g;
 const trimPath = (p: string): string => p.replace(/[.,;:]+$/, '');
 /** Full output paths a text names; a path ending in `/` names a folder, which is not a stored output. */
 const fullPaths = (text: string): string[] => [...text.matchAll(FULL_PATH)].map((m) => trimPath(m[0])).filter((p) => !p.endsWith('/'));
 
-/** Evidence a line of the report names: full paths under `verification/outputs/`, and backticked `*.txt` names (bare, or as `…/name.txt`) read under `outputs/<T>/`. */
+/**
+ * Evidence a line of the report names: full paths under `verification/outputs/`; backticked `*.txt` names, bare or
+ * as `…/name.txt`, read under `outputs/<task>/`; and backticked `outputs/<folder>/name.txt`, read under that folder.
+ */
 export function lineEvidence(line: string, task: string): string[] {
   const out = fullPaths(line);
-  for (const m of line.matchAll(BARE_TXT)) out.push(`${OUTPUTS}${task}/${m[1]}`);
+  for (const m of line.matchAll(BARE_TXT)) out.push(`${OUTPUTS}${m[1] ?? task}/${m[2]}`);
   return [...new Set(out)];
+}
+
+/** A line that begins a list item: optional indentation, then `-`, `*`, `+`, or digits and `.` or `)`, then a space. */
+const LIST_ITEM = /^([ \t]*)(?:[-*+]|\d+[.)])[ \t]/;
+/** A blank line, a heading or a table row ends a list item or a paragraph (LLR-028). */
+const isStopLine = (line: string): boolean => { const t = line.trim(); return t === '' || t.startsWith('#') || t.startsWith('|'); };
+const indentOf = (line: string): number => /^[ \t]*/.exec(line)![0].length;
+
+/**
+ * The block of report line `i` (LLR-028), as the indices of its first and last line: a table row (or a heading)
+ * alone; otherwise the list item or paragraph the line is in. Upward to the nearest line that begins a list item, or
+ * to the line after a stop line; downward to the line before a stop line or before a list item at the same or smaller
+ * indentation as the block's first line. Sub-items stay in the block.
+ */
+function claimBlock(lines: readonly string[], i: number): { first: number; last: number } {
+  if (isStopLine(lines[i]!)) return { first: i, last: i };
+  let first = i;
+  while (!LIST_ITEM.test(lines[first]!) && first > 0 && !isStopLine(lines[first - 1]!)) first--;
+  const indent = indentOf(lines[first]!);
+  let last = i;
+  while (last + 1 < lines.length && !isStopLine(lines[last + 1]!)) {
+    const item = LIST_ITEM.exec(lines[last + 1]!);
+    if (item && item[1]!.length <= indent) break;
+    last++;
+  }
+  return { first, last };
 }
 
 /** Every evidence path the report names, for the tool to look up. */
@@ -285,7 +317,8 @@ export function evaluateGate(f: GateFacts): GateResult {
     const bad: string[] = [];
     lines.forEach((line, i) => {
       if (!/\bEXECUTED\b/.test(line)) return;
-      const ev = lineEvidence(line, T);
+      const { first, last } = claimBlock(lines, i);
+      const ev = [...new Set(lines.slice(first, last + 1).flatMap((l) => lineEvidence(l, T)))];
       if (!ev.some((p) => f.existingEvidence.has(p))) { bad.push(`line ${i + 1}`); find(`evidence:line-${i + 1}`, 'built', `report line ${i + 1} claims EXECUTED with no stored output that exists${ev.length > 0 ? ` (named: ${ev.join(', ')})` : ''}: ${line.trim().slice(0, 160)}`); }
     });
     for (const p of new Set(fullPaths(f.report.text))) {

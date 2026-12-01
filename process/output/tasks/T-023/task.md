@@ -40,3 +40,11 @@ repository; (2) a root that is not the repository root is reported, not graphed;
 directory, and `--around` normalizes its paths; (4) the count labeled "read" is the files read; (5) the restart
 exception for the dependency slice is for the builder only and the notice says what was compared; (6) the scope text
 and the path messages are also on the early returns. First cycle. Nothing beyond these six.
+
+## 2026-12-01 — the manager: disposition of R-T-023-2
+
+Changes 3 to 6 of R-T-023-1 are confirmed closed. Two corrections remain, both in the path checks added for changes
+1 and 2, both taken: (1) a directory named `..shared` is inside the repository — only `..` as a path component is
+outside; (2) only git's line end is removed from the root path, and a root that cannot be resolved is reported as
+that, not as a git failure. Second cycle. The scope is now frozen: the next review confirms these two and gives its
+result; a new point of another class becomes a finding with its own task, not another round.

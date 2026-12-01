@@ -1,4 +1,4 @@
-State: designed
+State: built
 Level: B
 Owner: none
 Builder conversation: 056d0e34-2dc3-415d-b65b-f4bf39e8a698
@@ -18,3 +18,4 @@ Log:
 - 2026-12-01 stays specified (run T-024-builder-5 through run-role, claude/claude-opus-5-5, purpose design: DDD-003 with decisions D-1 to D-7, builder commit 7446058; no decision is asked of the manager; bookkeeper, then the challenger and the rebutter)
 - 2026-12-01 stays specified (run T-024-challenger-1 through run-role, codex/gpt-6.1-sol: C-T-024-1 — six decisions agreed; D-2 challenged on one point: the level input of the gate facts is required, not optional, so that a missing gathering step does not compile; bookkeeper, then the rebutter)
 - 2026-12-01 specified → designed (run T-024-rebutter-1 through run-role, claude/claude-opus-5-5: B-T-024-1 concedes the one challenge of C-T-024-1; DDD-003 stands with the correction; design approval not asked now, DEC-012; bookkeeper, then the builder with purpose implement)
+- 2026-12-01 designed → built (run T-024-builder-6 through run-role, claude/claude-opus-5-5, purpose implement; builder commit 80611f5; bookkeeper, then the reviewer from the big column)

@@ -62,3 +62,12 @@ not a finding, and every possible decision is listed whatever the verdict. The d
 that could match (the reviewer's recommended option). First cycle. Nothing beyond these.
 
 Added to the entry above: R-T-024-1 has a fourth required change, also taken whole: (4) the output names the facts that explain the proposal — the failure-mode sections with their lines, and each unresolved import with its file and line — not only their count.
+
+## 2026-12-01 — the manager: disposition of R-T-024-2
+
+Changes 1, 2 and 4 of R-T-024-1 are confirmed. Three corrections remain, each a continuation of what was taken, each
+small; all three taken: (1) a decision that names the task but states no readable lowering rule gives `unknown` and is
+listed — the grammar that grants a lowering stays exact; (2) the gate's list of unknown keys names `Files` when the
+level check could not read the scope; (3) "possibly A" applies only to a scope that could match an irreversible item.
+Second cycle. Scope frozen: the next review confirms these three and gives its result; a further point becomes a
+finding with its own task.

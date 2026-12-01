@@ -13,3 +13,11 @@ Cut from T-006. HLR-000 §12: for a change, `impact` gives the union of dependen
    acceptance and T-034 comes back to them. No waivers, no gate change.
 2. The impact file's keys (`Candidate`, `Items`): the manager added the row to PROCESS.md §2 in both copies.
 3. The lexmap hints are one item of the impact set (LLR-043), not one per row. Taken as recommended.
+
+## 2026-12-01 — the manager: disposition of V-req-T-025-2
+
+REQ-1 and REQ-2 are closed. Two new findings, both taken: REQ-3, an empty change has no changed-file or
+touched-module item, and the other item rules apply unchanged (LLR-041); REQ-4, when the gate knows that the impact
+file the review saw is not the current one, the check reads `unknown`, never `pass` (LLR-045, the verifier's
+recommended option). Scope frozen for the requirements: the next verification confirms these two and gives its
+result; a further point becomes a finding with its own task.

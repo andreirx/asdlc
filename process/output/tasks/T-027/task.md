@@ -38,3 +38,11 @@ of a file read reaches the row, the finding and the count — an unreadable test
 changed source is `unknown` and is not counted as derived; (3) one rule for a declared id through the whole B/A chain,
 `Parent` included; (4) one reverse finding per test file, whatever the spelling of its path. Level-C results stay
 unchanged. First cycle. Nothing beyond these four.
+
+## 2026-12-01 — the manager: disposition of R-T-027-2
+
+Three corrections remain, each a continuation of a change already taken; all three taken: (1) an absolute or
+repository-escaping path in `Tests` is reported as written and is never read as its relative namesake; (2) `Tests` is
+interpreted before any file is opened, and each B/A trace path is read once; (3) the row of a possible LLR member
+keeps the state of its test link — `none` only when the files were read. Second cycle. Scope frozen: the next review
+confirms these three and gives its result; a further point becomes a finding with its own task.

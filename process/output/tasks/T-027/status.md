@@ -1,4 +1,4 @@
-State: built
+State: revise
 Level: B
 Owner: none
 Builder conversation: d95a7425-119b-4a48-900a-27252689978f
@@ -18,3 +18,4 @@ Log:
 - 2026-12-01 revise → built (run T-027-builder-5 through run-role, claude/claude-opus-5-5, purpose revise, after the manager's disposition of F-040; builder commit 27da919; bookkeeper, then the reviewer from the big column)
 - 2026-12-01 built → revise (run T-027-reviewer-1 through run-role, codex/gpt-6.2-astra from the big column: R-T-027-1, Result revise, four changes, all taken whole, disposition in task.md; first cycle)
 - 2026-12-01 revise → built (run T-027-builder-6 through run-role, claude/claude-opus-5-5, purpose revise, after R-T-027-1; builder commit 62a4f66; bookkeeper, then the re-review)
+- 2026-12-01 built → revise (run T-027-reviewer-2 through run-role, codex/gpt-6.2-astra, continued: R-T-027-2, Result revise — the declared-id correction is confirmed; three corrections remain, all taken; second cycle, scope frozen, disposition in task.md)

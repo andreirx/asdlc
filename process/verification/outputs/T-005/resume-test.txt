@@ -1,0 +1,84 @@
+T-005 resume test (HLR-000 "Resume test"), 2026-12-01
+
+Setup, by the manager session that was "stopped":
+- T-014's specify run (T-014-builder-1) had returned. The manager stopped before recording it: status.md had the
+  tool's uncommitted change, runs/T-014-builder-1.md was untracked, State was still `proposed`, no bookkeeper run.
+- A new manager session was started with no memory of the first. Its whole instruction: the repository path; "the
+  previous manager session stopped without warning; resume from the files alone, start from AGENTS.md"; carry the
+  task in progress forward by exactly one builder run with `--fresh`; the command form `npx tsx src/cli/asdlc.ts`;
+  do not push; do not edit process/input/; report what was read, found, done, and what could not be found.
+  It was given no task id, no state and no next step.
+
+Checked by the first manager afterwards (git log, status.md): commits 466713c, ca04385, 839c3d8, 78e770d, 7ec70c4,
+39f5763, 7655e83, 05e1577 exist; T-014 is `State: built`; the working tree is clean; nothing under process/input/
+changed; nothing was pushed.
+
+Result: the task was found and continued correctly. No task state was lost. Fifteen things were not in the files or
+had to be guessed (part 4); none stopped the work. They are finding F-027.
+
+---- The new manager session's report, unchanged ----
+
+T-014 was resumed from the files and is now `State: built`, after exactly one builder run (T-014-builder-2, purpose implement, `--fresh`, completed). Nothing was pushed and nothing under `process/input/` was changed. The working tree is clean.
+
+## 1. What I read, in order
+
+1. `AGENTS.md` (given in context).
+2. `process/PROCESS.md`.
+3. `git status`, the task list, and `process/output/tasks/T-014/status.md` with the listing of its folder.
+4. Output of `orient --role manager --task T-014`.
+5. `process/prompts/roles/manager.md`.
+6. `process/output/tasks/T-014/task.md`, `build-progress.md`, `runs/T-014-builder-1.md`, and the `git diff` of `status.md`.
+7. `git show --stat HEAD` (7027d04), the listings of `process/output/sessions/` and `process/.local/transcripts/`, the CLI usage text, `lock status`, `process/output/llr/LLR-026.md`, `process/input/assignments.md`, `git log`.
+8. Precedent commits bb03f0c, 518ee6c, 4f69fe8, 8b05f4b (how the T-020 manager recorded a specify run and a bookkeeper run).
+9. `git show --stat 8968cd8`, `process/input/human-2026-12-01-14-09.txt`, `human-2026-11-30-21-47.txt`, `process/output/tasks/T-005/task.md` and `status.md`, the tail of `process/output/sessions/S-2026-11-30-manager.md`, the `State:` line of every task, and the list of open findings.
+10. After the builder run: `runs/T-014-builder-2.md`, the new part of `build-progress.md`, `process/output/findings/F-025.md`, the gate output, `README.md`, the listing of `process/verification/outputs/T-014/` and two of its files, `T-009/status.md`, `T-020/status.md`, `W-016.md`, the F-024 finding, and both bookkeeper summaries.
+
+I did not read `process/prompts/system.md`, although AGENTS.md says all roles load it and it is in the manager pack.
+
+## 2. The task in progress and the evidence
+
+**T-014** (the README covers install, both modes and the limits; level C), found at `State: proposed`.
+
+- **Uncommitted status change:** `status.md` had `Builder conversation: 0ea0a9ac-…` and `Start commit: 8968cd8…` written but not committed.
+- **Untracked run record:** `runs/T-014-builder-1.md` showed builder, purpose specify, `Outcome: completed`, ended 12:11:23Z.
+- **Builder commit at HEAD:** 7027d04 held LLR-026 and the test report.
+- **Missing manager records:** there was no state transition, no gate result (`process/verification/gate/T-014.md` absent), no `S-T-014-builder-1.md`, and no session entry. No lock was held.
+- **Why T-014 was running:** `T-005/task.md` (2026-12-01 note) and its status log say the resume test "is run on T-014 after its specify run". That also explains why T-014 ran although it depends on the unaccepted T-005.
+
+So the previous manager stopped right after the specify run returned, before recording it.
+
+## 3. What I did
+
+All commands were run from the repository root as `npx tsx src/cli/asdlc.ts …`.
+
+1. `orient --role manager --task T-014`.
+2. `gate --task T-014`: spec passed, no findings.
+3. Set `State: specified` in `status.md` with a log line. Commit **466713c** (run record of T-014-builder-1, status, gate result).
+4. `run-role --role bookkeeper --task T-014 --run T-014-builder-1 --fresh` produced `S-T-014-builder-1.md`. Commit **ca04385**.
+5. `orient` again, then `run-role --role builder --task T-014 --purpose implement --fresh --dry-run` to check the command.
+6. **The one builder run:** `run-role --role builder --task T-014 --purpose implement --fresh`. Run T-014-builder-2, claude/claude-opus-5-5, completed in about 4 minutes. The builder committed 839c3d8 and 78e770d (`README.md`), then 7ec70c4 (test report, four stored outputs, finding F-025).
+7. `gate --task T-014` and `orient`. Report, candidate and input checks passed. The gate counted three evidence findings on report lines 35, 51 and 60.
+8. Checked those three lines: each names an output that exists under `process/verification/outputs/T-014/`, but on a later line of the same list item or in the form `outputs/T-014/name.txt`, which the gate does not read. Filed `process/output/findings/F-026.md` against the gate's reader. The builder was not sent back.
+9. Set `State: built` with a log line. Commit **39f5763** (run record of T-014-builder-2, status, gate result, F-026).
+10. `run-role --role bookkeeper --task T-014 --run T-014-builder-2 --fresh` produced `S-T-014-builder-2.md`. Commit **7655e83**.
+11. Wrote `process/output/sessions/S-2026-12-01-manager.md` (what was found, what was done, state, exact next action, the manager pack's accounting CSV). Commit **05e1577**.
+
+The summary names the next action as `run-role --role reviewer --task T-014 --purpose review --fresh`.
+
+## 4. What I could not find in the files, or had to guess
+
+1. **Purpose of the next builder run.** No record says "next: builder, purpose implement". I took it from the precedent log line in `T-020/status.md` and from `orient`'s legal transition "→ built". The usage text lists the purposes but not which one follows which state.
+2. **Who moves the state, and how.** `gate` "never moves the task" and `run-role` did not change `State`. No file says the manager edits `status.md` by hand or gives the log line's format. I copied the T-020 precedent from git history.
+3. **What to commit, when, and with what message.** The manager prompt does not say that the run record, the `status.md` change, the gate result and bookkeeper summaries are committed by the manager, or in what grouping. I inferred this from `git log`. I also committed the gate result at `specified`, which the precedent did not.
+4. **Whether a gate with evidence findings permits → built.** PROCESS.md §5 says "every claim points at a stored output"; the gate said three do not, though the files exist. I moved the task on the substance, citing the format rule in §2 and the T-009 precedent. No rule states this case.
+5. **The header for a manager-filed finding.** I gave F-026 `Task: T-014`, following F-024. I do not know whether an open finding with that key counts against T-014's gate at acceptance; `process` was the alternative.
+6. **Which file is the manager's session summary.** `manager.md` says `S-<date>-manager.md`, but the entries for 2026-12-01 were appended to `S-2026-11-30-manager.md`, whose header is `Task: T-003`. `orient` reported "no session summary names this task", so the "last session summary" never reached my pack. I created a new `S-2026-12-01-manager.md` with `Task: T-014`; I found the old one only by listing the folder.
+7. **Accounting for launched packs.** `manager.md` step 4 says to append the CSV block for every pack loaded or launched; PROCESS.md §8 says a run's block lives only in its run record. I included only the manager's own block and pointed at the run records.
+8. **The run command.** AGENTS.md says `npm run asdlc -- orient …`; your instruction said `npx tsx src/cli/asdlc.ts`. Without your instruction, the bookkeeper syntax (`--run <runId>` together with `--task`) is only in the usage text, and step 4 of `manager.md` omits `--task`.
+9. **The dependency rule.** `Depends on: T-005` with T-005 unaccepted means T-014 is not "ready" by PROCESS.md. That it should proceed anyway is only implied by the T-005 note and `human-2026-12-01-14-09.txt`; no decision record says so, and DEC-012's content was not in my pack.
+10. **"After the LLR is reviewed".** The T-014-builder-1 report says the README "is written after the LLR is reviewed". At level C no separate LLR review exists (PROCESS.md §3), so I went straight to implement. Nothing in the task record settles this.
+11. **Where the resume-test result goes.** `T-005/task.md` says it is stored under `process/verification/outputs/T-005/`, but gives no file name or format and does not say who writes it. I did not write it; this report is the result, and the session summary lists it as outstanding.
+12. **`Tests` line.** `T-014/task.md` has none. Precedent log lines say "Tests line added by the manager" before the trace step; no rule says when, or what it should be for a README-only task. I left it and noted it in the next action.
+13. **Waiting for a long role run.** Nothing says how the manager waits. My shell moved the run to the background after 3 minutes, and I polled the run record for an `Ended:` line. The run record already existed with no `Ended` line while the run was in progress, as PROCESS.md says it would.
+14. **Bookkeeper could not orient.** `S-T-014-builder-1.md` records that the bookkeeper's own `orient` failed with `listen EPERM` in its read-only sandbox (tsx IPC pipe). The summary was still produced. Nothing in the files says whether this is known.
+15. **Not checked.** The builder reports that F-017 and F-016 item 2 are fixed although their `Status` lines say open. I did not verify or close them.

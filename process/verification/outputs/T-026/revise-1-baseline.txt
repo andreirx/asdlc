@@ -1,0 +1,13 @@
+# The R-T-026-1 tests on HEAD 38bb79b (src/core/gate.ts and src/tools/gate.ts as built in round 4), the new src/tools/gate.test.ts copied in. Worktree /tmp/T-026-base, removed after.
+Command: npm test -s -- src/tools/gate.test.ts -t R-T-026-1
+
+        ✕ change 1: a builder run file that cannot be read → unknown, listed, never a pass; a readable same model still decides (507 ms)
+        ✕ change 1: no builder run at all → unknown, not pass; at C unchanged (270 ms)
+        ✕ change 2: a run whose Role reads unknown is a possible builder → unknown and listed, not pass (284 ms)
+        ✕ change 2: the placing run's Role reads unknown → unknown and listed, not a self-review; a builder conversation is still one (263 ms)
+        ✕ change 2: at A, a decision naming the task with Rules: unknown → owner half unknown and listed, no finding; a readable rule that does not approve stays a finding (260 ms)
+        ✕ change 3: a same-model finding still lists the placing run's unreadable Conversation, once (278 ms)
+        ✕ change 3: with no placing run, a builder run without Model is still listed beside the "not shown" finding (246 ms)
+        ✕ the same rule before a review (LLR-050): a run file that cannot be read is listed beside the warning (258 ms)
+        ✓ at C, a placing run whose Role reads unknown is read as before (P-1; reported as F-039) (263 ms)
+Tests:       8 failed, 130 skipped, 1 passed, 139 total

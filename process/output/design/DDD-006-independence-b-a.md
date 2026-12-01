@@ -162,3 +162,31 @@ expectation must change, the report names it with its reason.
 
 - The words of the `PROCESS.md` row (the manager's, D-6).
 - Whether a later task also checks the verifiers' independence (LLR-048, "Not in this rule").
+
+## 2026-12-01 — correction (run T-026-builder-5, revise, after R-T-026-1)
+
+R-T-026-1 asked for three changes, and the manager took them whole (task.md, disposition of R-T-026-1). They are one
+class, closed by one rule in the independence block of `core/gate`. At B and A, every run or decision input the rules
+could not read is listed first, whatever the verdict. An input that could not be read is a run file, or a `Role`,
+`Model`, `Conversation` or `Rules` that is missing or reads `unknown`. Then a readable fact gives a finding. Otherwise
+an unread input, or no builder model at all, gives `unknown`. Only then does the check pass. At C nothing changes. The
+decisions above are corrected as follows; the rest stands.
+
+- **D-1, added: a second new fact.** `GateFacts.unreadableRuns: readonly string[]` is required. It holds the paths
+  under `tasks/<T>/runs/` that are listed but could not be read. `gatherFacts` gets them from `readRecords`, which is
+  `records` with its failed reads kept. Before this, such a file was dropped, and the check could pass without it
+  (change 1). The fact is read at B and A only.
+- **D-2, corrected.**
+  - At B and A, `roleAt` reads `Role: unknown` as no role. The placing run is then not a self-review on its role alone,
+    and another such run is a possible builder, counted in `unclear` (change 2).
+  - `listRunEvidence` lists the unreadable run files (key `(file could not be read)`), `Role: unknown`, builder runs
+    without `Model`, and the placing run's `Model` and `Conversation`. It does so before the chain, in the no-placer
+    path too (change 3).
+  - Two cases come after case 6. A run file that could not be read gives `unknown`. No builder run at all gives
+    `unknown` ("no builder run of <T> gives a model to compare") (change 1).
+- **D-3, corrected.** The owner half reads `Rules: unknown` as no rule. Such a decision, when it names the task, makes
+  the owner half `unknown` and is listed. A readable rule that does not approve still gives the finding (change 2).
+- **D-4, corrected.** The warning block calls `listRunEvidence` in place of its own `Model` listing, so a run file
+  that cannot be read is listed there too.
+
+Not changed: C and D (LLR-048 P-1). The same weakness at C and in `acceptance` is F-039.

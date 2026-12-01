@@ -1,0 +1,38 @@
+# npm test — T-026 revise round 1 (run T-026-builder-5), tree on HEAD 38bb79b + this run's changes, 2026-12-01T17:32:39Z
+PASS src/tools/level.test.ts
+PASS src/tools/run-role-restart.test.ts (5.713 s)
+PASS src/tools/current-candidate.test.ts (7.003 s)
+PASS src/tools/impact-pack.test.ts (7.426 s)
+PASS src/adapters/providers/stop.test.ts
+PASS src/tools/orientation.test.ts (7.945 s)
+PASS src/tools/impact.test.ts (8.626 s)
+PASS src/tools/run-role-time-limit.test.ts (9.541 s)
+PASS src/adapters/providers/antigravity/adapter.test.ts
+PASS src/adapters/providers/codex/adapter.test.ts
+PASS src/adapters/providers/claude-code/adapter.test.ts
+PASS src/tools/stop.test.ts
+PASS src/adapters/lexmap/git-working-tree.test.ts
+PASS src/tools/run-role.test.ts (10.133 s)
+PASS src/adapters/activity/capture.test.ts
+PASS src/core/depgraph.test.ts
+PASS src/core/lexmap/lexmap.test.ts
+PASS src/core/level.test.ts
+PASS src/core/impact.test.ts
+PASS src/core/lexmap/eval.test.ts
+PASS src/tools/lock.test.ts
+PASS src/core/task.test.ts
+PASS src/core/lexmap/diff-view.test.ts
+PASS src/view/server.test.ts
+PASS src/core/transcript.test.ts
+PASS src/core/assignments.test.ts
+PASS src/core/record.test.ts
+PASS src/core/activity.test.ts
+PASS src/core/packs.test.ts
+PASS src/adapters/activity/ndjson-log.test.ts
+PASS src/tools/run-role-provider-error.test.ts
+PASS src/tools/depgraph.test.ts
+PASS src/tools/start-commit.test.ts (11.717 s)
+PASS src/tools/gate.test.ts (54.722 s)
+Test Suites: 34 passed, 34 total
+Tests:       511 passed, 511 total
+exit 0

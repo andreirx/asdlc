@@ -39,13 +39,20 @@ async function namesIn(root: string, rel: string): Promise<string[]> {
   try { return (await readdir(join(root, rel))).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); } catch { return []; }
 }
 
-async function records(root: string, rel: string, keep: (name: string) => boolean): Promise<RecordText[]> {
-  const out: RecordText[] = [];
+/** The records of a folder that `keep` selects, and the selected names whose file could not be read. */
+async function readRecords(root: string, rel: string, keep: (name: string) => boolean): Promise<{ read: RecordText[]; unreadable: string[] }> {
+  const read: RecordText[] = [];
+  const unreadable: string[] = [];
   for (const name of (await namesIn(root, rel)).filter(keep)) {
     const text = await readIn(root, `${rel}/${name}`);
-    if (text !== undefined) out.push({ path: `${rel}/${name}`, text });
+    if (text !== undefined) read.push({ path: `${rel}/${name}`, text });
+    else unreadable.push(`${rel}/${name}`);
   }
-  return out;
+  return { read, unreadable };
+}
+
+async function records(root: string, rel: string, keep: (name: string) => boolean): Promise<RecordText[]> {
+  return (await readRecords(root, rel, keep)).read;
 }
 
 const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -116,7 +123,8 @@ export async function gatherFacts(root: string, task: string, now: string): Prom
   const t = esc(task);
   const reviews = await records(root, REVIEWS_DIR, (n) => new RegExp(`^R-${t}-\\d+\\.md$`).test(n));
   const traceVerifications = await records(root, REVIEWS_DIR, (n) => new RegExp(`^V-trace-${t}-\\d+\\.md$`).test(n));
-  const runs = await records(root, `${dir}/runs`, (n) => n.endsWith('.md'));
+  // R-T-026-1 change 1: a run file that cannot be read is kept as a fact, never dropped.
+  const { read: runs, unreadable: unreadableRuns } = await readRecords(root, `${dir}/runs`, (n) => n.endsWith('.md'));
   const reportText = await readIn(root, `${dir}/build-progress.md`);
   const report = reportText !== undefined ? { path: `${dir}/build-progress.md`, text: reportText } : undefined;
   const existingEvidence = new Set<string>();
@@ -126,7 +134,7 @@ export async function gatherFacts(root: string, task: string, now: string): Prom
     task,
     status: { path: `${dir}/status.md`, text: statusText },
     taskRecord,
-    llrs, unassignedLlrs, tests, currentCandidate, candidateSource, candidateUnknownReason, treeLine, unreadableStartCommit, blankStartCommit, reviews, traceVerifications, runs, report, existingEvidence,
+    llrs, unassignedLlrs, tests, currentCandidate, candidateSource, candidateUnknownReason, treeLine, unreadableStartCommit, blankStartCommit, reviews, traceVerifications, runs, unreadableRuns, report, existingEvidence,
     inputChanges: await inputChanges(root, runs, now),
     decisions: await records(root, `${INPUT_DIR}/decisions`, (n) => n.endsWith('.md') && n !== 'README.md'),
     waivers: await records(root, `${INPUT_DIR}/waivers`, (n) => /^W-.*\.md$/.test(n)),

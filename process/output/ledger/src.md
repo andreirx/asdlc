@@ -569,3 +569,13 @@ and what the next session must know.
 reviewer pair will see that entry on every B task in progress" are wrong: `template/process/input/assignments.md`
 line 14 names `codex / gpt-6.1-sol` for the reviewer. The entry appears only where the owner removed or emptied that
 cell, or removed the file.
+
+2026-12-01 (T-026 revise round 1, after R-T-026-1). What the code does not say:
+
+- **A run file that cannot be read is a fact, `GateFacts.unreadableRuns`.** `readRecords` (`tools/gate`) keeps it;
+  `records` drops it, as before, for every other folder. At B and A it makes independence `unknown` and is listed as
+  `(file could not be read)`. At C it is not read.
+- **At B and A, `unknown` is no value** for `Role` (`roleAt`) and for the owner half's `Rules` (`rulesOf`). At C, and
+  in `acceptance`, the word is still taken as a value (F-039).
+- **No builder run at all is `unknown` at B and A**, never `pass`. A level-B task reviewed before any builder run
+  record exists cannot pass independence.

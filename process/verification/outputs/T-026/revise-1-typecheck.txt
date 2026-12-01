@@ -1,0 +1,2 @@
+# npm run typecheck — T-026 revise round 1
+exit 0

@@ -141,3 +141,50 @@ were removed.
 - Coverage of changed lines (level B): no coverage tool exists yet (T-028). NOT RUN.
 - Level A is shown only by the unit fixture. No task of this repository is at A (`specify-baseline.txt` §1).
 - `PROCESS.md` §2, the `Reviewer` row, is left to the manager (task.md, disposition point 2; DDD-006 D-6).
+
+## Round 5, revise (run T-026-builder-5), 2026-12-01, after R-T-026-1 (revise, three changes, all taken whole)
+
+Baseline: HEAD 38bb79b. Already in the working tree before this run, not this run's work:
+`process/output/tasks/T-026/runs/T-026-builder-5.md` (untracked, written by run-role).
+
+**The rule that closes the class.** The three changes are one class: evidence that was not read but was treated as
+read. At B and A, every run or decision input the independence rules could not read is listed first, whatever the
+verdict. An input that could not be read is a run file, or a `Role`, `Model`, `Conversation` or `Rules` that is
+missing or reads `unknown`. Then a readable fact gives a finding. Otherwise an unread input, or no builder model at
+all, gives `unknown`. Only then does the check pass. At C nothing changes (LLR-048 P-1). Recorded in DDD-006,
+correction of this date.
+
+### Files changed and why
+
+- `src/tools/gate.ts`: `readRecords` keeps the names of selected files that could not be read. The run records are
+  read with it, into `GateFacts.unreadableRuns` (change 1). `records` is now built on it and behaves as before.
+- `src/core/gate.ts`: the independence block and the warning block.
+  - `GateFacts.unreadableRuns` (change 1).
+  - `roleAt`: at B and A, `Role: unknown` is no role (change 2).
+  - `listRunEvidence`: lists every unread run input before the verdict, in the placing and the no-placer paths and in
+    the warning block (change 3, and change 1's listing).
+  - Two new `unknown` cases after case 6: a run file that cannot be read, and no builder run (change 1).
+  - The owner half's `rulesOf`: `Rules: unknown` is no rule (change 2).
+- `src/tools/gate.test.ts`: a new `describe` "R-T-026-1", with 9 tests that assert the result and the unknown entry
+  (once). One test is the C preservation case. No existing expectation changed.
+- `process/output/design/DDD-006-independence-b-a.md`: a dated correction for the new fact and the corrected decisions.
+- `process/output/findings/F-039.md`: the same weakness at C and in the `acceptance` check, outside T-026's scope.
+
+### Checks
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| The new tests fail on round 4's code | a worktree of HEAD 38bb79b with the new `gate.test.ts` copied in; `npm test -s -- src/tools/gate.test.ts -t R-T-026-1` | the 8 tests of the three changes fail; the C preservation test passes | 8 failed, 1 passed (the C case) | EXECUTED | `process/verification/outputs/T-026/revise-1-baseline.txt` |
+| Full suite | `npm test -s` | every suite passes; the 9 new tests pass; no existing expectation changed | 34 suites, 511 tests passed (502 + 9), exit 0 | EXECUTED | `process/verification/outputs/T-026/revise-1-test-full.txt` |
+| Types | `npm run -s typecheck` | exit 0 | exit 0 | EXECUTED | `process/verification/outputs/T-026/revise-1-typecheck.txt` |
+| Live gate (P-3; the reviewer's read-only checks repeated through the CLI) | `npx tsx src/cli/asdlc.ts gate --task <T>` for T-023, T-024, T-025, T-035, T-036 and T-026, in a temporary clone with this run's two source files | the five accepted B tasks pass and list no new unknown entry; T-026 is `not evaluated`, with no warning | as expected; every run exit 0 | EXECUTED | `process/verification/outputs/T-026/revise-1-live-gate.txt` |
+
+The temporary roots `/tmp/T-026-base` (a git worktree, removed with `git worktree remove`) and `/tmp/T-026-live.*`
+were removed.
+
+### Not run, gaps
+
+- Coverage of changed lines (level B): no coverage tool yet (T-028). NOT RUN.
+- The unreadable-file tests use `chmod 000`. Run as root, the file stays readable and those two tests would fail. The
+  suite already uses `chmod` the same way.
+- The same weakness at C and in `acceptance`: F-039, not corrected here.

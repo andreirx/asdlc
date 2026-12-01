@@ -1194,6 +1194,123 @@ describe('gate (T-004)', () => {
       });
     });
 
+    describe('R-T-026-1: at B and A, unread evidence is listed whatever the verdict, and only shown evidence passes', () => {
+      const once = (list: readonly { record: string; key: string }[] | undefined, record: string, key: string): number =>
+        (list ?? []).filter((u) => u.record === record && u.key === key).length;
+
+      it('change 1: a builder run file that cannot be read → unknown, listed, never a pass; a readable same model still decides', async () => {
+        await passingTask();
+        await setStatus('accepted', 'B');
+        const b2 = `${TASK}/runs/T-9-builder-2.md`;
+        await write(b2, builderRun('continued b-1', 'n'));
+        await chmod(join(repo, b2), 0o000);
+        try {
+          let o = await gate();
+          expect(o.result?.findings).toEqual([]);
+          expect(o.result?.checks.find((c) => c.name === 'independence')).toMatchObject({ result: 'unknown', detail: expect.stringContaining(`${b2} could not be read`) });
+          expect(once(o.result?.unknown, b2, '(file could not be read)')).toBe(1);
+          await write(REVIEWER1, reviewerRun('fresh r-1', 'reviewer', 'm'));
+          o = await gate();
+          expect(o.result?.findings.map((x) => x.id)).toEqual([`${T}:independence:R-T-9-1`]);
+          expect(once(o.result?.unknown, b2, '(file could not be read)')).toBe(1);
+        } finally { await chmod(join(repo, b2), 0o644); }
+      });
+
+      it('change 1: no builder run at all → unknown, not pass; at C unchanged', async () => {
+        await passingTask();
+        await setStatus('accepted', 'B');
+        await unlink(join(repo, BUILDER1));
+        expect(await indep()).toMatchObject({ result: 'unknown', detail: `R-T-9-1: no builder run of ${T} gives a model to compare` });
+        expect((await ids()).ids).not.toContain(`${T}:independence:R-T-9-1`);
+        await setStatus('accepted', 'C');
+        expect((await indep())?.result).toBe('pass');
+      });
+
+      it('change 2: a run whose Role reads unknown is a possible builder → unknown and listed, not pass', async () => {
+        await passingTask();
+        await setStatus('accepted', 'B');
+        const other = `${TASK}/runs/T-9-run-3.md`;
+        await write(other, builderRun('fresh x-3', 'n').replace(/^Role: builder$/m, 'Role: unknown'));
+        const o = await gate();
+        expect(o.result?.findings).toEqual([]);
+        expect(o.result?.checks.find((c) => c.name === 'independence')?.result).toBe('unknown');
+        expect(once(o.result?.unknown, other, 'Role')).toBe(1);
+      });
+
+      it('change 2: the placing run\'s Role reads unknown → unknown and listed, not a self-review; a builder conversation is still one', async () => {
+        await passingTask();
+        await setStatus('accepted', 'B');
+        await write(REVIEWER1, reviewerRun('fresh r-1', 'unknown'));
+        let o = await gate();
+        expect(o.result?.findings).toEqual([]);
+        expect(o.result?.checks.find((c) => c.name === 'independence')).toMatchObject({ result: 'unknown', detail: `${REVIEWER1}: Role could not be read` });
+        expect(once(o.result?.unknown, REVIEWER1, 'Role')).toBe(1);
+        await write(REVIEWER1, reviewerRun('continued b-1', 'unknown'));
+        o = await gate();
+        expect(o.result?.findings.map((x) => x.id)).toEqual([`${T}:independence:R-T-9-1`]);
+        expect(o.result?.findings[0]?.text).toMatch(/^self-review: .* ran in conversation b-1/);
+        expect(once(o.result?.unknown, REVIEWER1, 'Role')).toBe(1);
+      });
+
+      it('change 2: at A, a decision naming the task with Rules: unknown → owner half unknown and listed, no finding; a readable rule that does not approve stays a finding', async () => {
+        await passingTask();
+        await setStatus('accepted', 'A');
+        const dec = 'process/input/decisions/DEC-002-review.md';
+        await write(dec, `Rules: unknown\n\nThe owner wrote about ${T}'s review.\n`);
+        let o = await gate();
+        expect(o.result?.findings.map((x) => x.id)).not.toContain(`${T}:independence:human owner`);
+        expect(o.result?.checks.find((c) => c.name === 'independence')).toMatchObject({ result: 'unknown', detail: expect.stringContaining(`human owner: ${dec} name ${T} and give no readable Rules`) });
+        expect(once(o.result?.unknown, dec, 'Rules')).toBe(1);
+        await write(dec, `Rules: gate ${T} review approved\n\nNo human.\n`);
+        o = await gate();
+        expect(o.result?.findings.map((x) => x.id)).toEqual([`${T}:independence:human owner`]);
+      });
+
+      it('change 3: a same-model finding still lists the placing run\'s unreadable Conversation, once', async () => {
+        await passingTask();
+        await setStatus('accepted', 'B');
+        await write(REVIEWER1, reviewerRun('fresh unknown', 'reviewer', 'm'));
+        const o = await gate();
+        expect(o.result?.findings.map((x) => x.id)).toEqual([`${T}:independence:R-T-9-1`]);
+        expect(o.result?.findings[0]?.text).toMatch(/^same model: /);
+        expect(once(o.result?.unknown, REVIEWER1, 'Conversation')).toBe(1);
+      });
+
+      it('change 3: with no placing run, a builder run without Model is still listed beside the "not shown" finding', async () => {
+        await passingTask();
+        await setStatus('accepted', 'B');
+        await unlink(join(repo, REVIEWER1));
+        await write(BUILDER1, builderRun().replace(/^Model: .*\n/m, ''));
+        const o = await gate();
+        expect(o.result?.findings.map((x) => x.id)).toEqual([`${T}:independence:R-T-9-1`]);
+        expect(o.result?.findings[0]?.text).toMatch(/independence not shown/);
+        expect(once(o.result?.unknown, BUILDER1, 'Model')).toBe(1);
+      });
+
+      it('the same rule before a review (LLR-050): a run file that cannot be read is listed beside the warning', async () => {
+        await passingTask();
+        await setStatus('built', 'B');
+        await unlink(join(repo, REVIEW));
+        await unlink(join(repo, REVIEWER1));
+        await write(ASSIGNMENTS, assignments('codex / m'));
+        const b2 = `${TASK}/runs/T-9-builder-2.md`;
+        await write(b2, builderRun('continued b-1', 'n'));
+        await chmod(join(repo, b2), 0o000);
+        try {
+          const o = await gate();
+          expect(o.result?.warnings).toHaveLength(1);
+          expect(once(o.result?.unknown, b2, '(file could not be read)')).toBe(1);
+          expect(o.result?.findings).toEqual([]);
+        } finally { await chmod(join(repo, b2), 0o644); }
+      });
+
+      it('at C, a placing run whose Role reads unknown is read as before (P-1; reported as F-039)', async () => {
+        await passingTask();
+        await write(REVIEWER1, reviewerRun('fresh r-1', 'unknown'));
+        expect((await ids()).ids).toEqual([`${T}:independence:R-T-9-1`]);
+      });
+    });
+
     describe('LLR-050: before an approved review at B and A, assignments.md gives a warning or an unknown entry', () => {
       /** The passing task at `built`, its review not written yet. */
       const noReview = async (level: string): Promise<void> => { await passingTask(); await setStatus('built', level); await unlink(join(repo, REVIEW)); await unlink(join(repo, REVIEWER1)); };

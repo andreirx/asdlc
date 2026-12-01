@@ -40,3 +40,30 @@ nothing to test).
   detail at B and A.
 - A level-B and a level-A variant of the gate test fixture (`passingTask` is at C).
 - Whether F-038 point 1 is answered before LLR-049 is built.
+
+## Round 2, specify (run T-026-builder-2), 2026-12-01, after V-req-T-026-1
+
+Baseline: HEAD 850b318. Already in the working tree before this run, not this run's work:
+`process/output/tasks/T-026/runs/T-026-builder-2.md` (untracked, written by run-role).
+
+Deliverables: one dated correction appended to each LLR; the text above each correction is unchanged (append-only).
+
+- LLR-048: the check judges the deciding review (the newest review that names the current candidate, LLR-010
+  correction 1), and is evaluated only when that review is approved. An older approval of the same candidate is never
+  judged. Oracle added: an older same-model approval followed by a newer `revise` gives no finding.
+- LLR-049: the open point is closed by the manager's disposition of F-038 point 1. A decision whose `Rules` cannot be
+  read and that names the task is listed for the bookkeeper whatever the owner half's result (LLR-020's rule). Oracle
+  added: both orders of a readable approval and an unreadable decision.
+- LLR-050: when the warning's comparison cannot be made, the unreadable input is listed as an unknown entry
+  (`assignments.md` / `reviewer (Default column)`, or a builder run's `Model`), without a finding and without a change
+  to any check's result. The format-case oracle is replaced.
+
+The rule of the class (the three findings are one class: a fact the gate cannot read must be visible as an unknown, and
+a record that does not decide must not be judged): the independence rules read only the deciding review, and every
+input they could not read is listed as an unknown entry, whatever the result of the rule.
+
+| Check | Command | Expected | Actual | Label | Output |
+|---|---|---|---|---|---|
+| The code already selects the deciding review first | `grep -n "const judged" -A22 src/core/gate.ts` | `judged` returns the newest record for the current candidate only when its result is the success word | as expected (lines 369–389 at HEAD 850b318): an older approval is skipped once a newer record decides | OBSERVED | inspection of source, quoted here; no stored output |
+
+No source, test or prompt was changed. The test suite was not run: no code changed (NOT RUN, nothing to test).

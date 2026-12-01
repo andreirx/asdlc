@@ -535,3 +535,13 @@ and what the next session must know.
   changes the check's result.
 - **The human owner at A waits for the owner's answer** (F-038 point 1). LLR-049 is written to the recommended form
   `Rules: gate <T> human review approved`.
+
+2026-12-01 (T-026 specify round 2, after V-req-T-026-1). Corrections to the T-026 specify lines above:
+
+- **The human owner form is settled.** The line "The human owner at A waits for the owner's answer (F-038 point 1)" no
+  longer applies: the manager's disposition in task.md takes `Rules: gate <T> human review approved`.
+- **`assignments.md` gives a warning or an unknown entry, never silence** (LLR-050 correction). Before an approved
+  deciding review at B and A, an absent or unassigned reviewer cell lists `process/input/assignments.md` / `reviewer
+  (Default column)`; a builder run without `Model` lists that run. Neither changes a check's result.
+- **Independence judges `judged`'s decider only.** An older approval of the current candidate after a newer `revise`
+  is never judged (LLR-048 correction); `approved` in `core/gate` already gives this.

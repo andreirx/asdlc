@@ -324,3 +324,11 @@ and what the next session must know.
 - **`depgraph` answers only at a repository root.** Given a subdirectory (`--root src/core`) it says "is not the root
   of its git repository" and lists nothing. It reads a listed file only through a real path inside the repository; a
   symbolic link that leaves it is listed as not read, and the output is then incomplete.
+
+2026-12-01 (T-023 revise round 2, after R-T-023-2). What the code does not say:
+
+- **A path is outside the repository by its components, not its text.** `inside` (`tools/depgraph`) rejects an
+  absolute relative path or one whose first component is `..`; `..shared/x.ts` is inside. `orient`'s `within`
+  (`tools/orient`, line 52) still tests the text prefix `..` and would refuse such a file; it was not changed here.
+- **Git's output keeps its spaces.** Only the line end is cut from `git rev-parse --show-toplevel`; a root that cannot
+  be resolved is reported as that, before git is called.

@@ -269,3 +269,39 @@ resolution), DDD-001 entry (flow steps 1–2), ledger `src.md` entry.
 
 NOT RUN: coverage of changed lines (level B): no coverage tool yet (T-028). The production-only install (round 5,
 `omit-dev-run.txt`) was not repeated: this round changes no dependency.
+
+## Run T-023-builder-7 (purpose revise), 2026-12-01 — after R-T-023-2
+
+Baseline: HEAD 584a9ec. Pre-existing change, not mine: `process/output/tasks/T-023/runs/T-023-builder-7.md` (the run
+record, untracked). Input: `process/verification/reviews/R-T-023-2.md` (Result: revise; changes 3 to 6 of R-T-023-1
+confirmed; two corrections, both taken; scope frozen, task.md).
+
+The rule that closes the class (path checks that judge text instead of meaning): **a path is judged by its
+components and kept as given; each step of the check that fails names itself.**
+
+| # | Correction | Where | Test |
+|---|---|---|---|
+| 1 | outside = an absolute relative path, or `..` as the first component; `..shared` is inside | `inside`, `src/tools/depgraph.ts` | `src/tools/depgraph.test.ts` "R-T-023-2 … correction 1": six unit cases of `inside`; a repository with `..shared/x.ts` importing `b`: the edge is in the graph and in the slice, no "outside", no incompleteness |
+| 2 | the root's real path, git's root (only the line end removed), and the real path of git's root are three steps with three reasons | `readSourceFacts`, `src/tools/depgraph.ts` | "correction 2": a repository at `…/repo ` (trailing space) gives its graph; a missing root says "the root … cannot be resolved (ENOENT …)" and not git; a subdirectory still gives no graph |
+
+Checks:
+
+1. The new tests fail before the fix. EXECUTED. A temporary worktree of HEAD (`/tmp/T-023-base`, removed), the round-7
+   test file copied in, `inside` exported there with its logic unchanged, `jest … -t 'R-T-023-2'`. Expected: both
+   fail, for the reviewer's reasons. Actual: correction 1 fails at `inside('/repo', '/repo/..shared/x.ts')` (false);
+   correction 2 fails with "git rev-parse --show-toplevel failed: ENOENT … realpath '…/repo'" (the space dropped, the
+   step mislabeled). Output: `process/verification/outputs/T-023/before-fix-r7.txt`.
+2. Full suite. EXECUTED. `npm test`. Expected: all pass. Actual: 29 suites, 363 tests, exit 0. Output:
+   `process/verification/outputs/T-023/npm-test-r7.txt`.
+3. Types. EXECUTED. `npm run typecheck`. Expected: exit 0. Actual: exit 0. Output:
+   `process/verification/outputs/T-023/typecheck-r7.txt`.
+4. Live graph against the baseline. EXECUTED. `npm run -s asdlc -- depgraph`, then the stored comparison script.
+   Expected: 15 modules, 39 edges, reach as in §7, no incompleteness line, git status unchanged. Actual: as expected.
+   Outputs: `process/verification/outputs/T-023/live-depgraph-r7.txt`, `process/verification/outputs/T-023/live-check-r7.txt`.
+5. The review's root cases, live. EXECUTED. `npm run -s asdlc -- depgraph --root ./T-023-no-such-directory`;
+   `--root src/core`, whole and `--around`. Expected: "cannot be resolved (ENOENT …)" for the first; "not the root"
+   for the others; exit 0 each. Actual: as expected. Output: `process/verification/outputs/T-023/live-root-r7.txt`.
+
+NOT RUN: coverage of changed lines (no coverage tool yet, T-028). `orient`'s own `within` has the same text-prefix
+test (`src/tools/orient.ts` line 52); the review says changing it is not required here, and the scope is frozen, so it
+is noted in the ledger and not changed.

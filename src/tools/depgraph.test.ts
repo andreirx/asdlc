@@ -7,7 +7,7 @@ import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir, userInfo } from 'node:os';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
-import { depgraph, depgraphAround, readSourceFacts } from './depgraph.js';
+import { depgraph, depgraphAround, inside, readSourceFacts } from './depgraph.js';
 import { init } from './init.js';
 import { orient, renderAccounting } from './orient.js';
 import { ROLES, type Level, type Role } from '../core/task.js';
@@ -234,6 +234,38 @@ describe('R-T-023-1 change 1: no read outside the repository', () => {
     const slice = await depgraphAround(repo, ['b/x.ts']);
     expect(slice.text).toMatch(/\nIncomplete: 1 import or file/);
     expect(slice.text).toContain('c/link.ts: could not be read (it resolves outside the repository; not read)');
+  });
+});
+
+describe('R-T-023-2: the two path checks', () => {
+  it('correction 1: only `..` as a path component is outside; `..shared` is an ordinary directory name', async () => {
+    expect(inside('/repo', '/repo/src/x.ts')).toBe(true);
+    expect(inside('/repo', '/repo/..shared/x.ts')).toBe(true);
+    expect(inside('/repo', '/repo')).toBe(true);
+    expect(inside('/repo', '/other/x.ts')).toBe(false);
+    expect(inside('/repo', '/')).toBe(false);
+    expect(inside('/repo/sub', '/repo/x.ts')).toBe(false); // `..` alone
+    const repo = await fixture({ 'b/x.ts': '', '..shared/x.ts': "import '../b/x.js';\n" });
+    const text = await depgraph(repo);
+    expect(block(text, '..shared', 2)).toBe('..shared\n  depends on: b'); // read, and its edge is in the graph
+    expect(text).not.toContain('resolves outside the repository');
+    expect(text).not.toContain('Incomplete:');
+    expect((await depgraphAround(repo, ['b/x.ts'])).text).toContain('\nb\n  used by: ..shared\n'); // and in the slice
+  });
+
+  it('correction 2: a root whose name ends in a space gives its graph; a missing root says it cannot be resolved; a subdirectory still gives none', async () => {
+    const parent = await mkdtemp(join(tmpdir(), 'T-023-space-')); roots.push(parent);
+    const repo = join(parent, 'repo ');
+    await mkdir(join(repo, 'a'), { recursive: true }); await mkdir(join(repo, 'b'));
+    await writeFile(join(repo, 'a/m.ts'), "import '../b/x.js';\n"); await writeFile(join(repo, 'b/x.ts'), '');
+    await git(repo, 'init', '-q');
+    const text = await depgraph(repo);
+    expect(text.split('\n')[0]).toMatch(/^depgraph — facts: module dependencies read from .*\(2 source files read/);
+    expect(block(text, 'a', 2)).toBe('a\n  depends on: b');
+    const missing = join(parent, 'T-023-no-such-directory');
+    expect(await depgraph(missing)).toBe(`depgraph — facts: the file list is unknown (the root ${missing} cannot be resolved (ENOENT: no such file or directory)). No module is listed. ${SCOPE}\n`);
+    expect(await depgraph(missing)).not.toContain('git rev-parse');
+    expect(await depgraph(join(repo, 'a'))).toMatch(/is not the root of its git repository/);
   });
 });
 

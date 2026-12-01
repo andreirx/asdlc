@@ -153,3 +153,14 @@ Flow, steps 1 and 2, as built after the review:
   `orient` imports `tools/depgraph` and the reverse import would be a cycle between the two files.
 - The point 2 of the earlier entry (the `depslice` row left out of the comparison) is narrowed to the builder, and
   the notice says when the left-out row changed (change 5; LLR-008 correction).
+
+## 2026-12-01 — entry (T-023 revise round 2, run T-023-builder-7, after R-T-023-2)
+
+The two path checks of the round-1 entry, as corrected:
+- "Inside the repository" is decided by components: the path from the repository's real path to the file's real path
+  is outside only when it is absolute or its first component is `..`. A directory named `..shared` is inside
+  (`inside`, `src/tools/depgraph.ts`, now exported for its test).
+- The root check has three steps, each with its own reason: the given root's real path (failure: "the root <root>
+  cannot be resolved (…)"), git's repository root (failure: "git rev-parse --show-toplevel failed: …"), the real path
+  of what git gave, with only git's line end removed (failure: "the repository root git gave, <path>, cannot be
+  resolved (…)"). A root whose name ends in a space keeps it.

@@ -1,0 +1,14 @@
+$ npm run -s asdlc -- depgraph --root ./T-023-no-such-directory
+depgraph — facts: the file list is unknown (the root /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/T-023-no-such-directory cannot be resolved (ENOENT: no such file or directory)). No module is listed. Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+exit 0
+
+$ npm run -s asdlc -- depgraph --root src/core
+depgraph — facts: /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/src/core is not the root of its git repository (the root is /Users/apple/Documents/APLICATII BIJUTERIE/asdlc); the graph is given for a repository root only. No module is listed. Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+exit 0
+
+$ npm run -s asdlc -- depgraph --around a/x.ts --root src/core
+depgraph --around — facts: /Users/apple/Documents/APLICATII BIJUTERIE/asdlc/src/core is not the root of its git repository (the root is /Users/apple/Documents/APLICATII BIJUTERIE/asdlc); the graph is given for a repository root only; no path is matched to a module. Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+
+Paths: a/x.ts
+exit 0
+

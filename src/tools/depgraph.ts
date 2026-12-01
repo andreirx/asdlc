@@ -11,7 +11,7 @@
 
 import { execFile } from 'node:child_process';
 import { readFile, realpath, stat } from 'node:fs/promises';
-import { isAbsolute, join, relative } from 'node:path';
+import { isAbsolute, join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import type * as TS from 'typescript';
 import { hasSourceExtension, isTestFile, renderAround, renderDepgraph, type AroundPath, type AroundResult, type ImportFact, type SourceFacts } from '../core/depgraph.js';
@@ -96,10 +96,13 @@ const gitFailure = (what: string, cause: unknown): string => {
   return `git ${what} failed: ${firstLine(typeof stderr === 'string' && stderr.trim() !== '' ? stderr : cause)}`;
 };
 
-/** `target` is inside `base` (both real paths), or is `base` itself. */
-function inside(base: string, target: string): boolean {
+/**
+ * `target` is inside `base` (both real paths), or is `base` itself. Outside means a relative path that is absolute,
+ * or whose first component is `..`: a directory named `..shared` is inside (R-T-023-2, correction 1).
+ */
+export function inside(base: string, target: string): boolean {
   const r = relative(base, target);
-  return r === '' || (!r.startsWith('..') && !isAbsolute(r));
+  return !isAbsolute(r) && r !== '..' && !r.startsWith(`..${sep}`);
 }
 
 /**
@@ -108,15 +111,19 @@ function inside(base: string, target: string): boolean {
  * the repository's, and a graph of them would present partial facts as the repository's.
  */
 export async function readSourceFacts(root: string): Promise<SourceFacts> {
+  // Each step says what failed: the root's own path, git, or the path git gave (R-T-023-2, correction 2).
   let realRoot: string;
+  try { realRoot = await realpath(root); } catch (cause) { return { kind: 'unknown', reason: `the root ${root} cannot be resolved (${readReason(cause)})` }; }
+  let gitTop: string;
   try {
-    realRoot = await realpath(root);
     const { stdout } = await execFileAsync('git', ['-C', root, 'rev-parse', '--show-toplevel'], { encoding: 'utf-8' });
-    const top = await realpath(stdout.trim());
-    if (top !== realRoot) return { kind: 'not-root', root, repositoryRoot: top };
+    gitTop = stdout.replace(/\r?\n$/, ''); // git's line end only: a root whose name ends in a space keeps it
   } catch (cause) {
     return { kind: 'unknown', reason: gitFailure('rev-parse --show-toplevel', cause) };
   }
+  let top: string;
+  try { top = await realpath(gitTop); } catch (cause) { return { kind: 'unknown', reason: `the repository root git gave, ${gitTop}, cannot be resolved (${readReason(cause)})` }; }
+  if (top !== realRoot) return { kind: 'not-root', root, repositoryRoot: top };
   let listed: string[];
   try {
     const { stdout } = await execFileAsync('git', ['-C', root, '-c', 'core.quotePath=false', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { maxBuffer: 64 * 1024 * 1024, encoding: 'utf-8' });

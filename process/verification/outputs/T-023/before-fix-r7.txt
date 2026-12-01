@@ -1,0 +1,78 @@
+# T-023 round 7: the two new tests (R-T-023-2) against the code before the fix
+# git worktree add /tmp/T-023-base HEAD (53bcea1 code; HEAD 584a9ec); the round-7 src/tools/depgraph.test.ts copied in;
+# in the worktree only, 'function inside' made 'export function inside' (its logic unchanged) so the suite loads;
+# node --experimental-vm-modules node_modules/jest/bin/jest.js src/tools/depgraph.test.ts -t 'R-T-023-2'
+
+ src/tools/depgraph.test.ts | 34 +++++++++++++++++++++++++++++++++-
+ src/tools/depgraph.ts      |  2 +-
+ 2 files changed, 34 insertions(+), 2 deletions(-)
+ts-jest[config] (WARN) 
+    The "ts-jest" config option "isolatedModules" is deprecated and will be removed in v30.0.0. Please use "isolatedModules: true" in /private/tmp/T-023-base/tsconfig.json instead, see https://www.typescriptlang.org/tsconfig/#isolatedModules
+  
+(node:45638) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+FAIL src/tools/depgraph.test.ts
+  LLR-031 and LLR-034: the whole graph of a fixture repository
+    ○ skipped lists exactly the modules of the source files, counts the test files, and orders the blocks as strings
+    ○ skipped two runs give the same bytes and leave git status as it was
+    ○ skipped LLR-035: the slices of the oracle
+    ○ skipped R-T-023-1 change 2: a root that is not the repository root is reported, not graphed, in both forms
+  LLR-032: the import forms, read by the parser
+    ○ skipped each form with its target in another module gives the edge; the counterexamples give nothing
+    ○ skipped D-3: a file with a syntax error keeps its imports and is reported
+  LLR-034: unknown, empty and unreadable
+    ○ skipped a directory with no git repository: the file list is unknown, no module is listed
+    ○ skipped a repository with no source file says so
+    ○ skipped an unreadable source file is under "Not resolved", counted, and its module still listed
+  R-T-023-1 change 1: no read outside the repository
+    ○ skipped a listed source file that resolves outside the repository is not read; its module is listed; the output is incomplete
+  R-T-023-2: the two path checks
+    ✕ correction 1: only `..` as a path component is outside; `..shared` is an ordinary directory name (1 ms)
+    ✕ correction 2: a root whose name ends in a space gives its graph; a missing root says it cannot be resolved; a subdirectory still gives none (48 ms)
+  LLR-035: orient's depslice selector
+    ○ skipped delivers one depslice item equal to the command output, labeled as facts, counted in the accounting
+    ○ skipped the depslice row is in the accounting but not in what makes a builder request "the same" (LLR-008, DDD-001 entry)
+    ○ skipped reports, does not deliver, when the Files name no module, when there are no Files
+    ○ skipped counterexample: no pack under any role or level reports "tools/depgraph not built yet"
+  LLR-035: orient's depslice outside a git repository
+    ○ skipped reports the unknown file list
+
+  ● R-T-023-2: the two path checks › correction 1: only `..` as a path component is outside; `..shared` is an ordinary directory name
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: true
+    Received: false
+
+      241 |   it('correction 1: only `..` as a path component is outside; `..shared` is an ordinary directory name', async () => {
+      242 |     expect(inside('/repo', '/repo/src/x.ts')).toBe(true);
+    > 243 |     expect(inside('/repo', '/repo/..shared/x.ts')).toBe(true);
+          |                                                    ^
+      244 |     expect(inside('/repo', '/repo')).toBe(true);
+      245 |     expect(inside('/repo', '/other/x.ts')).toBe(false);
+      246 |     expect(inside('/repo', '/')).toBe(false);
+
+      at Object.<anonymous> (src/tools/depgraph.test.ts:243:52)
+
+  ● R-T-023-2: the two path checks › correction 2: a root whose name ends in a space gives its graph; a missing root says it cannot be resolved; a subdirectory still gives none
+
+    expect(received).toMatch(expected)
+
+    Expected pattern: /^depgraph — facts: module dependencies read from .*\(2 source files read/
+    Received string:  "depgraph — facts: the file list is unknown (git rev-parse --show-toplevel failed: ENOENT: no such file or directory, realpath '/private/var/folders/r7/fxbvlhgn2tzd6jc09lh6490h0000gn/T/T-023-space-ELsZMl/repo'). No module is listed. Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed."
+
+      261 |     await git(repo, 'init', '-q');
+      262 |     const text = await depgraph(repo);
+    > 263 |     expect(text.split('\n')[0]).toMatch(/^depgraph — facts: module dependencies read from .*\(2 source files read/);
+          |                                 ^
+      264 |     expect(block(text, 'a', 2)).toBe('a\n  depends on: b');
+      265 |     const missing = join(parent, 'T-023-no-such-directory');
+      266 |     expect(await depgraph(missing)).toBe(`depgraph — facts: the file list is unknown (the root ${missing} cannot be resolved (ENOENT: no such file or directory)). No module is listed. ${SCOPE}\n`);
+
+      at Object.<anonymous> (src/tools/depgraph.test.ts:263:33)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 15 skipped, 17 total
+Snapshots:   0 total
+Time:        0.346 s
+Ran all test suites matching /src\/tools\/depgraph.test.ts/i with tests matching "R-T-023-2".

@@ -1,0 +1,7 @@
+# T-023 round 7 live check: python3 -I process/verification/outputs/T-023/compare-baseline-r6.py process/verification/outputs/T-023/live-depgraph-r7.txt
+git status --porcelain around the run (output written to /tmp first): same; exit 0
+modules (15): ., src/adapters/activity, src/adapters/clock, src/adapters/filesystem, src/adapters/lexmap, src/adapters/providers/antigravity, src/adapters/providers/claude-code, src/adapters/providers/codex, src/adapters/providers/copilot, src/application/ports, src/cli, src/core, src/core/lexmap, src/tools, src/view
+edges: live 39, baseline §3 39, equal: True
+reach vs baseline §7, every module: equal
+opening line: depgraph — facts: module dependencies read from the import statements of the source files (50 source files read, 29 test files not read). Scope: the lists cover relative imports resolved to source files; non-relative names (packages, built-ins, path aliases) are not followed.
+incompleteness line present: False

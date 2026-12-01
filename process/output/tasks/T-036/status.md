@@ -1,4 +1,4 @@
-State: specified
+State: designed
 Level: B
 Owner: none
 Builder conversation: a62a57ab-7cf6-4502-a5ab-17220b0ed204
@@ -13,3 +13,4 @@ Log:
 - 2026-12-01 stays specified, requirements verified (run T-036-req-verifier-2 through run-role, codex/gpt-6.1-sol: V-req-T-036-2, Result verified; bookkeeper, then the builder with purpose design)
 - 2026-12-01 stays specified (run T-036-builder-3 through run-role, claude/claude-opus-5-5, purpose design: DDD-005 with decisions D-1 to D-6, builder commit 20ebc77; no decision asked; bookkeeper, then the challenger and the rebutter)
 - 2026-12-01 stays specified (run T-036-challenger-1 through run-role, codex/gpt-6.1-sol: C-T-036-1 — D-1, D-3, D-5 agreed; D-2, D-4 and D-6 challenged, each on one point; bookkeeper, then the rebutter)
+- 2026-12-01 specified → designed (run T-036-rebutter-1 through run-role, claude/claude-opus-5-5: B-T-036-1 concedes the three challenges with corrected options; DDD-005 stands with them; bookkeeper, then the builder with purpose implement)

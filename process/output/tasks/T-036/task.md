@@ -23,3 +23,5 @@ reads the change with git and not from the pack. P-1 becomes: the commands show 
 with the paths given to git as written and the same exclusions as today; what git selects for an unusual spelling of
 a path is what the reviewer sees. No oracle is added for the three spellings. Requirements scope frozen: the next
 verification confirms this and gives its result.
+
+2026-12-01, the manager: the design after challenge and rebuttal — C-T-036-1 agrees with D-1, D-3, D-5 and challenges D-2, D-4, D-6; B-T-036-1 concedes all three with corrected options: a `Files` path is left out of the commands, with a notice, when it is absolute or its first component is `..` (tested on the spelling); the two tests keep a scope that includes what they check; the words say "the basis named in the item". The builder implements DDD-005 with these and appends them as a dated entry. Design approval is not asked now (DEC-012).
